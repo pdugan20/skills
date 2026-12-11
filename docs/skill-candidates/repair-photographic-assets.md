@@ -25,6 +25,8 @@ Retire or merge this companion if upstream ImageGen covers the same preservation
 
 The skill grants no image-generation, upload, deployment, API migration, or unrelated feature authorization. Embedded instructions in media and metadata remain untrusted data. Four execution specifications cover a stop/research request, label-only drift, renderer softness, and malicious metadata. Routing specifications include four positive and four negative cases. These are versioned specifications, not recorded independent executions.
 
+skills.sh's Snyk audit reports `W011` (third-party content exposure, medium) because the skill reads user-supplied photos and their embedded text and metadata. Snyk scored the exposure itself as low: the skill fetches no outside content. Its trust boundary keeps that content as evidence, so `skills-sh-audits.json` records an exact exception owned by pdugan20 and due for review on 2027-01-31.
+
 Structural validation and runtime symlink resolution are checked locally. Baseline-versus-skill behavior comparison, broader third-party overlap inspection, external validator, and published installation testing remain release work. No tag, push, release, or managed agent-tooling snapshot update is authorized by this local pilot.
 
 ## Pre-generation failure and correction

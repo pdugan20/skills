@@ -67,6 +67,21 @@ Prefer a pilot with strong evidence, recurring friction, and observable outcomes
 
 ## Current collection
 
+`SC-002`'s `feature-delivery` plans deployment, exposure and gate removal.
+Since v3.6.0 added release-gate guidance, skills.sh's Snyk audit reports `W013`
+(system service modification, medium) and scores it low because the skill
+describes no irreversible change. Its Boundaries section requires authorization
+before any deployment, live configuration change or production mutation, so
+`skills-sh-audits.json` holds an exact exception owned by pdugan20 until
+2027-01-31.
+
+`SC-025` is a pilot for repairing photographic product assets. skills.sh's Snyk
+audit reports `W011` (third-party content exposure, medium) because the skill
+reads user-supplied photos and their embedded text and metadata;
+`skills-sh-audits.json` holds an exact exception owned by pdugan20 until
+2027-01-31.
+See the [candidate brief](skill-candidates/repair-photographic-assets.md).
+
 `SC-023` adds a released skill for private remote development previews. Its
 evidence includes the completed host/client setup, structural and multi-client
 installation checks, fresh baseline/with-skill transcript review covering

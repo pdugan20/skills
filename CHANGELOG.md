@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Security
+
+- Added an exact Snyk `W013` exception for `feature-delivery`. The audit
+  flags the deployment, exposure and gate removal steps the v3.6.0 guidance
+  plans. The skill's Boundaries section still requires authorization before any
+  deployment, live configuration change or production mutation.
+- Added an exact Snyk `W011` exception for `repair-photographic-assets`,
+  whose audit flags the user-supplied photos, embedded text and metadata it
+  reads. The skill treats that content as evidence, not instructions, and that
+  boundary now sits under its own Trust boundary heading.
+
 ## [3.6.0] - 2026-12-10
 
 ### Changed
