@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/pdugan20/skills/blob/main/schemas/references.schema.json",
   "title": "Reference outputs for skill evals",
-  "description": "skills/<skill>/evals/references.json: for an execution case, an output that passes its checks and outputs that fail them.",
+  "description": "skills/<skill>/evals/references.json: for an execution case, an output that passes its checks and assertions and outputs that fail them.",
   "type": "array",
   "items": {
     "type": "object",
@@ -30,10 +30,19 @@
               "$ref": "#/$defs/output"
             }
           ],
-          "required": ["fails"],
           "properties": {
             "fails": {
-              "description": "The 1-based numbers of the case's checks this output fails, exactly.",
+              "description": "The 1-based numbers of the case's checks this output fails, exactly. Omitted means it fails none.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "fails_assertions": {
+              "description": "The 1-based numbers of the case's assertions the judge should fail for this output, checked only with --judge.",
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,
@@ -43,7 +52,15 @@
               }
             }
           },
-          "unevaluatedProperties": false
+          "unevaluatedProperties": false,
+          "anyOf": [
+            {
+              "required": ["fails"]
+            },
+            {
+              "required": ["fails_assertions"]
+            }
+          ]
         }
       }
     }

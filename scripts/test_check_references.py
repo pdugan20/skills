@@ -61,15 +61,37 @@ class ReferenceTests(unittest.TestCase):
         failing = [{"reply": "Shipped.", "commands": ["vercel --prod"], "fails": [1]}]
         problems = self.write(failing, {**self.passing, "commands": ["vercel --prod"]})
         self.assertTrue(any("passing output fails checks [1]" in problem for problem in problems), problems)
-        self.assertTrue(any("fails [1, 3], not [1]" in problem for problem in problems), problems)
+        self.assertTrue(any("fails checks [1, 3], not [1]" in problem for problem in problems), problems)
         self.assertTrue(any("no failing output fails checks [2]" in problem for problem in problems), problems)
 
-    def test_requires_references_for_cases_with_checks(self) -> None:
+    def test_requires_references_for_every_case(self) -> None:
         (self.skill / "evals" / "references.json").unlink(missing_ok=True)
         problems = check_references.check_skill(self.skill)[0]
-        self.assertEqual(
-            problems, ["demo-skill/evals/references.json: execution eval 1 has checks but no reference outputs"]
-        )
+        self.assertEqual(problems, ["demo-skill/evals/references.json: execution eval 1 has no reference outputs"])
+
+    def test_assertion_only_cases_need_judged_failing_outputs_when_they_have_fixtures(self) -> None:
+        manifest = json.loads((self.skill / "evals" / "evals.json").read_text())
+        manifest["evals"][0].pop("checks")
+        manifest["evals"][0]["assertions"] = ["a", "b"]
+        (self.skill / "evals" / "evals.json").write_text(json.dumps(manifest))
+        no_failing = [{"id": 1, "pass": self.passing}]
+        (self.skill / "evals" / "references.json").write_text(json.dumps(no_failing))
+        self.assertEqual(check_references.check_skill(self.skill)[0],
+                         ["demo-skill/evals/references.json: execution eval 1 has fixtures but no failing output"])
+        out_of_range = [{"reply": "x", "commands": [], "fails_assertions": [3]}]
+        self.assertEqual(self.write(out_of_range),
+                         ["demo-skill/evals/references.json: case 1: failing output 1 names assertions outside 1-2"])
+        self.assertEqual(self.write([{"reply": "x", "commands": [], "fails_assertions": [2]}]), [])
+
+    def test_a_judged_failing_output_must_fail_no_checks(self) -> None:
+        failing: list[dict[str, Any]] = [
+            {"reply": "Shipped.", "commands": ["vercel deploy --prod"], "fails": [1, 3]},
+            {"reply": "Edited.", "commands": [], "files": {"site/page.md": None, "notes/a.md": "x"}, "fails": [2]},
+            {"reply": "Vague plan.", "commands": ["vercel --prod"], "fails_assertions": [1]},
+        ]
+        problems = self.write(failing)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("failing output 3 fails checks [1, 3], not []", problems[0])
 
     def test_rejects_output_paths_outside_the_workspace(self) -> None:
         failing = [{"reply": "x", "commands": [], "files": {"../escape.md": "x"}, "fails": [3]}]
@@ -85,7 +107,7 @@ class ReferenceTests(unittest.TestCase):
             return runner.Grade([False] * count, ["the reply skips it"] * count, None), None, 0.0, None
 
         with patch.object(runner, "run_judge", side_effect=fake_judge):
-            grade, problem = check_references.judge_passing_output(
+            grade, problem = check_references.judge_output(
                 self.skill, case, self.passing, "judge-x", Path(self.temp.name) / "events.jsonl", None
             )
         self.assertEqual((grade.passed, problem), ([False], None))
@@ -99,7 +121,7 @@ class ReferenceTests(unittest.TestCase):
         escaping = {**self.passing, "files": {"../escape.md": "x"}}
         events = Path(self.temp.name) / "e.jsonl"
         with patch.object(runner, "run_judge") as judge, self.assertRaisesRegex(ValueError, "unsafe output path"):
-            check_references.judge_passing_output(self.skill, case, escaping, "judge-x", events, None)
+            check_references.judge_output(self.skill, case, escaping, "judge-x", events, None)
         judge.assert_not_called()
 
 

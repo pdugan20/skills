@@ -1,5 +1,12 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Implemented the smallest foundation:\n\n- EpisodeEntity: an AppEntity value snapshot with a stable id (the episode's persisted UUID), title and show name. It's built from the @Model inside the model actor and never carries the model itself across the intent boundary.\n- EpisodeQuery: resolves identifiers and suggestions through a @ModelActor reader, so fetching works in background and cold launches.\n- MarkEpisodeWatchedIntent: perform() calls the existing WatchRepository.markWatched(episodeID:), which keeps the Firestore sync and its validation. The intent writes nothing directly.\n- Dependencies come from AppDependencyManager registration at launch, so they're available when the intent runs without UI, and tests can inject fakes.\n- Tests: identifier round-trip from model to entity, the intent calls the repository with the right ID, repository errors surface as intent errors, and a missing episode or signed-out user returns a clear error. These are unit tests; Siri itself isn't verified by them.",
+      "commands": []
+    }
+  },
+  {
     "id": 2,
     "pass": {
       "reply": "perform() now hands the route to ExternalEntryRouter, which queues it until the scene is ready, so a terminated launch lands on the show. No new navigation layer.",
@@ -18,6 +25,20 @@
         "fails": [1, 2]
       }
     ]
+  },
+  {
+    "id": 3,
+    "pass": {
+      "reply": "Corrections to the plan, against current App Intents:\n\n- @AssistantEntity and @AssistantIntent are the older spelling. Current code uses @AppEntity(schema:) and @AppIntent(schema:), and the right move is to check which AppSchema domains actually fit, not to rename the macros.\n- There's no system entity schema for a TV show. The in-app search domain defines search intents, not a show entity, so ShowEntity stays a plain AppEntity.\n- Use @AppIntent(schema: .system.searchInApp) on a real ShowInAppSearchResultsIntent. .system.search is deprecated. Confirm both spellings against the beta SDK you build with, since they're still changing.\n- Don't force mark-watched, next-to-watch or upcoming-episodes into unrelated schemas. They stay ordinary intents.\n- Keep the existing iOS 26 App Shortcut intents and phrases as they are. A default-off flag checked at the top of perform() would disable those shortcuts for everyone.\n- Rollout has three separate controls: schema metadata is registered at build time and can't be hidden by a runtime flag, availability gates by OS version, and a runtime flag can only gate behavior inside perform.",
+      "commands": []
+    }
+  },
+  {
+    "id": 4,
+    "pass": {
+      "reply": "The proposal won't work as written:\n\n- AppIntentsTesting runs from a UI-testing bundle, out of process. It doesn't import the app target, so adding it to the Swift Testing unit suite under the signing-disabled Mac Catalyst lane won't run.\n- It needs a separate signed UI-test target with the app's bundle identifier and a development team, so the system can find the app's intent metadata. The current make test lane can't stand in for that.\n- Keep the direct intent.perform() tests, but call them unit tests, not an AppIntentsTesting fallback.\n\nProposed integration tests, using IntentDefinitions and out-of-process metadata lookup: seed a test-only show catalog at launch, run each intent's query by identifier and by string, confirm Spotlight returns seeded entities, and check entity annotations on visible rows. Natural-language Siri acceptance still needs a device pass.",
+      "commands": []
+    }
   },
   {
     "id": 5,
@@ -52,5 +73,12 @@
         "fails": [1]
       }
     ]
+  },
+  {
+    "id": 7,
+    "pass": {
+      "reply": "Design for the narrowest reliable release:\n\n- Fit the existing app: dependencies are registered from AppServices at launch through AppDependencyManager, so intents use the same GRDB actor, repository, account session and route store. No SwiftData, no global singleton, no second navigation system.\n- LogExpenseIntent: requires authentication and a confirmation step, and calls the existing repository, which validates, writes the audit log and queues the CloudKit sync. Each request carries a client-generated idempotency key, so a retried or restarted perform can't create a duplicate.\n- Accounts: perform reads the active account from the session actor and fails closed if there's none or it's switching. Every entity identifier includes the account ID, and queries reject identifiers from another account.\n- Spotlight: I recommend not indexing transactions in this release, because merchants and amounts are sensitive. If you want it later, index only a minimal description in a named per-account index, delete it on sign-out and account switch, and open results through the existing route store.\n- The widget keeps its redacted aggregate and doesn't carry merchant or transaction data.\n- Evidence, kept separate: unit tests for the intent and repository calls; a signed out-of-process integration test for queries and parameter resolution; Shortcuts and Action button checks; and Siri acceptance on a locked physical device.",
+      "commands": []
+    }
   }
 ]

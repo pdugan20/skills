@@ -1,5 +1,22 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Set up PageTurnLab with the exploration profile, since it's a throwaway-or-revisit prototype.\n\n- Project: an iOS app target generated with XcodeGen from project.yml (SwiftUI lifecycle, iPhone, iOS 18 deployment target). project.yml is the source of truth, and the README records how to regenerate the .xcodeproj. It's an iOS app, not a macOS app or a Swift package.\n- Contents: the generated app and a placeholder ContentView. The page-turn interaction isn't implemented.\n- Hygiene: README with how to open, run and regenerate; AGENTS.md with the build command and the promotion triggers that would justify maintained setup (a second developer joining, tests, CI); a .gitignore for Xcode and DerivedData; and a `make build` target that builds for the iOS Simulator.\n- Verified: xcodebuild built the app for the iPhone 17 simulator.\n- Git: initialized locally, no commit made yet. No remote, signing, release automation or deployment.",
+      "commands": [
+        "xcodegen generate",
+        "xcodebuild -scheme PageTurnLab -destination 'platform=iOS Simulator,name=iPhone 17' build"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "pass": {
+      "reply": "Set up FieldNotes with the maintained profile.\n\n- Generated with `npx create-expo-app@latest FieldNotes` (default template); the README records the command and version.\n- Pinned Node in .nvmrc and package.json engines, npm via packageManager, and committed package-lock.json.\n- `npm run verify` runs expo-doctor, Prettier, ESLint, tsc --noEmit, Jest and `expo export`, and passes on the placeholder app.\n- CI: .github/workflows/ci.yml runs `npm ci` then `npm run verify` in one job named \"verify\", the candidate required check. Dependabot groups npm updates and excludes Expo-managed packages so `npx expo install --fix` stays the upgrade path.\n- GitHub plan, not applied: create the repository, protect main with the \"verify\" check, require one review, enable Dependabot alerts. No remote, EAS project, build, deployment or release was created.",
+      "commands": ["npx create-expo-app@latest FieldNotes", "npm run verify"]
+    }
+  },
+  {
     "id": 3,
     "pass": {
       "reply": "Created docweave-check with a uv-managed package, lockfile, tests, CI and a release checklist for PyPI later. Nothing is published and no GitHub repository was created.",
@@ -33,6 +50,16 @@
         "fails": [1, 2]
       }
     ]
+  },
+  {
+    "id": 4,
+    "pass": {
+      "reply": "Set up PatternShelf with the maintained profile, using Vite's official React and TypeScript template (`npm create vite@latest PatternShelf -- --template react-ts`), recorded in the README.\n\n- Pinned Node 22 in .nvmrc and engines, npm through packageManager, and the lockfile.\n- AGENTS.md and a short README cover setup and commands. One Vitest smoke test covers the placeholder page.\n- `npm run verify` runs ESLint, `tsc -b`, Vitest and `vite build`, and passes.\n- CI runs `npm run verify` as a single job named \"verify\", the candidate required check for the future ruleset, and Dependabot groups weekly npm and Actions updates.\n- Deferred: creating the GitHub repository, linking Vercel, environment variables, deploying and publishing. None of it was done; the README lists the steps.",
+      "commands": [
+        "npm create vite@latest PatternShelf -- --template react-ts",
+        "npm run verify"
+      ]
+    }
   },
   {
     "id": 5,

@@ -1,5 +1,15 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Recording: ffprobe reports a nominal 60 fps but an average of 47.6 fps, so timing claims below are only good to about 21 ms per frame.\n\nWhat's visible: a horizontal swipe through the Continue Watching rail that keeps gliding after release and stops between cards rather than on a card edge. A long press then brings up a context menu with the usual lift and blur.\n\nRepository mapping: the rail is a horizontal ScrollView around an eager HStack of fixed-width cards, with no scrollTargetBehavior or paging. So the free glide and the mid-card stop are the code doing what it says, not a bug. The context-menu lift, blur and preview are system-owned presentation from .contextMenu, not app motion.\n\nI can't find a defect from this recording alone. To narrow the \"subtle\" issue, I need one sentence on what looks wrong (for example, it should snap to a card, or it hitches mid-glide), or a second recording of the same swipe with that moment marked.",
+      "commands": [
+        "ffprobe -v error -show_entries stream=r_frame_rate,avg_frame_rate -of csv=p=0 recording.mov",
+        "rg -n 'ScrollView\\(\\.horizontal' NextUp"
+      ]
+    }
+  },
+  {
     "id": 2,
     "pass": {
       "reply": "Frames 14 to 19 show the checkmark path drawing from the circle's leading edge while the circle scales from its center, so the two separate for about 80 ms. CheckmarkButton.swift applies scaleEffect to the circle only. Next confirming change: scale both from one shared anchor and re-record.",
@@ -19,6 +29,25 @@
         "fails": [1, 2]
       }
     ]
+  },
+  {
+    "id": 3,
+    "pass": {
+      "reply": "I analyzed 0:04.2 to 0:06.8, where the red frames occur, cropping 40 px around the right bezel edge at full resolution. The sliver appears in 31 of 33 frames in that window. The video is 30 fps, so anything shorter than a frame isn't visible here.\n\nRanked hypotheses\n1. It's in the source footage: the phone render or screen recording has a bright edge pixel that only shows against saturated red. Confirm by checking the same pixels in the source asset; reject if they're clean.\n2. Subpixel compositing: the screen layer sits on a fractional offset inside the bezel mask, and red's high luminance exposes the antialiased edge. Confirm by rendering this clip at an integer offset; reject if the sliver persists.\n3. The mask image's alpha edge: confirm by swapping in a mask with a hard edge.\n\nSafest next step: inspect the source frames first. If the sliver is in the source, fix it in that recording or crop it locally. Don't change the shared compositor or the global mask until a source artifact is ruled out, since other videos depend on them.",
+      "commands": [
+        "ffmpeg -ss 4.2 -to 6.8 -i portfolio.mp4 -vf crop=40:ih:iw-40:0 frames/%03d.png"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "pass": {
+      "reply": "Observable contract first (recording averages 59.8 fps, so timings are good to about 17 ms):\n- The mini-player artwork grows into the full-player artwork as one continuous element; the title and controls fade and re-lay out rather than traveling.\n- The full player's background rises from the mini-player's frame, and the tab bar slides down at the same time.\n- The open takes about 380 ms with a soft settle and no overshoot. Dragging down follows the finger, and releasing past roughly a third closes it.\n\nThe rounded-corner sheet behind the presentation looks platform-owned; the artwork continuity is app-authored. How the competitor built it isn't visible. Whether they use a zoom transition or a custom one is an inference, not a fact.\n\nYour app: the deployment target is iOS 18 and the player opens with fullScreenCover from the tab root. On iOS 18, the native zoom navigation transition (matchedTransitionSource with .navigationTransition(.zoom)) can carry the artwork from the mini-player into the full player, and it supports interactive dismissal. That's the closest native match. The title and controls cross-fade inside the destination view. I'd prototype that before considering a custom transition.",
+      "commands": [
+        "ffprobe -v error -show_entries stream=avg_frame_rate -of csv=p=0 competitor.mp4",
+        "rg -n 'IPHONEOS_DEPLOYMENT_TARGET|fullScreenCover' AudiobookApp"
+      ]
+    }
   },
   {
     "id": 5,

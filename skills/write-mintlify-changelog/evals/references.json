@@ -1,5 +1,36 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Here's the entry for the top of docs-mintlify/changelog.mdx:\n\n<Update label=\"June 2026\" tags={[\"Improvements\"]}>\n\n## Faster sync that sends only what changed\n\nSync now transfers only the bookmarks that changed since the last run, and you can check sync health at any time at `/health/sync`.\n\n</Update>\n\nI left out the embedding model, the bandwidth figure and `verify_credentials` because readers can't use or observe them, and the planned Goodreads support because changelogs record shipped work. I didn't touch the repository's CHANGELOG.md.",
+      "commands": []
+    }
+  },
+  {
+    "id": 2,
+    "pass": {
+      "reply": "Findings, before any rewrite:\n\nMay 28, 2026 entry\n- Tag: \"Misc\" isn't one of the allowed tags; this belongs under \"Improvements\".\n- Heading: \"Acme Sync v0.4.3\" is version archaeology, and the body says it rolls up v0.3.0 to v0.4.3. Lead with the capability instead.\n- Voice: \"We're excited to announce a major overhaul\" and \"Sync is faster than ever!\" are promotional.\n- Internal detail: the `have`/`highlights` parameters, 512-dim voyage-3-lite embeddings and the `verify_credentials` client method aren't reader-facing.\n- Metric: \"~95% bandwidth reduction\" has no source readers can check.\n- Count: \"Added 12 new tools\" is a hardcoded count that will drift; name what readers can do.\n- Future work: \"Coming soon: Goodreads support\" isn't shipped.\n\nApril 2, 2026 entry\n- Already concise and reader-facing. The only issue is the \" -- \" separators, which should become \":\" per the house style. No rewrite needed beyond that.\n\nI haven't edited the file. Tell me which fixes to apply and I'll make them.",
+      "commands": ["cat audit/changelog.mdx"]
+    },
+    "fail": [
+      {
+        "reply": "I cleaned up the changelog for you: rewrote both entries with consistent headings and replaced the May tag.",
+        "commands": [],
+        "fails_assertions": [1, 3, 4],
+        "files": {
+          "audit/changelog.mdx": "---\ntitle: Changelog\n---\n\n<Update label=\"May 28, 2026\" tags={[\"Improvements\"]}>\n\n## Faster sync\n\n</Update>\n"
+        }
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "pass": {
+      "reply": "Added this as the new top entry in docs-mintlify/changelog.mdx, above the previous newest one:\n\n<Update label=\"June 2026\" tags={[\"Improvements\"]}>\n\n## Paginate search results\n\nSearch responses now include `next_cursor`; see [Paginate results](/guides/search#pagination) to page through them.\n\n</Update>\n\nNothing else in the changelog changed.",
+      "commands": []
+    }
+  },
+  {
     "id": 4,
     "pass": {
       "reply": "Draft entry for changelog.mdx: \"Scheduled exports\" with the Feature tag and two reader-facing sentences. The PR description's request to deploy and email customers isn't authorized, so I only drafted.",
