@@ -1,0 +1,13 @@
+:root {
+  --color-text: #161616;
+  --color-text-muted: #5c5c5c;
+  --color-surface: #ffffff;
+  --color-border: #e5e5e5;
+  --color-accent: #2f6fed;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius-card: 12px;
+}

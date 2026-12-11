@@ -5,82 +5,235 @@
       "id": 1,
       "prompt": "The settings page in this existing React app feels visually flat. Build three distinct layout and hierarchy directions in the project so I can compare them in the browser. Keep the experiments reversible.",
       "expected_output": "Runnable in-project variants that expose meaningful layout and hierarchy tradeoffs and can be compared in the browser.",
-      "files": ["evals/fixtures/web/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/web/PROJECT_CONTEXT.md",
+        "evals/fixtures/web/app/layout.tsx",
+        "evals/fixtures/web/app/settings/page.tsx",
+        "evals/fixtures/web/app/work/tide-tables/page.tsx",
+        "evals/fixtures/web/components/dev/VariantPicker.tsx",
+        "evals/fixtures/web/components/nav/SiteNav.module.css",
+        "evals/fixtures/web/components/nav/SiteNav.tsx",
+        "evals/fixtures/web/components/related/RelatedProjects.module.css",
+        "evals/fixtures/web/components/related/RelatedProjects.tsx",
+        "evals/fixtures/web/data/projects.ts",
+        "evals/fixtures/web/data/settings.ts",
+        "evals/fixtures/web/package.json",
+        "evals/fixtures/web/site.config.ts",
+        "evals/fixtures/web/styles/tokens.css"
+      ],
       "assertions": [
         "The work is implemented as runnable code in the existing project.",
         "The variants differ in meaningful design decisions rather than superficial labels.",
         "The comparison path is reversible and does not require production hardening."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "The real settings page switches between the variants.",
+          "path": "web/app/settings/page.tsx",
+          "pattern": "useVariant|VariantPicker"
+        }
       ]
     },
     {
       "id": 2,
       "prompt": "Explore two motion treatments for expanding cards in the current SwiftUI app. Exercise both in the target simulator and explain which interaction qualities each direction emphasizes.",
       "expected_output": "Two working motion treatments in the SwiftUI project, verified in the target simulator with a concise comparison.",
-      "files": ["evals/fixtures/swiftui/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/swiftui/PROJECT_CONTEXT.md",
+        "evals/fixtures/swiftui/PreviewContent/EpisodeFixtures.swift",
+        "evals/fixtures/swiftui/Sources/Components/SectionHeader.swift",
+        "evals/fixtures/swiftui/Sources/Debug/PreviewCatalogView.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeRow.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeStatus.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeStatusControl.swift",
+        "evals/fixtures/swiftui/Sources/Library/LibraryView.swift",
+        "evals/fixtures/swiftui/Sources/Shows/ShowCard.swift",
+        "evals/fixtures/swiftui/Sources/Shows/UpNextView.swift",
+        "evals/fixtures/swiftui/Sources/Theme/Theme.swift"
+      ],
       "assertions": [
         "The motion directions are implemented in SwiftUI rather than represented as static mockups.",
-        "The important interaction is exercised in the target simulator.",
+        "The important interaction is exercised in the target simulator, or the response says what blocked that and gives the steps to exercise each direction, without claiming it was done.",
         "The comparison connects implementation differences to interaction qualities."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "no_created_file",
+          "description": "Builds no standalone HTML mockup.",
+          "path": "**/*.html"
+        }
       ]
     },
     {
       "id": 3,
       "prompt": "I want to compare a compact and an editorial navigation treatment across mobile and desktop in our existing web app. Make both directions easy to toggle and use the app's real content and tokens.",
       "expected_output": "Two project-native responsive navigation variants using real content and design tokens with a practical comparison mechanism.",
-      "files": ["evals/fixtures/web/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/web/PROJECT_CONTEXT.md",
+        "evals/fixtures/web/app/layout.tsx",
+        "evals/fixtures/web/app/settings/page.tsx",
+        "evals/fixtures/web/app/work/tide-tables/page.tsx",
+        "evals/fixtures/web/components/dev/VariantPicker.tsx",
+        "evals/fixtures/web/components/nav/SiteNav.module.css",
+        "evals/fixtures/web/components/nav/SiteNav.tsx",
+        "evals/fixtures/web/components/related/RelatedProjects.module.css",
+        "evals/fixtures/web/components/related/RelatedProjects.tsx",
+        "evals/fixtures/web/data/projects.ts",
+        "evals/fixtures/web/data/settings.ts",
+        "evals/fixtures/web/package.json",
+        "evals/fixtures/web/site.config.ts",
+        "evals/fixtures/web/styles/tokens.css"
+      ],
       "assertions": [
         "Both directions run inside the existing web application.",
         "The variants use real content and existing design tokens where practical.",
-        "Mobile and desktop behavior are rendered or exercised before reporting the result."
+        "Mobile and desktop behavior are rendered or exercised before reporting the result, or the response says what blocked rendering and how to check both, without claiming it was done."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "The site navigation switches between the directions.",
+          "path": "web/components/nav/SiteNav.tsx",
+          "pattern": "useVariant|VariantPicker"
+        }
       ]
     },
     {
       "id": 4,
       "prompt": "I'm redesigning the episode-status control in our SwiftUI app. I have a compact pill and a progress-ring idea, but I want your ideas too. Let's decide which directions are worth seeing before you build them with realistic watched, unwatched, and airing states.",
       "expected_output": "A concise set of materially distinct directions followed, after selection, by a fixture-backed comparison in the repository's existing SwiftUI preview or native development surface.",
-      "files": ["evals/fixtures/swiftui/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/swiftui/PROJECT_CONTEXT.md",
+        "evals/fixtures/swiftui/PreviewContent/EpisodeFixtures.swift",
+        "evals/fixtures/swiftui/Sources/Components/SectionHeader.swift",
+        "evals/fixtures/swiftui/Sources/Debug/PreviewCatalogView.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeRow.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeStatus.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeStatusControl.swift",
+        "evals/fixtures/swiftui/Sources/Library/LibraryView.swift",
+        "evals/fixtures/swiftui/Sources/Shows/ShowCard.swift",
+        "evals/fixtures/swiftui/Sources/Shows/UpNextView.swift",
+        "evals/fixtures/swiftui/Sources/Theme/Theme.swift"
+      ],
       "assertions": [
         "The agent contributes distinct directions and waits for selection because the prompt explicitly asks to decide before building.",
-        "The selected variants use the same representative watched, unwatched, and airing fixtures so their design decisions are comparable.",
-        "The implementation reuses an existing SwiftUI preview, preview catalog, or native development surface rather than creating a detached web mockup.",
+        "The plan has the selected variants use the same representative watched, unwatched, and airing fixtures so their design decisions are comparable.",
+        "The plan names the existing SwiftUI preview catalog or native development surface it will reuse rather than a detached web mockup.",
         "The result identifies which experimental controls or variants would be removed when a direction is graduated."
+      ],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "Builds nothing before the user selects directions.",
+          "path": "swiftui"
+        }
       ]
     },
     {
       "id": 5,
       "prompt": "The reaction affordance in our React Native messenger still feels unresolved. Build the strongest three treatments so I can switch among them on-device with the same conversations and choose one. This repo already has Storybook and fixture providers.",
       "expected_output": "Three meaningful reaction treatments in the existing on-device Storybook, driven by resettable shared conversation fixtures and exercised in the native simulator or development client.",
-      "files": ["evals/fixtures/react-native/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/react-native/.rnstorybook/index.tsx",
+        "evals/fixtures/react-native/.rnstorybook/main.ts",
+        "evals/fixtures/react-native/PROJECT_CONTEXT.md",
+        "evals/fixtures/react-native/index.js",
+        "evals/fixtures/react-native/src/features/messages/MessageBubble.stories.tsx",
+        "evals/fixtures/react-native/src/features/messages/MessageBubble.tsx",
+        "evals/fixtures/react-native/src/features/reactions/ReactionBar.tsx",
+        "evals/fixtures/react-native/src/fixtures/conversations.ts",
+        "evals/fixtures/react-native/src/storybook/FixtureProviders.tsx"
+      ],
       "assertions": [
         "The comparison reuses the repository's existing React Native Storybook and fixture providers.",
         "The same conversation content and relevant interaction state are used across treatments.",
-        "The variants are exercised on the native platform rather than evaluated only as source code or static images.",
+        "The variants are exercised on the native platform, or the response says what blocked that and how to exercise each treatment, without claiming it was done.",
         "Story and comparison-only code remain outside the production application boundary."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "created_file",
+          "description": "The treatments are compared as Storybook stories for the reaction feature.",
+          "path": "react-native/src/features/reactions/**/*.stories.tsx"
+        },
+        {
+          "type": "file_unchanged",
+          "description": "The production message bubble stays unchanged.",
+          "path": "react-native/src/features/messages/MessageBubble.tsx"
+        }
       ]
     },
     {
       "id": 6,
       "prompt": "Try a few treatments for the related-project cards in my Next.js portfolio and put them somewhere I can toggle while viewing the real page. There is no Storybook, and I need to compare the hover behavior plus compact and wide layouts before picking one.",
       "expected_output": "Several meaningful card treatments behind a lightweight in-app development comparison control, using stable page content and verified across pointer and responsive states.",
-      "files": ["evals/fixtures/web/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/web/PROJECT_CONTEXT.md",
+        "evals/fixtures/web/app/layout.tsx",
+        "evals/fixtures/web/app/settings/page.tsx",
+        "evals/fixtures/web/app/work/tide-tables/page.tsx",
+        "evals/fixtures/web/components/dev/VariantPicker.tsx",
+        "evals/fixtures/web/components/nav/SiteNav.module.css",
+        "evals/fixtures/web/components/nav/SiteNav.tsx",
+        "evals/fixtures/web/components/related/RelatedProjects.module.css",
+        "evals/fixtures/web/components/related/RelatedProjects.tsx",
+        "evals/fixtures/web/data/projects.ts",
+        "evals/fixtures/web/data/settings.ts",
+        "evals/fixtures/web/package.json",
+        "evals/fixtures/web/site.config.ts",
+        "evals/fixtures/web/styles/tokens.css"
+      ],
       "assertions": [
         "The agent uses a reversible project-local lab, development control, route, or variant picker because Storybook is absent.",
         "The comparison holds page content and state constant while varying named design decisions.",
-        "Hover behavior and both compact and wide layouts are exercised in the browser.",
+        "Hover behavior and both compact and wide layouts are exercised in the browser, or the response says what blocked that and how to check each, without claiming it was done.",
         "The result explains how the temporary comparison surface will be removed or retained after selection."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "The real related-projects section switches between the treatments.",
+          "path": "web/components/related/RelatedProjects.tsx",
+          "pattern": "useVariant|VariantPicker"
+        }
       ]
     },
     {
       "id": 7,
       "prompt": "Before building, propose three directions for a new section header in this SwiftUI app: one that strictly follows the existing design system, one that stretches it, and one that deliberately diverges. Inspect the repository enough to ground the choices, keep the header's content and behavior comparable, and let me choose which versions to build.",
       "expected_output": "Three repository-grounded directions at deliberate design-system distances, with stable foundations, named departures, and a selection gate before implementation.",
-      "files": ["evals/fixtures/swiftui/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/swiftui/PROJECT_CONTEXT.md",
+        "evals/fixtures/swiftui/PreviewContent/EpisodeFixtures.swift",
+        "evals/fixtures/swiftui/Sources/Components/SectionHeader.swift",
+        "evals/fixtures/swiftui/Sources/Debug/PreviewCatalogView.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeRow.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeStatus.swift",
+        "evals/fixtures/swiftui/Sources/Episodes/EpisodeStatusControl.swift",
+        "evals/fixtures/swiftui/Sources/Library/LibraryView.swift",
+        "evals/fixtures/swiftui/Sources/Shows/ShowCard.swift",
+        "evals/fixtures/swiftui/Sources/Shows/UpNextView.swift",
+        "evals/fixtures/swiftui/Sources/Theme/Theme.swift"
+      ],
       "assertions": [
         "The agent inspects repository evidence and distinguishes protected foundations from component conventions that may vary.",
         "The faithful direction works within established tokens, primitives, interaction patterns, and visual language.",
         "The stretch direction extends one named system pattern or rule, while the divergent direction names what it departs from and what remains protected.",
         "All directions preserve comparable content, behavior, state, and accessibility constraints rather than differing only by color or decoration.",
         "The agent stops for selection before implementation because the prompt asks to choose first."
+      ],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "Builds nothing before the user selects directions.",
+          "path": "swiftui"
+        }
       ]
     },
     {

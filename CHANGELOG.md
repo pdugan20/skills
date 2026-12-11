@@ -80,6 +80,12 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- Execution cases for `align-ui-to-design-system`, `audit-design-system-health`
+  and `code-native-ui-ideation` now attach small synthetic repositories with
+  the source their prompts refer to, in place of one-paragraph context notes.
+  Their passing references cite that source and pass the judge. Assertions
+  that need a simulator, browser or Figma accept a response that names what
+  couldn't run and how to check it.
 - Every skill's routing evals now have as many negative as positive cases, at
   least eight of each, with at least a third held out for judging description
   changes. Fifteen new cases fill the gaps, and validation enforces all three.
