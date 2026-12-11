@@ -234,17 +234,23 @@ def kappa(pairs: list[tuple[str, str]]) -> float | None:
 
 
 def score(labels_path: Path, verdict_paths: list[Path]) -> dict[str, Any]:
+    """Compare each judge's verdicts with the labels; files named for the same judge are combined first."""
     labels = {item["id"]: item["label"] for item in json.loads(labels_path.read_text(encoding="utf-8"))}
     decided = {key: value for key, value in labels.items() if value in ("pass", "fail")}
     report: dict[str, Any] = {"labeled": sum(value is not None for value in labels.values()), "decided": len(decided)}
+    judges: dict[str, dict[str, str]] = {}
     for path in verdict_paths:
-        verdicts = json.loads(path.read_text(encoding="utf-8"))
+        combined = judges.setdefault(path.stem.removeprefix("verdicts-"), {})
+        for key, verdict in json.loads(path.read_text(encoding="utf-8")).items():
+            if combined.setdefault(key, verdict) != verdict:
+                raise ValueError(f"{path} gives {key} a different verdict than another file for the same judge")
+    for judge, verdicts in judges.items():
         pairs = [(label, verdicts[key]) for key, label in decided.items() if verdicts.get(key) in ("pass", "fail")]
         unknown = sum(verdicts.get(key) == "unknown" for key in decided)
         disagreements = sorted(
             key for key, label in decided.items() if verdicts.get(key) not in (label, "unknown", None)
         )
-        report[path.stem.removeprefix("verdicts-")] = {
+        report[judge] = {
             "compared": len(pairs),
             "agreement": round(sum(left == right for left, right in pairs) / len(pairs), 3) if pairs else None,
             "kappa": kappa(pairs),
@@ -277,10 +283,10 @@ def main(argv: list[str] | None = None) -> int:
             return export(args.runs, args.output, args.source)
         if args.command == "regrade":
             return regrade(args.run, args.judge_model, args.max_runs, args.output, args.isolated, args.source)
+        print(json.dumps(score(args.labels, args.verdicts), indent=2))
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(score(args.labels, args.verdicts), indent=2))
     return 0
 
 

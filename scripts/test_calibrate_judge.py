@@ -42,6 +42,20 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual((judge["compared"], judge["agreement"], judge["unknown"]), (2, 0.5, 1))
         self.assertEqual(judge["disagreements"], ["b"])
 
+    def test_combines_files_for_the_same_judge(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "labels.json").write_text(json.dumps([{"id": "a", "label": "pass"}, {"id": "b", "label": "fail"}]))
+            for run, verdicts in (("run-1", {"a": "pass"}), ("run-2", {"b": "pass"})):
+                (root / run).mkdir()
+                (root / run / "verdicts-judge.json").write_text(json.dumps(verdicts))
+            paths = [root / "run-1" / "verdicts-judge.json", root / "run-2" / "verdicts-judge.json"]
+            report = calibrate_judge.score(root / "labels.json", paths)
+            (root / "run-2" / "verdicts-judge.json").write_text(json.dumps({"a": "fail"}))
+            with self.assertRaisesRegex(ValueError, "different verdict"):
+                calibrate_judge.score(root / "labels.json", paths)
+        self.assertEqual((report["judge"]["compared"], report["judge"]["agreement"]), (2, 0.5))
+
 
 class ExportTests(unittest.TestCase):
     def test_export_writes_blind_items_and_the_run_judge_verdicts(self) -> None:
