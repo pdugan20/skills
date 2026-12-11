@@ -73,8 +73,11 @@ def claude_row(
     skill = skills.pop()
     checksums = manifest["skills"][skill]
     trials = max(len(case.get("arms", {}).get("with", [])) for case in document["cases"])
+    started = document.get("startedAt") or document.get("started_at")
+    if not isinstance(started, str) or not valid_date(started[:10]):
+        raise ValueError("the result has no startedAt date, so the run date is unknown")
     row = {
-        "date": datetime.date.today().isoformat(),
+        "date": started[:10],
         "runner": "claude",
         "runner_version": document.get("claudeVersion"),
         "model": model,
@@ -237,7 +240,11 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--claude needs --model and --judge-model, which the result document does not record")
         document = json.loads(args.claude.read_text(encoding="utf-8"))
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        recorded = claude_row(document, manifest, args.model, args.judge_model)
+        try:
+            recorded = claude_row(document, manifest, args.model, args.judge_model)
+        except ValueError as error:
+            print(f"ERROR: cannot record {args.claude}: {error}", file=sys.stderr)
+            return 1
     if recorded:
         skill, row = recorded
         problems = row_problems(row)

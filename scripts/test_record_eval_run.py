@@ -91,12 +91,16 @@ class RecordTests(unittest.TestCase):
         runs: list[dict[str, Any]] = [{}, {}, {}]
         manifest = {"skills": {"demo-skill": {"skill_md_sha256": "a" * 64, "evals_json_sha256": "b" * 64,
                                               "routing_json_sha256": "c" * 64}}}
-        document: dict[str, Any] = {"claudeVersion": "2.1.339", "costUsd": 1.25, "durationSeconds": 90, "cases": [
+        document: dict[str, Any] = {"claudeVersion": "2.1.339", "costUsd": 1.25, "durationSeconds": 90,
+                                    "startedAt": "2026-11-30T23:10:00Z", "cases": [
             {"name": "demo-skill-execution-01", "aggregates": {"score": 1.0, "delta": 0.5},
              "arms": {"with": runs, "without": runs}}]}
         skill, row = record_eval_run.claude_row(document, manifest, "claude-sonnet-5", "claude-sonnet-5", self.root)
         self.assertEqual((skill, row["trials"], row["cost_usd"]), ("demo-skill", 3, 1.25))
+        self.assertEqual(row["date"], "2026-11-30")
         self.assertEqual(record_eval_run.row_problems(row), [])
+        with self.assertRaisesRegex(ValueError, "no startedAt"):
+            record_eval_run.claude_row({**document, "startedAt": None}, manifest, "m", "j", self.root)
         document["cases"].append({"name": "other-skill-execution-01", "aggregates": {"score": 1.0},
                                   "arms": {"with": runs}})
         (self.root / "skills" / "other-skill" / "evals").mkdir(parents=True)
