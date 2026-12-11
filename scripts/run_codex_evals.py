@@ -123,9 +123,21 @@ ISOLATED_PROFILE = "eval-isolated"
 # Toolchains that isolated commands may run. Their install roots become readable and their directories form the
 # commands' PATH, because a PATH entry the sandbox cannot read stops program lookup before it reaches /bin.
 TOOLCHAIN_PROGRAMS = ("node", "uv", "git", "python3")
+# The parts of an install prefix that hold programs and libraries. A prefix's etc/ and var/ hold configuration and
+# state, so they stay unreadable.
+TOOLCHAIN_DIRECTORIES = ("bin", "lib", "libexec", "share", "opt", "Cellar")
 SYSTEM_PATH = ("/usr/bin", "/bin", "/usr/sbin", "/sbin")
-# Node reads OpenSSL's configuration here at startup.
-SYSTEM_READ_PATHS = (Path("/System/Library/OpenSSL"),)
+# The system's OpenSSL configuration and its certificate bundle.
+SYSTEM_OPENSSL = Path("/System/Library/OpenSSL")
+SYSTEM_CERTIFICATES = Path("/private/etc/ssl")
+SYSTEM_READ_PATHS = (SYSTEM_OPENSSL, SYSTEM_CERTIFICATES)
+# Toolchains read configuration from their prefix's etc/, which stays unreadable, so point them elsewhere: git skips
+# its system config, and OpenSSL uses the system's configuration and certificates.
+ISOLATED_SHELL_SETTINGS = {
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "OPENSSL_CONF": str(SYSTEM_OPENSSL / "openssl.cnf"),
+    "SSL_CERT_FILE": str(SYSTEM_CERTIFICATES / "cert.pem"),
+}
 ISOLATED_SCRATCH_ROOT = Path.home() / ".cache" / "codex-evals"
 PROTECTED_WORKSPACE_PATHS = (".git", ".agents", ".codex")
 SAFE_GIT = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "--no-pager"]
@@ -147,8 +159,8 @@ class Isolation:
     search_path: str = ":".join(SYSTEM_PATH)
 
 
-def toolchain_root(program: Path) -> Path:
-    """The install root of a program: the Homebrew prefix for a Cellar build, else the directory above its bin."""
+def toolchain_prefix(program: Path) -> Path:
+    """The install prefix of a program: the Homebrew prefix for a Cellar build, else the directory above its bin."""
     resolved = program.resolve()
     if "Cellar" in resolved.parts:
         return Path(*resolved.parts[: resolved.parts.index("Cellar")])
@@ -161,11 +173,11 @@ def overlaps_private(path: Path, private: Sequence[Path]) -> bool:
 
 
 def find_toolchains(private: Sequence[Path]) -> tuple[tuple[Path, ...], str]:
-    """Find the readable roots and command PATH for TOOLCHAIN_PROGRAMS.
+    """Find the readable directories and command PATH for TOOLCHAIN_PROGRAMS.
 
-    Only PATH directories outside the private directories are searched, and a root on either side of one is left
+    Only PATH directories outside the private directories are searched, and a prefix on either side of one is left
     out, so a program installed under the home directory, such as through nvm or into ~/.local, is unavailable
-    instead of exposing its neighbors.
+    instead of exposing its neighbors. Within a prefix, only TOOLCHAIN_DIRECTORIES become readable.
     """
     entries = [Path(entry) for entry in os.environ.get("PATH", "").split(os.pathsep) if entry]
     search = os.pathsep.join(str(entry) for entry in entries if not overlaps_private(entry.resolve(), private))
@@ -175,13 +187,15 @@ def find_toolchains(private: Sequence[Path]) -> tuple[tuple[Path, ...], str]:
         found = shutil.which(program, path=search)
         if not found:
             continue
-        root = toolchain_root(Path(found))
-        if overlaps_private(root, private):
+        prefix = toolchain_prefix(Path(found))
+        if overlaps_private(prefix, private):
             continue
+        for name in TOOLCHAIN_DIRECTORIES:
+            if (prefix / name).is_dir() and prefix / name not in roots:
+                roots.append(prefix / name)
         listed = Path(found).parent
-        directory = listed if listed.resolve().is_relative_to(root) else Path(found).resolve().parent
-        if root not in roots:
-            roots.append(root)
+        readable = any(listed.resolve().is_relative_to(root) for root in roots)
+        directory = listed if readable else Path(found).resolve().parent
         if str(directory) not in directories:
             directories.append(str(directory))
     return tuple(roots), ":".join([*directories, *SYSTEM_PATH])
@@ -223,7 +237,10 @@ def isolated_config(isolation: Isolation, home: Path, writable: bool, network: b
     the toolchains and write the run's throwaway home, where package managers keep their caches. Network runs start
     the network proxy, which allows only NETWORK_DOMAINS and blocks direct connections.
     """
-    readable = [isolation.release, *isolation.toolchains, *SYSTEM_READ_PATHS]
+    settings = {"PATH": isolation.search_path, **ISOLATED_SHELL_SETTINGS}
+    shell_settings = ", ".join(f"{name} = {json.dumps(value)}" for name, value in settings.items())
+    # The Codex release and a toolchain can share a prefix, and TOML rejects a repeated key.
+    readable = list(dict.fromkeys([isolation.release, *isolation.toolchains, *SYSTEM_READ_PATHS]))
     reads = "".join(f'{json.dumps(str(path))} = "read"\n' for path in readable)
     access = "write" if writable else "read"
     protected = "".join(f'"{name}" = "read"\n' for name in PROTECTED_WORKSPACE_PATHS) if writable else ""
@@ -241,7 +258,7 @@ def isolated_config(isolation: Isolation, home: Path, writable: bool, network: b
         f'default_permissions = "{ISOLATED_PROFILE}"\n\n'
         f"[features]\n{features}\n"
         '[shell_environment_policy]\ninherit = "core"\n'
-        f"set = {{ PATH = {json.dumps(isolation.search_path)} }}\n\n"
+        f"set = {{ {shell_settings} }}\n\n"
         f"[permissions.{ISOLATED_PROFILE}.filesystem]\n"
         '":minimal" = "read"\n'
         '":tmpdir" = "write"\n'

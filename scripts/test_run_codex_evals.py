@@ -185,7 +185,10 @@ ISOLATION = runner.Isolation(
 class CommandAndPlanTests(unittest.TestCase):
     def test_toolchains_are_readable_on_a_path_the_sandbox_can_search(self) -> None:
         config = tomllib.loads(runner.isolated_config(ISOLATION, Path("/scratch/home"), writable=False))
-        self.assertEqual(config["shell_environment_policy"]["set"], {"PATH": "/opt/homebrew/bin:/usr/bin:/bin"})
+        self.assertEqual(
+            config["shell_environment_policy"]["set"],
+            {"PATH": "/opt/homebrew/bin:/usr/bin:/bin", **runner.ISOLATED_SHELL_SETTINGS},
+        )
         rules = config["permissions"][runner.ISOLATED_PROFILE]["filesystem"]
         self.assertEqual(rules["/opt/homebrew"], "read")
         self.assertEqual(rules["/System/Library/OpenSSL"], "read")
@@ -205,20 +208,31 @@ class CommandAndPlanTests(unittest.TestCase):
                 path.write_text("")
                 path.chmod(0o755)
             (root / "brew" / "bin").mkdir()
+            (root / "brew" / "etc").mkdir()
             (root / "brew" / "bin" / "uv").symlink_to(layouts["uv"])
-            self.assertEqual(runner.toolchain_root(layouts["node"]), root / "nvm" / "versions" / "node" / "v1")
-            self.assertEqual(runner.toolchain_root(root / "brew" / "bin" / "uv"), root / "brew")
+            self.assertEqual(runner.toolchain_prefix(layouts["node"]), root / "nvm" / "versions" / "node" / "v1")
+            self.assertEqual(runner.toolchain_prefix(root / "brew" / "bin" / "uv"), root / "brew")
             ordered = (layouts["home-node"], layouts["node"], root / "brew" / "bin" / "uv", layouts["git"])
             search = os.pathsep.join(str(path.parent) for path in ordered)
             with unittest.mock.patch.dict(os.environ, {"PATH": search}), unittest.mock.patch.object(
                 runner, "TOOLCHAIN_PROGRAMS", ("node", "uv", "git")
             ):
                 roots, search_path = runner.find_toolchains([root / "home"])
-        self.assertEqual(roots, (root / "nvm" / "versions" / "node" / "v1", root / "brew"))
+        self.assertEqual(
+            roots, (root / "nvm" / "versions" / "node" / "v1" / "bin", root / "brew" / "bin", root / "brew" / "Cellar")
+        )
         self.assertEqual(
             search_path.split(":")[:2], [str(layouts["node"].parent), str(root / "brew" / "bin")]
         )
         self.assertNotIn(str(root / "home"), search_path)
+
+    def test_a_release_that_is_also_a_toolchain_directory_is_listed_once(self) -> None:
+        shared = runner.Isolation(
+            Path("/usr/local/bin/codex"), Path("/usr/local/bin"), Path("/x"), Path("/y"), (Path("/usr/local/bin"),)
+        )
+        rules = tomllib.loads(runner.isolated_config(shared, Path("/h"), writable=False))
+        self.assertEqual(rules["permissions"][runner.ISOLATED_PROFILE]["filesystem"]["/usr/local/bin"], "read")
+
     def test_isolated_runs_use_their_own_home_and_profile(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
