@@ -49,8 +49,8 @@ def t_critical(degrees_of_freedom: int) -> float:
     return 1.96
 
 
-def interval(values: Sequence[float]) -> dict[str, float | int | None]:
-    """Mean with a 95% interval across cases. One case gives a mean and no interval."""
+def interval(values: Sequence[float], lowest: float = 0.0, highest: float = 1.0) -> dict[str, float | int | None]:
+    """Mean with a 95% interval across cases, clamped to the possible range. One case gives no interval."""
     count = len(values)
     if count == 0:
         return {"cases": 0, "mean": None, "low": None, "high": None}
@@ -58,7 +58,9 @@ def interval(values: Sequence[float]) -> dict[str, float | int | None]:
     if count == 1:
         return {"cases": 1, "mean": round(mean, 4), "low": None, "high": None}
     margin = t_critical(count - 1) * statistics.stdev(values) / math.sqrt(count)
-    return {"cases": count, "mean": round(mean, 4), "low": round(mean - margin, 4), "high": round(mean + margin, 4)}
+    low = max(lowest, mean - margin)
+    high = min(highest, mean + margin)
+    return {"cases": count, "mean": round(mean, 4), "low": round(low, 4), "high": round(high, 4)}
 
 
 def execution_statistics(cases: Sequence[CaseResult]) -> dict[str, object]:
@@ -72,7 +74,7 @@ def execution_statistics(cases: Sequence[CaseResult]) -> dict[str, object]:
     return {
         "with_skill": interval(with_means),
         "without_skill": interval(without_means),
-        "difference": interval(differences),
+        "difference": interval(differences, -1.0, 1.0),
     }
 
 

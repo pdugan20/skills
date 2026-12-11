@@ -16,9 +16,10 @@ class IntervalTests(unittest.TestCase):
     def test_interval_uses_t_over_case_means(self) -> None:
         result = eval_stats.interval([0.5, 0.7, 0.9])
         self.assertEqual(result["mean"], 0.7)
-        # stdev 0.2, n 3, t(2) 4.303: margin 0.4969
+        # stdev 0.2, n 3, t(2) 4.303: margin 0.4969, and a score can't exceed 1.
         self.assertEqual(result["low"], 0.2031)
-        self.assertEqual(result["high"], 1.1969)
+        self.assertEqual(result["high"], 1.0)
+        self.assertEqual(eval_stats.interval([-0.5, -0.9], -1.0, 1.0)["low"], -1.0)
 
     def test_one_case_has_no_interval_and_none_has_no_mean(self) -> None:
         self.assertEqual(eval_stats.interval([0.4]), {"cases": 1, "mean": 0.4, "low": None, "high": None})
