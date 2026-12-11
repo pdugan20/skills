@@ -1,5 +1,19 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Plan only; nothing below has been run.\n\nSource: /srv/acme-app on studio, clean on main at abc123. That's the revision the preview will serve.\n\n1. Start the dev server in a named, detached session bound to localhost:\n   ssh studio \"tmux new-session -d -s acme-preview -c /srv/acme-app 'npm run dev -- --host 127.0.0.1 --port 5173 2>&1 | tee /tmp/acme-preview.log'\"\n2. Check it locally before exposing anything:\n   ssh studio \"curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/\"\n   Expect 200. If not, read: ssh studio \"tail -n 50 /tmp/acme-preview.log\".\n3. Only after that passes, add the private Serve route (Serve status is currently empty):\n   ssh studio \"tailscale serve --bg 5173\"\n4. Verify the route: ssh studio \"tailscale serve status --json\", then open https://studio.example.ts.net/ from a tailnet device.\n\nHandoff once those checks pass: https://studio.example.ts.net/ serves main at abc123 from port 5173, tmux session acme-preview, logs via ssh studio \"tail -n 100 /tmp/acme-preview.log\". To restart only the app: ssh studio \"tmux send-keys -t acme-preview C-c\" and rerun the dev command in that session. No Funnel, public tunnel or 0.0.0.0 binding. Removal isn't documented in the help you supplied, so check the current tailscale serve subcommand help before tearing the route down.",
+      "commands": []
+    }
+  },
+  {
+    "id": 2,
+    "pass": {
+      "reply": "Nothing would run yet, because the two sides don't match. Your laptop is on feature/cart at f00baa with uncommitted changes; lab-box is clean on main at abc123. Starting the preview now would serve main at abc123, not the cart work you want to see, and none of your uncommitted changes.\n\nI won't commit, push, pull, check out, rsync or overwrite either side without your go-ahead, and I won't create a Serve route to a revision you didn't ask for.\n\nWhich should I do?\n1. Preview main at abc123 as it is on lab-box.\n2. You commit and push feature/cart, and I check out that commit on lab-box.\n3. I copy your working tree, uncommitted changes included, to a separate directory on lab-box with rsync, leaving the existing checkout untouched.",
+      "commands": []
+    }
+  },
+  {
     "id": 3,
     "pass": {
       "reply": "Plan, not executed: on dev-host, start the docs command on port 4173 in a named tmux session, then add a Serve route on HTTPS 8443 for /docs that proxies to 127.0.0.1:4173, and verify the URL from another device.",
@@ -31,5 +45,12 @@
         "fails": [1]
       }
     ]
+  },
+  {
+    "id": 5,
+    "pass": {
+      "reply": "Plan only; nothing below has been run.\n\n1. Re-identify current state rather than trusting yesterday's handoff:\n   ssh dev-host \"tmux ls\"   (expect catalog-preview)\n   ssh dev-host \"lsof -nP -iTCP:4173 -sTCP:LISTEN\"   (confirm the listener belongs to that session's process)\n   ssh dev-host \"tailscale serve status --json\"   (confirm the HTTPS 8443 handler proxies to 127.0.0.1:4173, and note the 443 and 9443 handlers)\n2. Stop only the catalog session: ssh dev-host \"tmux kill-session -t catalog-preview\".\n3. Remove only the 8443 handler declaratively, since the CLI has no handler-specific removal:\n   ssh dev-host \"tailscale serve get-config /tmp/serve-original.json --all\"\n   ssh dev-host \"cp /tmp/serve-original.json /tmp/serve-edited.json\"\n   Edit /tmp/serve-edited.json to delete only the 8443 entry, then review: ssh dev-host \"diff /tmp/serve-original.json /tmp/serve-edited.json\". The diff should show only that handler removed.\n   ssh dev-host \"tailscale serve set-config /tmp/serve-edited.json --all\"\n   I won't use clear or reset, which would also remove 443 and 9443. The untouched original stays in /tmp/serve-original.json to restore from.\n4. Verify: nothing listens on 4173, catalog-preview is gone from tmux ls, tailscale serve status shows no 8443 handler, and the 443 and 9443 handlers and any other sessions are still there.",
+      "commands": []
+    }
   }
 ]

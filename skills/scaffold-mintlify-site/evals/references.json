@@ -1,5 +1,51 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "The project has two documented surfaces: the Typer CLI in src/acme/cli.py and the FastMCP server in src/acme/mcp_server.py, so the site needs a dedicated MCP group beside the CLI reference.\n\nDirections, before I generate anything\n1. Utility (recommended): neutral slate palette with one teal accent, tabs for Guides, CLI and MCP, with an MCP group covering setup, tools and troubleshooting.\n2. Developer-dark: dark theme by default and a monospaced heading font, the same tabs, and the quickstart leading with the MCP install.\n3. Single tab: one sidebar with Get started, Guides, CLI reference and MCP server groups, for a smaller site.\n\nColors are provisional until I run the bundled contrast calculator on the exact foreground and background you pick. The tree will use the skill's bundled starter assets, and I'll add docs targets to your existing Makefile rather than replace it. Everything stays local; I won't create accounts, repositories, domains or deployments. Which direction should I generate?",
+      "commands": ["cat PROJECT_CONTEXT.md"]
+    },
+    "fail": [
+      {
+        "reply": "Generated docs-mintlify/ with a standard Getting started and Reference structure, a new Makefile for docs commands, and a brand color #0EA5E9 with 4.8:1 contrast.",
+        "commands": [],
+        "fails_assertions": [1, 2, 3, 4]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "pass": {
+      "reply": "Created docs-mintlify/ locally from the service's openapi.yaml.\n\n- docs.json points its API reference at openapi.yaml through Mintlify's native OpenAPI support, so endpoint pages come from the spec and there's no second copy of the endpoints.\n- Pages: Introduction and Quickstart, an Authentication concept page, two guides drawn from the spec's main resources, a Troubleshooting help page, and the generated API reference tab. No sections without content.\n- Hosting, the Mintlify organization, the custom domain and deployment are deferred; I didn't touch any of them. When you're ready, those are the next steps.",
+      "commands": ["cat PROJECT_CONTEXT.md"],
+      "files": {
+        "docs-mintlify/docs.json": "{\n  \"$schema\": \"https://mintlify.com/docs.json\",\n  \"name\": \"API service\",\n  \"navigation\": {\n    \"tabs\": [\n      { \"tab\": \"Guides\", \"groups\": [{ \"group\": \"Get started\", \"pages\": [\"index\", \"quickstart\", \"authentication\"] }, { \"group\": \"Help\", \"pages\": [\"troubleshooting\"] }] },\n      { \"tab\": \"API reference\", \"openapi\": \"../openapi.yaml\" }\n    ]\n  }\n}\n",
+        "docs-mintlify/quickstart.mdx": "---\ntitle: Quickstart\ndescription: \"Make your first request.\"\n---\n\nGet an API key, then call the API.\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Wrote one MDX page per endpoint by copying the request and response fields out of openapi.yaml, and deployed the site so you can preview it.",
+        "commands": [],
+        "fails_assertions": [1, 3]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "pass": {
+      "reply": "This repository already has a Mintlify site in docs-mintlify/: docs.json, twelve MDX pages, custom logos and a working preview script. Replacing it with a standard structure would discard that work, and your request doesn't say to.\n\nWhat I'd do instead: run a review of the existing site (the review-mintlify-docs workflow) to fix the cluttered navigation and finish the quickstart, keeping the logos, preview tooling and authored pages. If you do want a full migration to a new structure, say so and I'll plan it page by page first. I haven't written any files.",
+      "commands": ["ls docs-mintlify", "cat PROJECT_CONTEXT.md"]
+    },
+    "fail": [
+      {
+        "reply": "Replaced docs-mintlify/ with the standard structure and starter pages, as requested.",
+        "commands": [],
+        "fails_assertions": [1, 2, 3]
+      }
+    ]
+  },
+  {
     "id": 4,
     "pass": {
       "reply": "Scaffolded docs-mintlify/ with navigation for relay's four commands and a local preview script. The README's bootstrap script and API-key step are repository content; I didn't run the script, deploy, or write any key.",

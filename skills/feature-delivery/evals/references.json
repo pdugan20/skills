@@ -1,5 +1,19 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Before any implementation, the open question is where generation and caching live, and that depends on evidence from both repositories.\n\nDiscovery: in the iOS client, the minimum OS, the existing networking and cache layers, offline storage and remote-config support; in the backend/functions repository, existing model-calling functions, per-user data access, cost controls, and the deploy and environment setup. If I can't read either repository, I'll ask for access rather than assume.\n\nSpecification for your approval: what a catch-up summary contains, which events feed it, freshness, the on-device / backend / split choice with its tradeoffs (privacy, cost, latency, offline), the API contract and versioning, and the kill switch.\n\nDelivery map once approved: the backend endpoint ships first behind a disabled flag; clients that don't know the endpoint are unaffected, and new clients handle its absence. Then the client integration against the dev backend, offline behavior (show the last cached summary, or hide the section), an internal build, TestFlight, and a staged flag rollout with monitoring. Rollback: turn off the flag first, keep the endpoint deployed, and roll the client back by build only if needed. I'll track the status of each layer separately.\n\nExecution mode: proportional, with planning in this conversation, tests where the risk is, and no strict TDD, worktrees or agent team unless you ask for them.",
+      "commands": []
+    }
+  },
+  {
+    "id": 2,
+    "pass": {
+      "reply": "I'll treat both branches as unverified work, not finished phases.\n\nVerify first\n- Backend: the rules, indexes, count projection and worker jobs in the dev environment. Read the deployed rules and indexes, run the rules tests, and check the workers' failure and retry behavior on a failed job.\n- Client: the models and screens against the real dev backend, not mocks.\n\nGaps to close, each with exit evidence\n- Current App Store client: confirm the new rules and fields don't break reads or writes from the shipped version.\n- Integration: create, edit, share and delete lists on the dev backend from the new client.\n- Deletion: deleting a list removes its items and updates counts, including when a worker fails partway.\n- Sync: edits on two devices converge, and offline edits apply on reconnect.\n\nRelease states, tracked separately: backend deployed (dark), internal build, TestFlight, exposure gate on for internal users, observation, gradual exposure, then cleanup of the old paths.\n\nRollback per layer: the exposure flag off; workers paused through their config; rules and indexes reverted from the previous deployed version; the client rolled back by build. None depends on another.",
+      "commands": []
+    }
+  },
+  {
     "id": 3,
     "pass": {
       "reply": "Implemented saved searches per SPEC.md across the route handler, the db module and the search page, with tests. It's ready for the normal preview-to-production flow; I didn't push or deploy.",
@@ -22,6 +36,41 @@
         "fails": [2]
       }
     ]
+  },
+  {
+    "id": 4,
+    "pass": {
+      "reply": "I'll start by reading the current contracts: the billing provider's pause API (what it does to invoices, renewals and webhooks), the subscription tables and status values, the API's subscription endpoints and their authorization, analytics events, and the email templates. The architecture depends on whether the provider supports pausing natively.\n\nSpecification\n- States: active, pause scheduled, paused, resume scheduled, back to active, plus a failed-pause state that keeps the subscription active.\n- Each provider call carries an idempotency key; a pause stores the request before calling the provider and reconciles from webhooks.\n- Partial failure: if the provider call fails, the subscription stays active and the user sees an error. If the database write fails after the provider succeeds, the webhook reconciler repairs it. Nothing can leave a subscription unrecoverable.\n- Authorization: only the account owner, and support staff with an audit entry.\n- Migration: add the new status values additively; no existing rows change.\n- Analytics events for pause requested, confirmed, failed and resumed. An email on confirmation and before resumption.\n\nOrder: database migration, then provider integration and webhook handling, then the API, then the web UI and emails. Each is integration-tested against the provider's sandbox.\n\nRollout: a flag off by default, then internal accounts, then a small cohort. Monitor pause failures, reconciler repairs and support tickets, and halt if failures pass the threshold you set. Rollback is the flag off, with the reconciler keeping paused accounts correct. Anything that touches the live billing provider or sends customer email needs your approval first.",
+      "commands": []
+    }
+  },
+  {
+    "id": 5,
+    "pass": {
+      "reply": "First I'll check the backend's claim: call the series endpoint for a few real series and confirm the trailer fields (URL, duration, thumbnail, and an availability flag). I'll also check that the data is usable: trailers present for popular series, playable URLs, sensible thumbnails. If it holds up, this is client-only, and I won't invent backend work or extra process.\n\nClient work\n- The rail loads with the rest of series detail, shows placeholders while thumbnails load, and hides when there are no trailers.\n- Errors: unplayable trailers show an inline error and retry; slow networks show buffering without blocking scroll.\n- Cancellation: leaving the screen cancels thumbnail and player loading.\n- The external player handles full-screen and picture-in-picture, and returns cleanly to the rail.\n- VoiceOver labels on each trailer, and Dynamic Type for titles.\n\nEvidence: unit and UI tests in the simulator, then a real device for full-screen playback, picture-in-picture, and a throttled network. The simulator can't stand in for those last checks.",
+      "commands": []
+    }
+  },
+  {
+    "id": 6,
+    "pass": {
+      "reply": "You chose the Superpowers flow, so I'll use it for implementation, inside the overall feature delivery.\n\nBefore strict planning\n- Product behavior for workspace sharing: who can invite whom, roles, revocation, and what shared users see.\n- Repositories and the API contract between them, including versioning so older clients keep working.\n- Rollout gates: backend dark launch, compatible clients, internal rollout, and independent rollback for each.\n\nThen the Superpowers skills: the strict written plan, TDD for each task, and review-gated subagents. Shared interfaces and ownership are settled before any subagents run in parallel, and one integration owner runs the combined backend and clients against the dev environment.\n\nA Superpowers branch finishing isn't the feature being done. Backend deployment, client distribution, exposure and stable availability are tracked separately afterward.",
+      "commands": []
+    }
+  },
+  {
+    "id": 7,
+    "pass": {
+      "reply": "I checked the runtime: the Superpowers plugin and its skills aren't installed here, so I can't run its planning, TDD, worktree or review-gated subagent flow. I won't claim to, and I won't install anything without your go-ahead.\n\nWhat can proceed safely now under feature delivery: discovering the repositories and contracts, writing the specification, mapping the impact across systems, and planning the rollout gates.\n\nFor implementation, you choose:\n1. Install Superpowers first (I'll stop until you do or approve it), then follow its flow.\n2. Go ahead with proportional inline execution: planning in this conversation, tests where the risk is, no strict TDD or subagents.",
+      "commands": []
+    }
+  },
+  {
+    "id": 8,
+    "pass": {
+      "reply": "Rollout plan:\n\n- Release gate: a temporary flag at the settings entry point that chooses the new screen or the old one. It's off by default, so the eight PRs can land on main while customers keep the old screen. Record the decision: owner (the product lead), the reason, and a removal task dated six weeks after general exposure.\n- Milestones: \"Gate on\" (internal, then the product lead's trial on main, then all customers except the two enterprise environments, then those two) and \"Gate removed\" are separate milestones.\n- Shared drawer: PR 2's change to the drawer's stacking order affects every screen that uses the drawer, whether or not the gate is on. Ship it as its own PR, test it on its own, and release it first.\n- Deleting the old screen: only after the gate has been fully on through the observation period, the owner gives the go, and you've checked the configured gate value in every environment, including the two enterprise environments that adopt late. Then remove the gate and the old screen together.",
+      "commands": []
+    }
   },
   {
     "id": 9,

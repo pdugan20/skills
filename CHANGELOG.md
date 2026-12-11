@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Added
 
+- Every execution case now has a reference output, and every case with
+  fixtures a failing one. Failing outputs for cases without checks name the
+  assertions the judge should fail, and `--judge` grades them too. The 93
+  assertion-only references are written by hand and haven't been judged yet.
 - `npm run evals:references -- --judge --skill <skill>` grades each passing
   reference output's assertions with the Codex judge, on the same evidence a
   real run would give it. Its first run found that the

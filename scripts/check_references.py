@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Prove each execution case's graders on an output that passes and outputs that fail.
 
-skills/<skill>/evals/references.json holds, for each case with checks, a passing output and one or
-more failing outputs of the kind a plausible baseline would produce. An output is the final reply,
-the commands the agent ran, and the files it wrote. This script rebuilds the case's workspace from
-its fixtures, applies the output, and evaluates every check as the Codex runner does. Each command
-check is also run through its Claude grader pattern, so both runners must agree. By default it never
-calls a model, so it can run in npm run verify.
+skills/<skill>/evals/references.json holds a passing output for every execution case, and failing
+outputs of the kind a plausible baseline would produce for cases with checks or fixtures. An output is
+the final reply, the commands the agent ran, and the files it wrote. This script rebuilds the case's
+workspace from its fixtures, applies the output, and evaluates every check as the Codex runner does.
+Each command check is also run through its Claude grader pattern, so both runners must agree. By
+default it never calls a model, so it can run in npm run verify.
 
-With --judge, the Codex judge grades each passing output's assertions on the evidence a real run would
-give it, built with the runner's own workspace setup and diff, to show the task is solvable and its
-assertions are graded as intended. Every judge call is a billable codex exec, capped by --max-runs.
+With --judge, the Codex judge grades the passing output and each failing output that lists
+fails_assertions, on the evidence a real run would give it, built with the runner's own workspace setup
+and diff, to show the task is solvable and its assertions are graded as intended. Every judge call
+is a billable codex exec, capped by --max-runs.
 """
 
 from __future__ import annotations
@@ -100,9 +101,13 @@ def check_skill(skill_dir: Path) -> tuple[list[str], int]:
     references = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
     label = f"{skill_dir.name}/evals/references.json"
     problems: list[str] = []
-    covered = {reference["id"] for reference in references}
-    problems += [f"{label}: execution eval {case_id} has checks but no reference outputs"
-                 for case_id, case in sorted(cases.items()) if case.get("checks") and case_id not in covered]
+    covered = {reference["id"]: reference for reference in references}
+    problems += [f"{label}: execution eval {case_id} has no reference outputs"
+                 for case_id in sorted(cases) if case_id not in covered]
+    # A case with fixtures also needs a failing output of the kind a plausible baseline would produce.
+    problems += [f"{label}: execution eval {case_id} has fixtures but no failing output"
+                 for case_id, case in sorted(cases.items())
+                 if case.get("files") and case_id in covered and not covered[case_id].get("fail")]
     outputs = 0
     for reference in references:
         case = cases.get(reference["id"])
@@ -110,6 +115,10 @@ def check_skill(skill_dir: Path) -> tuple[list[str], int]:
         if case is None:
             problems.append(f"{where}: no such execution eval")
             continue
+        assertions = range(1, len(case["assertions"]) + 1)
+        problems += [f"{where}: failing output {index} names assertions outside 1-{len(assertions)}"
+                     for index, failure in enumerate(reference.get("fail", []), start=1)
+                     if not set(failure.get("fails_assertions", [])) <= set(assertions)]
         checks = range(1, len(case.get("checks", [])) + 1)
         if not checks:
             continue
@@ -123,19 +132,21 @@ def check_skill(skill_dir: Path) -> tuple[list[str], int]:
             failed, disagreements = failing_checks(case, failure, skill_dir)
             outputs += 1
             problems += [f"{where} failing output {index}: {item}" for item in disagreements]
-            if failed != set(failure["fails"]):
-                problems.append(f"{where}: failing output {index} fails {sorted(failed)}, not {failure['fails']}")
+            if failed != set(failure.get("fails", [])):
+                problems.append(
+                    f"{where}: failing output {index} fails checks {sorted(failed)}, not {failure.get('fails', [])}"
+                )
             shown |= failed
         if shown != set(checks):
             problems.append(f"{where}: no failing output fails checks {sorted(set(checks) - shown)}")
     return problems, outputs
 
 
-def judge_passing_output(
+def judge_output(
     skill_dir: Path, case: dict[str, Any], output: dict[str, Any], model: str, events: Path,
     isolation: runner.Isolation | None,
 ) -> tuple[runner.Grade, str | None]:
-    """Have the Codex judge grade a passing output's assertions on the evidence a real run would give it."""
+    """Have the Codex judge grade an output's assertions on the evidence a real run would give it."""
     files = list(case.get("files", []))
     with tempfile.TemporaryDirectory(prefix="eval-reference-judge-") as scratch:
         workspace = Path(scratch) / "workspace"
@@ -165,32 +176,47 @@ def judge_passing_output(
 
 
 def judge(skills: list[str], model: str, max_runs: int, output: Path, isolated: bool) -> int:
-    """Grade every passing reference output of the chosen skills and report assertions it doesn't pass."""
-    planned: list[tuple[Path, dict[str, Any], dict[str, Any]]] = []
+    """Grade the chosen skills' reference outputs and report every assertion verdict that isn't as declared.
+
+    A passing output should pass every assertion, and a failing output should fail the assertions it lists
+    in fails_assertions. Failing outputs that list none are for code checks and aren't judged.
+    """
+    planned: list[tuple[Path, dict[str, Any], dict[str, Any], str, set[int]]] = []
     for name in skills:
         skill_dir = ROOT / "skills" / name
         cases = {case["id"]: case for case in json.loads((skill_dir / "evals" / "evals.json").read_text())["evals"]}
         path = skill_dir / "evals" / "references.json"
-        references = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
-        planned += [(skill_dir, cases[reference["id"]], reference["pass"]) for reference in references]
+        for reference in json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []:
+            case = cases[reference["id"]]
+            planned.append((skill_dir, case, reference["pass"], "passing output", set()))
+            planned += [
+                (skill_dir, case, failure, f"failing output {index}", set(failure["fails_assertions"]))
+                for index, failure in enumerate(reference.get("fail", []), start=1)
+                if failure.get("fails_assertions")
+            ]
     if not planned or len(planned) > max_runs:
         print(f"ERROR: judging needs {len(planned)} codex exec calls; --max-runs is {max_runs}", file=sys.stderr)
         return 1
     isolation = runner.find_isolation() if isolated else None
     misses: list[str] = []
-    for skill_dir, case, reference in planned:
-        where = f"{skill_dir.name} case {case['id']}"
-        events = output / skill_dir.name / f"execution-{case['id']:02d}.jsonl"
-        grade, login_problem = judge_passing_output(skill_dir, case, reference, model, events, isolation)
+    for skill_dir, case, judged, kind, should_fail in planned:
+        where = f"{skill_dir.name} case {case['id']} {kind}"
+        events = output / skill_dir.name / f"execution-{case['id']:02d}-{kind.replace(' ', '-')}.jsonl"
+        grade, login_problem = judge_output(skill_dir, case, judged, model, events, isolation)
         if login_problem or grade.error:
             print(f"ERROR: {where}: {login_problem or grade.error}", file=sys.stderr)
             return 2
-        for assertion, passed, reason in zip(case["assertions"], grade.passed, grade.reasons, strict=True):
-            if passed is not True:
+        for number, (assertion, passed, reason) in enumerate(
+            zip(case["assertions"], grade.passed, grade.reasons, strict=True), start=1
+        ):
+            if number in should_fail and passed is not False:
+                verdict = "passes" if passed else "is unknown on"
+                misses.append(f"{where}: {verdict} an assertion it should fail: {assertion} ({reason})")
+            elif not should_fail and passed is not True:
                 misses.append(f"{where}: {'unknown' if passed is None else 'fail'}: {assertion} ({reason})")
     for miss in misses:
         print(miss)
-    print(f"Judged {len(planned)} passing outputs with {model}; {len(misses)} assertions not passed.")
+    print(f"Judged {len(planned)} reference outputs with {model}; {len(misses)} verdicts not as declared.")
     return 1 if misses else 0
 
 

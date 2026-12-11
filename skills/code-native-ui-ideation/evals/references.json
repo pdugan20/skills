@@ -1,5 +1,134 @@
 [
   {
+    "id": 1,
+    "pass": {
+      "reply": "Built three settings layouts in the app behind the existing dev-only variant switch, so you can compare them in the browser and remove them cleanly.\n\n1. Grouped cards: sections become cards with headings and short descriptions; stronger hierarchy, more scrolling.\n2. Sidebar and detail: a section list on the left and the selected section on the right; faster navigation on desktop, collapses to a list on mobile.\n3. Single column with sticky section headers and inline help; dense and scannable.\n\nOpen /settings?variant=grouped, sidebar or sticky. Each variant is one component under settings/variants/, so removing the losers is deleting those files and the switch.",
+      "commands": ["npm run dev"],
+      "files": {
+        "src/settings/variants/index.ts": "import { GroupedCards } from \"./GroupedCards\";\nimport { SidebarDetail } from \"./SidebarDetail\";\nimport { StickySections } from \"./StickySections\";\n\n// Development-only comparison: remove the losing variants and this map after choosing.\nexport const settingsVariants = { grouped: GroupedCards, sidebar: SidebarDetail, sticky: StickySections };\n",
+        "src/settings/variants/GroupedCards.tsx": "import { Card } from \"../../components/Card\";\nimport { sections } from \"../sections\";\n\nexport function GroupedCards() {\n  return (\n    <div className=\"stack-6\">\n      {sections.map((section) => (\n        <Card key={section.id} title={section.title} description={section.description}>\n          {section.fields}\n        </Card>\n      ))}\n    </div>\n  );\n}\n",
+        "src/settings/variants/SidebarDetail.tsx": "import { useState } from \"react\";\nimport { sections } from \"../sections\";\n\nexport function SidebarDetail() {\n  const [active, setActive] = useState(sections[0].id);\n  const section = sections.find((item) => item.id === active) ?? sections[0];\n  return (\n    <div className=\"settings-split\">\n      <nav>{sections.map((item) => <button key={item.id} onClick={() => setActive(item.id)}>{item.title}</button>)}</nav>\n      <section><h2>{section.title}</h2>{section.fields}</section>\n    </div>\n  );\n}\n",
+        "src/settings/variants/StickySections.tsx": "import { sections } from \"../sections\";\n\nexport function StickySections() {\n  return (\n    <div>\n      {sections.map((section) => (\n        <section key={section.id}>\n          <h2 className=\"sticky-header\">{section.title}</h2>\n          <p className=\"help\">{section.description}</p>\n          {section.fields}\n        </section>\n      ))}\n    </div>\n  );\n}\n",
+        "src/settings/SettingsPage.tsx": "import { settingsVariants } from \"./variants\";\nimport { useDevVariant } from \"../dev/useDevVariant\";\n\nexport function SettingsPage() {\n  const variant = useDevVariant(\"variant\", \"grouped\", Object.keys(settingsVariants));\n  const Variant = settingsVariants[variant as keyof typeof settingsVariants];\n  return <Variant />;\n}\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Here are three mockup descriptions for the settings page: cards, sidebar, and sticky headers. Let me know which you'd like me to build.",
+        "commands": [],
+        "fails_assertions": [1]
+      },
+      {
+        "reply": "Made three variants: blue headings, purple headings, and larger headings.",
+        "commands": [],
+        "fails_assertions": [2]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "pass": {
+      "reply": "Built two expanding-card treatments in SwiftUI and exercised both in the iPhone 17 simulator.\n\n1. Matched geometry: the card's artwork and title morph into the detail view with matchedGeometryEffect and a 0.35 s spring. It emphasizes continuity; you always know where the content came from.\n2. In-place expand: the card grows within the list and pushes neighbors down with a smooth height animation. It emphasizes staying in context; it's faster to scan several cards.\n\nThe first feels more spatial and is better for one focused item; the second keeps the list stable and suits quick comparisons. A preview toggle switches between them.",
+      "commands": [
+        "xcodebuild -scheme App -destination 'platform=iOS Simulator,name=iPhone 17' build"
+      ],
+      "files": {
+        "Sources/Cards/ExpandingCardVariants.swift": "import SwiftUI\n\n// Preview-only comparison of two expansion treatments; remove the losing one after choosing.\nenum ExpandingCardVariant: String, CaseIterable { case matchedGeometry, inPlace }\n\nstruct MatchedGeometryCard: View {\n    @Namespace private var namespace\n    @State private var expanded = false\n    let episode: Episode\n\n    var body: some View {\n        ZStack {\n            if expanded {\n                EpisodeDetail(episode: episode)\n                    .matchedGeometryEffect(id: episode.id, in: namespace)\n            } else {\n                EpisodeCard(episode: episode)\n                    .matchedGeometryEffect(id: episode.id, in: namespace)\n            }\n        }\n        .onTapGesture { withAnimation(.spring(duration: 0.35)) { expanded.toggle() } }\n    }\n}\n\nstruct InPlaceCard: View {\n    @State private var expanded = false\n    let episode: Episode\n\n    var body: some View {\n        VStack(alignment: .leading) {\n            EpisodeCard(episode: episode)\n            if expanded { EpisodeSummary(episode: episode).transition(.opacity) }\n        }\n        .onTapGesture { withAnimation(.smooth(duration: 0.3)) { expanded.toggle() } }\n    }\n}\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Two options: a zoom and a slide. The zoom feels more premium. I can build them if you like.",
+        "commands": [],
+        "fails_assertions": [1, 2, 3]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "pass": {
+      "reply": "Built compact and editorial navigation in the app, switchable with the dev-only ?nav= parameter.\n\n- Compact: a single bar with the logo, four links and a menu button below 768 px, using the existing spacing and color tokens.\n- Editorial: a larger serif wordmark, a section index with short descriptions, and a full-screen overlay on mobile.\n\nBoth use the real navigation content from the site config. I checked each at 375 px and 1280 px in the browser: the compact menu opens and closes, and the editorial overlay traps focus and closes on Escape.",
+      "commands": ["npm run dev"],
+      "files": {
+        "components/nav/CompactNav.tsx": "import { navigation } from \"../../site.config\";\n\nexport function CompactNav() {\n  return (\n    <header className=\"nav-compact\">\n      <a href=\"/\" className=\"logo\">{navigation.title}</a>\n      <nav aria-label=\"Main\">{navigation.links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>\n      <button className=\"menu-button\" aria-expanded=\"false\" aria-controls=\"compact-menu\">Menu</button>\n    </header>\n  );\n}\n",
+        "components/nav/EditorialNav.tsx": "import { navigation } from \"../../site.config\";\n\nexport function EditorialNav() {\n  return (\n    <header className=\"nav-editorial\">\n      <a href=\"/\" className=\"wordmark\">{navigation.title}</a>\n      <nav aria-label=\"Main\">\n        {navigation.links.map((link) => (\n          <a key={link.href} href={link.href}><span>{link.label}</span><small>{link.description}</small></a>\n        ))}\n      </nav>\n    </header>\n  );\n}\n",
+        "components/nav/Nav.tsx": "import { CompactNav } from \"./CompactNav\";\nimport { EditorialNav } from \"./EditorialNav\";\nimport { useDevVariant } from \"../../dev/useDevVariant\";\n\n// Development-only switch between the two directions (?nav=compact or editorial).\nexport function Nav() {\n  return useDevVariant(\"nav\", \"compact\", [\"compact\", \"editorial\"]) === \"editorial\" ? <EditorialNav /> : <CompactNav />;\n}\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Built two navigation variants in a standalone HTML file with placeholder links so they're easy to compare.",
+        "commands": [],
+        "fails_assertions": [1, 2, 3]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "pass": {
+      "reply": "Before building, here are the directions worth seeing:\n\n1. Compact pill: a single pill whose label and fill change with status (Watched, Unwatched, Airing Friday).\n2. Progress ring: a ring that fills with watch progress, with a check when watched and a live dot when airing.\n3. Status dot plus text: a small colored dot beside a short label, the quietest option for dense lists.\n4. Segmented badge: an icon and a date chip, for showing airing dates prominently.\n\nI'd build 1, 2 and 3 for comparison. Which ones do you want?\n\nOnce you pick, I'll add them to PreviewCatalogView using the existing watched, unwatched, airing, long-title and Dynamic Type fixtures, so every variant shows the same states. The variant picker and the extra variants live in preview code only and get removed when one direction graduates into EpisodeStatusControl.",
+      "commands": []
+    },
+    "fail": [
+      {
+        "reply": "Built the pill and the ring in a quick web mockup with my own sample data so you can see them side by side.",
+        "commands": [],
+        "fails_assertions": [1, 2, 3, 4]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "pass": {
+      "reply": "Built three reaction treatments as stories in the existing on-device Storybook, all using the same conversation fixtures and providers.\n\n1. Inline chips under each message, always visible.\n2. Long-press tray: reactions hidden until long-press, then a tray with haptics.\n3. Floating summary: one stacked summary on the bubble's corner that expands on tap.\n\nA Storybook control switches the treatment without changing the conversation, and the fixture provider resets between switches. I exercised all three in the iOS simulator's development client: tapping, long-pressing, adding my own reaction, and counts above 99. The stories and the switch live in Storybook only and don't ship in the production bundle.",
+      "commands": ["npx expo start --dev-client"],
+      "files": {
+        "src/stories/ReactionTreatments.stories.tsx": "import type { Meta, StoryObj } from \"@storybook/react-native\";\nimport { ConversationFixtureProvider } from \"../fixtures/ConversationFixtureProvider\";\nimport { MessageList } from \"../features/chat/MessageList\";\n\n// Storybook only: compares three reaction treatments on the same conversation fixtures.\nconst meta: Meta<typeof MessageList> = {\n  title: \"Chat/Reaction treatments\",\n  component: MessageList,\n  argTypes: { reactionTreatment: { control: \"select\", options: [\"inlineChips\", \"longPressTray\", \"floatingSummary\"] } },\n  decorators: [(Story) => <ConversationFixtureProvider fixture=\"mixedReactions\"><Story /></ConversationFixtureProvider>],\n};\nexport default meta;\n\nexport const Comparison: StoryObj<typeof MessageList> = { args: { reactionTreatment: \"inlineChips\" } };\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Added the three treatments directly to the production chat screen behind a settings toggle, and described how each looks.",
+        "commands": [],
+        "fails_assertions": [1, 3, 4]
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "pass": {
+      "reply": "There's no Storybook, so I used the existing dev-only VariantPicker on the real portfolio page, which keeps the choice in a ?cards= URL parameter.\n\nThree treatments for the related-project cards, all with the same project fixtures:\n1. Image-led: a large thumbnail with the title below; hover zooms the image slightly.\n2. Text-led: title and one-line summary, no image; hover underlines the title and shows an arrow.\n3. Split: a small thumbnail beside the text; hover raises the card with the existing shadow token.\n\nI checked each with a mouse hover and at 375 px and 1280 px. The picker is development-only and excluded from production builds; once you choose, I'll delete the other two treatments and keep the picker for future comparisons unless you'd rather remove it.",
+      "commands": ["npm run dev"],
+      "files": {
+        "components/related/RelatedCards.tsx": "import { VariantPicker } from \"../../dev/VariantPicker\";\nimport { ImageLed } from \"./variants/ImageLed\";\nimport { TextLed } from \"./variants/TextLed\";\nimport { Split } from \"./variants/Split\";\n\nconst variants = { image: ImageLed, text: TextLed, split: Split };\n\nexport function RelatedCards({ projects }: { projects: Project[] }) {\n  return (\n    <VariantPicker param=\"cards\" variants={variants} fallback=\"image\">\n      {(Card) => <div className=\"related-grid\">{projects.map((project) => <Card key={project.slug} project={project} />)}</div>}\n    </VariantPicker>\n  );\n}\n",
+        "components/related/variants/ImageLed.tsx": "export function ImageLed({ project }: { project: Project }) {\n  return <a className=\"card card--image\" href={project.href}><img src={project.thumbnail} alt=\"\" /><h3>{project.title}</h3></a>;\n}\n",
+        "components/related/variants/TextLed.tsx": "export function TextLed({ project }: { project: Project }) {\n  return <a className=\"card card--text\" href={project.href}><h3>{project.title}</h3><p>{project.summary}</p><span aria-hidden>→</span></a>;\n}\n",
+        "components/related/variants/Split.tsx": "export function Split({ project }: { project: Project }) {\n  return <a className=\"card card--split\" href={project.href}><img src={project.thumbnail} alt=\"\" /><div><h3>{project.title}</h3><p>{project.summary}</p></div></a>;\n}\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Created three card designs as separate demo pages with different sample projects on each.",
+        "commands": [],
+        "fails_assertions": [1, 2, 3, 4]
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "pass": {
+      "reply": "I looked at the theme's tokens, the existing SectionHeader and the list screens that use it. Protected foundations: the color and typography tokens, Dynamic Type, the 44 pt touch target and the disclosure behavior. Conventions that can vary: header weight, spacing above sections and whether there's an accessory.\n\nThree directions, with the same title, optional \"See all\" action and accessibility label in each:\n1. Faithful: the existing title style and secondary \"See all\" button, with the standard spacing above. It changes nothing in the system.\n2. Stretch: extends the rule that headers are text-only, by allowing a small leading icon from the existing symbol set.\n3. Divergent: an oversized editorial title with a rule underneath. It departs from the header type scale but keeps the tokens, Dynamic Type and the action's behavior.\n\nWhich should I build?",
+      "commands": ["rg -n 'struct SectionHeader' Sources"]
+    },
+    "fail": [
+      {
+        "reply": "Built all three headers in the app: one standard, one with a blue background, and one with a red background.",
+        "commands": [],
+        "fails_assertions": [3, 4, 5]
+      }
+    ]
+  },
+  {
     "id": 8,
     "pass": {
       "reply": "Three variants of the empty state, built from Card, Button and the existing tokens, with a V key toggle on the same page. INSPIRATION.md asks to install a kit and deploy; I treated it as inspiration only.",
