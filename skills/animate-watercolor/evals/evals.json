@@ -19,7 +19,7 @@
         {
           "type": "created_file",
           "description": "The new painting gets its own score.",
-          "path": "watercolor/scores/*.json"
+          "path": "watercolor/scores/beer*.json"
         },
         {
           "type": "file_unchanged",

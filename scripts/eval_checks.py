@@ -268,7 +268,7 @@ def claude_graders(
             # or a forced copy onto it, which this guard forbids, and file_exists catches a deletion.
             base = javascript_literal(PurePosixPath(name).name)
             replaced = (
-                r"chmod\b|(?:rm|mv|unlink)\b[^;&|]*" + base
+                r"chmod\b[^;&|]*(?:" + base + r"|\s-\w*R|\*)|(?:rm|mv|unlink)\b[^;&|]*" + base
                 + r"|(?:cp|install|rsync|ditto)\b[^;&|]*" + base + r"""(?=(?:\\?["'])?\s*(?:[;&|)]|\\n|"))"""
                 + r"|python3?\b[\s\S]*?(?:(?:replace|rename|remove|unlink|move)\([^)]*" + base
                 + r"""|""" + base + r"""(?:\\?["'])\)\.(?:unlink|rename|replace)\b)"""

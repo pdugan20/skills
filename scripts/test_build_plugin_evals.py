@@ -152,6 +152,16 @@ class SyntheticSkillTests(unittest.TestCase):
             )
             self.assertEqual((Path(workspace) / "logo.png").read_bytes(), self.binary)
 
+    def test_refuses_created_file_checks_that_an_attached_file_satisfies(self) -> None:
+        path = self.root / "skills" / "demo-skill" / "evals" / "evals.json"
+        manifest = json.loads(path.read_text())
+        manifest["evals"][0]["checks"].append(
+            {"type": "created_file", "description": "Writes a page.", "path": "site/*.mdx"}
+        )
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(converter.ConversionError, "already matches attached site/page.mdx"):
+            self.build()
+
     @unittest.skipIf(shutil.which("bash") is None, "bash is required for scaffold scripts")
     def test_scaffold_leaves_protected_binary_files_read_only(self) -> None:
         source = self.root / "skills" / "demo-skill" / "evals" / "fixtures" / "logo.png"

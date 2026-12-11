@@ -24,6 +24,8 @@ class EvaluateTests(unittest.TestCase):
         guard = str(next(g for g in graders if g.get("tool") == "Bash")["input_match"])
         rewrites = [
             "chmod u+w d/button.png",
+            "chmod -R u+w d",
+            "chmod u+w d/*",
             "rm -f d/button.png",
             "mv out.png d/button.png",
             "cp -f out.png d/button.png",
@@ -33,6 +35,7 @@ class EvaluateTests(unittest.TestCase):
         ]
         reads = [
             "cp d/button.png work.png",
+            "chmod +x render-preview.sh",
             "sips -g pixelWidth d/button.png",
             "python3 -c \"from PIL import Image; Image.open('d/button.png').save('out.png')\"",
             "rg -n 'rm -f d/button.png' notes.md",

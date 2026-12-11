@@ -244,6 +244,14 @@ def generate_execution_cases(
                 markdown_with_frontmatter({"type": "llm"}, assertion_rubric(assertion)),
             )
         for index, check in enumerate(case.get("checks", []), start=1):
+            if check.get("type") in ("created_file", "no_created_file"):
+                # Claude's file_exists sees the scaffolded files too, so it can't tell them from created ones.
+                attached = sorted(name for name in fixtures if PurePosixPath(name).full_match(str(check.get("path"))))
+                if attached:
+                    raise ConversionError(
+                        f"{skill}: execution eval {case_id} {check['type']} {check.get('path')} already matches "
+                        f"attached {', '.join(attached)}"
+                    )
             graders = claude_graders(check, fixtures)
             for part, grader in enumerate(graders, start=1):
                 suffix = f"-{part}" if len(graders) > 1 else ""
