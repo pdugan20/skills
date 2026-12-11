@@ -86,5 +86,13 @@
   {
     "query": "Install the Superpowers plugin so I can use its skills later; there is no feature to specify or deliver right now.",
     "should_trigger": false
+  },
+  {
+    "query": "Plan the staged rollout for a rebuilt checkout screen that lands over several pull requests behind a temporary release gate, including when we turn it on and when we remove the gate.",
+    "should_trigger": true
+  },
+  {
+    "query": "Delete the leftover release flag for a feature that's already on everywhere, and nothing else.",
+    "should_trigger": false
   }
 ]
