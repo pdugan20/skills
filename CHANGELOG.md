@@ -19,13 +19,16 @@ All notable changes to this project are documented in this file. The project fol
   workspace, and the `claude plugin eval` translation turns them into free
   graders, so a judge model grades only what code can't. Every adversarial case
   now carries at least one check, and validation requires one.
-- `analyze-ui-video`, `bootstrap-repository` and `repair-photographic-assets`
-  now have writable execution cases with fixtures and code-run checks: synthetic
-  recordings of a drifting checkmark and a card-removal glitch with their SwiftUI
-  sources, a canvas preview that ignores the device pixel ratio, a damaged button
-  photo, and a generated TypeScript starter. `created_file` globs now follow
-  Claude's glob rules in the Codex runner, and the skills.sh freshness check
-  compares only text files.
+- Nine skills that only graded plans now attach fixtures to at least two
+  execution cases, with code-run checks and the `writable` tag where the task
+  creates files: synthetic recordings of a drifting checkmark and a card-removal
+  glitch for `analyze-ui-video`, a generated TypeScript starter for
+  `bootstrap-repository`, a canvas preview and a damaged photo for
+  `repair-photographic-assets`, and small repositories, notes and images for
+  `integrate-app-intents`, `tune-mobile-client-performance`,
+  `feature-delivery`, `run-remote-dev-server`, `capture-feature` and
+  `animate-watercolor`. `created_file` globs now follow Claude's glob rules
+  in the Codex runner, and the skills.sh freshness check compares only text files.
 
 ### Changed
 

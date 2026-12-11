@@ -1,0 +1,10 @@
+{
+  "painting": "ichiro",
+  "duration": 2.4,
+  "regions": [
+    { "name": "cap", "start": 0.0, "end": 0.6, "brush": "dry-scrub" },
+    { "name": "jersey", "start": 0.4, "end": 1.4, "brush": "wet-wash" },
+    { "name": "bat", "start": 1.2, "end": 2.0, "brush": "edge-stroke" },
+    { "name": "shadow", "start": 1.8, "end": 2.4, "brush": "glaze" }
+  ]
+}
