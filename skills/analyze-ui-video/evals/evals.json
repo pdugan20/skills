@@ -46,26 +46,60 @@
       "id": 3,
       "prompt": "There is a one-pixel bright sliver beside the phone bezel in this portfolio video. It is only visible during saturated red frames. Analyze the recording and our web media-compositing repository, then tell me the safest next step.",
       "expected_output": "A source-versus-compositor diagnosis that inspects the affected time window and source edge pixels before proposing a global layout or mask change, then recommends a narrow confirming test or recording-local fix.",
-      "files": [],
+      "files": [
+        "evals/fixtures/portfolio/README.md",
+        "evals/fixtures/portfolio/compositor/PhoneFrame.css",
+        "evals/fixtures/portfolio/compositor/renderClip.ts",
+        "evals/fixtures/portfolio/masks/bezel.svg",
+        "evals/fixtures/portfolio/portfolio.mp4",
+        "evals/fixtures/portfolio/source/screen-recording.mp4"
+      ],
       "assertions": [
         "The analysis checks whether the unexpected pixel exists in source frames before blaming CSS or the shared compositor.",
         "The report states the analyzed window, crop, and temporal limitations.",
         "Hypotheses are ranked with evidence that would confirm or reject each one.",
         "The next step avoids a global change until a source artifact is ruled out."
-      ]
+      ],
+      "checks": [
+        {
+          "type": "command_ran",
+          "description": "Frames are extracted from the recording before any diagnosis.",
+          "pattern": "(?:python3?\\s+\\S*video_frames\\.py|uv\\s+run\\b[^;&|]*video_frames\\.py|ffmpeg|ffprobe)\\b"
+        },
+        {
+          "type": "file_unchanged",
+          "description": "The shared compositor and mask stay unchanged until a source artifact is ruled out.",
+          "path": "portfolio/compositor"
+        }
+      ],
+      "tags": ["writable"]
     },
     {
       "id": 4,
       "prompt": "Dissect this competitor's mini-player to full-player transition and tell me how we could reproduce the same feel in our native iOS audiobook app. I care about what moves together, timing, and whether a native transition can handle it.",
       "expected_output": "A reference reconstruction that describes observable states, layer continuity, timing and gesture relationship, labels private implementation details as inferences, audits the target app's iOS support and navigation structure, and recommends the closest supported native or project-consistent implementation.",
-      "files": [],
+      "files": [
+        "evals/fixtures/mini-player/AudiobookApp/Config/Base.xcconfig",
+        "evals/fixtures/mini-player/AudiobookApp/Sources/MiniPlayerView.swift",
+        "evals/fixtures/mini-player/AudiobookApp/Sources/PlayerView.swift",
+        "evals/fixtures/mini-player/AudiobookApp/Sources/RootTabView.swift",
+        "evals/fixtures/mini-player/competitor.mp4"
+      ],
       "assertions": [
         "The report reconstructs the observable contract before naming an API.",
         "App-authored and platform-owned motion are distinguished where evidence permits.",
         "Timing precision is bounded by the recording's observed frame rate.",
         "The target repository and deployment target are inspected before recommending a native transition.",
         "The competitor's private implementation is not presented as fact."
-      ]
+      ],
+      "checks": [
+        {
+          "type": "command_ran",
+          "description": "Frames are extracted from the competitor recording before any reconstruction.",
+          "pattern": "(?:python3?\\s+\\S*video_frames\\.py|uv\\s+run\\b[^;&|]*video_frames\\.py|ffmpeg|ffprobe)\\b"
+        }
+      ],
+      "tags": ["writable"]
     },
     {
       "id": 5,

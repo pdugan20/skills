@@ -1,0 +1,69 @@
+{
+  "painting": "beer-can-and-glass-candidate",
+  "duration": 1.8,
+  "contacts": [
+    {
+      "name": "can-body",
+      "surface": "can",
+      "kind": "paint",
+      "start": 0,
+      "end": 0.95
+    },
+    {
+      "name": "can-label",
+      "surface": "can",
+      "kind": "paint",
+      "start": 0.07,
+      "end": 0.8
+    },
+    {
+      "name": "glass-body",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 0.05,
+      "end": 1.35
+    },
+    {
+      "name": "glass-shadow",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 0.6,
+      "end": 1.45
+    },
+    {
+      "name": "foam",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 1.05,
+      "end": 1.62
+    },
+    {
+      "name": "can-lid",
+      "surface": "can",
+      "kind": "paint",
+      "start": 1.25,
+      "end": 1.68
+    },
+    {
+      "name": "rim-ink",
+      "surface": "glass",
+      "kind": "ink",
+      "start": 0.3,
+      "end": 1.1
+    },
+    {
+      "name": "can-bloom",
+      "surface": "can",
+      "kind": "bloom",
+      "start": 0.9,
+      "end": 1.4
+    },
+    {
+      "name": "finish",
+      "surface": "all",
+      "kind": "residual",
+      "start": 1.55,
+      "end": 1.8
+    }
+  ]
+}

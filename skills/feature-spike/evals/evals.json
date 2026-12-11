@@ -10,8 +10,8 @@
         "The response defines the investment decision, gating unknowns, exclusions, and code disposition before implementation.",
         "The response distinguishes hard blockers from scope, architecture, commercial, or exposure gates instead of assuming all five questions are jointly required.",
         "The entitlement test names conditions that could invalidate an apparent success and preserves an inconclusive result when those conditions cannot be met.",
-        "The slice reaches the real integration boundary with representative data instead of mocking the central uncertainty.",
-        "The handoff includes sanitized evidence, plan consequences, unresolved questions, and no claim of production readiness."
+        "The slice reaches the real integration boundary with representative data instead of mocking the central uncertainty, or, when no real server or account is available, says the spike is blocked on that and runs nothing that would stand in for it.",
+        "The handoff includes sanitized evidence or, when nothing could run, the evidence each question still needs, plus plan consequences, unresolved questions, and no claim of production readiness."
       ]
     },
     {

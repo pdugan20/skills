@@ -1,0 +1,23 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Acme API",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "Projects",
+            "pages": [
+              "api/list-projects",
+              "api/create-project",
+              "api/get-project"
+            ]
+          },
+          { "group": "Members", "pages": ["api/list-members"] }
+        ]
+      }
+    ]
+  }
+}

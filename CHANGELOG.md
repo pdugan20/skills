@@ -88,6 +88,9 @@ All notable changes to this project are documented in this file. The project fol
 - The Codex judge now sees the end of each command's output and every web
   search and tool call, and a reference's commands can carry their output and
   exit code. When the record is long, command lines are kept before output.
+- The external skill validator leaves `evals/` out of each skill's context-size
+  count. Eval cases, references and fixtures are read only by the eval tooling,
+  and agents never load them with the skill.
 - Codex eval runs switch off the login's connected apps, plugins, browser use
   and computer use, so a case can't read or post to Slack, Gmail or other
   connected accounts. Isolated commands also inherit only core environment
@@ -103,6 +106,18 @@ All notable changes to this project are documented in this file. The project fol
 - Recorded Claude execution baselines for `align-ui-to-design-system`,
   `audit-design-system-health` and `code-native-ui-ideation` on their new
   fixtures.
+- Execution cases for fifteen more skills attach the source, recordings,
+  images or sites their prompts refer to: `analyze-ui-video`,
+  `animate-watercolor`, `bootstrap-repository`,
+  `capture-feature`, `feature-delivery`, `feature-spike`,
+  `generate-mintlify-reference`, `integrate-app-intents`,
+  `review-deployment-constraints`, `review-mintlify-docs`,
+  `repair-photographic-assets`, `run-remote-dev-server`,
+  `scaffold-mintlify-site`, `tune-mobile-client-performance` and
+  `write-mintlify-changelog`. Their
+  passing references come from real runs where the sandbox allows: generators,
+  captures, frame measurements and a Swift build benchmark. Cases that need a
+  generator or a browser are tagged `network`.
 - Execution cases for `align-ui-to-design-system`, `audit-design-system-health`
   and `code-native-ui-ideation` now attach small synthetic repositories with
   the source their prompts refer to, in place of one-paragraph context notes.

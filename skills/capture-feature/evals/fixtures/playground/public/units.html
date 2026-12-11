@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Units</title>
+    <style>#map { position: relative; width: 480px; height: 280px; margin: 0; background: #e8eef3; } #pin { position: absolute; left: 60px; top: 180px; width: 16px; height: 16px; border-radius: 50%; background: #d92d20; transition: transform 600ms ease-out; } .moved #pin { transform: translate(220px, -90px); }</style>
+  </head>
+  <body>
+    <main>
+      <h1>Units</h1>
+      <ul><li><button data-unit="M-12">Medic 12</button></li><li><button data-unit="E-4">Engine 4</button></li></ul>
+      <figure id="map" aria-label="Map"><div id="pin" role="img" aria-label="Unit location"></div></figure>
+      <p id="location" aria-live="polite"></p>
+    </main>
+    <script>
+      const seed = new URLSearchParams(location.search).get("seed");
+      document.querySelectorAll("[data-unit]").forEach((button) => button.onclick = () => {
+        document.getElementById("map").classList.add("moved");
+        setTimeout(() => { document.getElementById("location").textContent = button.dataset.unit + " at Station 3" + (seed ? "" : " (live)"); }, 600);
+      });
+    </script>
+  </body>
+</html>

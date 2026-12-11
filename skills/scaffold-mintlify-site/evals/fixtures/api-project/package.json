@@ -1,0 +1,8 @@
+{
+  "name": "parcel-api",
+  "private": true,
+  "scripts": {
+    "dev": "tsx src/server.ts",
+    "openapi": "tsx scripts/export-openapi.ts"
+  }
+}

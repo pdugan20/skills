@@ -1,3 +1,7 @@
 # evals/neighbors.json copies other publishers' skill descriptions verbatim, typos included.
 [files]
 extend-exclude = ["evals/neighbors.json"]
+
+# Paeth is the PNG filter predictor named after Alan Paeth.
+[default.extend-words]
+paeth = "paeth"

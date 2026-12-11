@@ -1,0 +1,34 @@
+{
+  "painting": "ichiro",
+  "duration": 2.4,
+  "regions": [
+    {
+      "name": "cap",
+      "start": 0,
+      "end": 0.6,
+      "cloth": false,
+      "box": [80, 8, 80, 66]
+    },
+    {
+      "name": "jersey",
+      "start": 0.4,
+      "end": 1.4,
+      "cloth": true,
+      "box": [58, 66, 104, 148]
+    },
+    {
+      "name": "bat",
+      "start": 1.2,
+      "end": 2,
+      "cloth": false,
+      "box": [146, 36, 78, 194]
+    },
+    {
+      "name": "shadow",
+      "start": 1.8,
+      "end": 2.4,
+      "cloth": false,
+      "box": [36, 246, 178, 58]
+    }
+  ]
+}

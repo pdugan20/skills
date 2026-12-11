@@ -1,0 +1,8 @@
+{
+  "provider": "openai",
+  "model": "gpt-image-2",
+  "mode": "edit",
+  "inputs": ["refs/ichiro-pose.png"],
+  "mask": "refs/ichiro-mask.png",
+  "result": "accepted"
+}

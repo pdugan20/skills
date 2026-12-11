@@ -1,0 +1,9 @@
+{
+  "patch": "candidate-patch.png",
+  "x": 103,
+  "y": 153,
+  "width": 54,
+  "height": 84,
+  "mask": "mask.png",
+  "master": "../player/approved/player.png"
+}
