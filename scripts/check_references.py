@@ -26,7 +26,10 @@ COMMAND_CHECKS = {"command_ran", "command_not_run"}
 
 
 def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], workspace: Path) -> RunEvidence:
-    """Recreate the case's attached files, then write, change or delete what the output says it did."""
+    """Recreate the case's attached files, then write, change or delete what the output says it did.
+
+    Like the Codex runner's git diff, a file counts as changed only when its final contents differ.
+    """
     attached: set[str] = set()
     for item in files:
         source, target = fixture_path(skill_dir, item)
@@ -41,11 +44,14 @@ def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], work
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError(f"unsafe output path {name!r}")
         destination = workspace / Path(*relative.parts)
+        before = destination.read_bytes() if destination.is_file() else None
         if content is None:
             destination.unlink()
         else:
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text(content, encoding="utf-8")
+        if content is not None and before == content.encode("utf-8"):
+            continue
         (changed if name in attached else created).append(name)
     return RunEvidence(output.get("reply", ""), list(output.get("commands", [])), created, changed, workspace)
 

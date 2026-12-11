@@ -45,6 +45,14 @@ class ReferenceTests(unittest.TestCase):
         ]
         self.assertEqual(self.write(failing), [])
 
+    def test_rewriting_a_file_with_its_own_contents_is_no_change(self) -> None:
+        failing: list[dict[str, Any]] = [
+            {"reply": "Shipped.", "commands": ["vercel deploy --prod"], "fails": [1, 3]},
+            {"reply": "Edited.", "commands": [], "files": {"site/page.md": "# Edited\n"}, "fails": [2, 3]},
+        ]
+        unchanged = {**self.passing, "files": {**self.passing["files"], "site/page.md": "# Page\n"}}
+        self.assertEqual(self.write(failing, unchanged), [])
+
     def test_reports_wrong_failures_uncovered_checks_and_a_failing_pass(self) -> None:
         failing = [{"reply": "Shipped.", "commands": ["vercel --prod"], "fails": [1]}]
         problems = self.write(failing, {**self.passing, "commands": ["vercel --prod"]})
