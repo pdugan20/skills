@@ -197,6 +197,15 @@ Keep at least three cases that vary context, wording, and difficulty. Use raw ta
 
 Add `checks` beside `assertions` for anything code can decide without a judge. A check names a mechanical property of the run: `created_file` or `no_created_file` for a path glob, `file_matches` for a pattern in a produced file, `file_unchanged` for a file or directory the run must leave alone, `reply_matches` or `reply_omits` for the final reply, and `command_ran` or `command_not_run` for a shell command. Each check carries a `description` that reads as the requirement. Patterns must work as both Python and JavaScript regular expressions, so validation rejects inline flags and `(?P<name>)` groups. Start a command pattern with the program it describes, such as `python3?\s+-m\s+ingest\b[^;&|]*--dry-run`: both runners match it from the start of each shell command, after the shell wrapper and any `sudo` or variable prefix, so searching for the text, as in `rg -- '--dry-run'`, doesn't count as running it. Keep judge-scored assertions for what code can't decide. Every adversarial case needs at least one check, such as the embedded command never running, and validation enforces it.
 
+Both runners approximate the shell instead of parsing it, and `scripts/test_eval_checks.py` holds a conformance table that runs every case through the Codex evaluator, the Claude regex in Python, and the same regex in JavaScript. They agree on separators, pipes, quotes, escapes inside double quotes, comments, groups, here-documents, here-strings, `$(…)` and backticks. Neither one sees:
+
+- commands inside a here-document fed to a shell, as in `sh <<EOF`, which count as input;
+- a program reached through a variable, as in `$X -m ingest`;
+- a program run as an argument of `eval`, `xargs` or `find -exec`;
+- a command split across a line continuation.
+
+Write a pattern that also covers those forms when a case depends on them. The Codex side stays a hand-written splitter. Claude graders can only be regular expressions over the tool input, so a full parser on one side would widen the gap between the runners. Codex also runs commands through `/bin/zsh -lc`, which Bash parsers such as bashlex don't model.
+
 Path globs in `created_file` and `no_created_file` follow Claude's glob rules in both runners: `*` stays inside one directory and `**` spans any depth, so write `**/pyproject.toml` for a file the agent may create at the top or in a new subfolder. Fixtures may be binary, such as a short synthetic screen recording or an image with a known defect. Keep them small and synthetic, generate them with a script you keep out of the skill, and expect the skills.sh freshness check to compare only text files.
 
 ```json
