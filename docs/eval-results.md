@@ -7,21 +7,22 @@ column says whether the run used the skill's current `SKILL.md`.
 
 | Skill | Runner | Date | Model | Trials | With skill | Without | Difference | Routing precision / recall | Current |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| align-ui-to-design-system | – | – | – | – | – | – | – | – | no recorded run |
-| analyze-ui-video | – | – | – | – | – | – | – | – | no recorded run |
-| animate-watercolor | – | – | – | – | – | – | – | – | no recorded run |
-| audit-design-system-health | – | – | – | – | – | – | – | – | no recorded run |
-| bootstrap-repository | – | – | – | – | – | – | – | – | no recorded run |
-| capture-feature | – | – | – | – | – | – | – | – | no recorded run |
-| code-native-ui-ideation | – | – | – | – | – | – | – | – | no recorded run |
-| feature-delivery | – | – | – | – | – | – | – | – | no recorded run |
+| align-ui-to-design-system | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | yes |
+| analyze-ui-video | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | yes |
+| animate-watercolor | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 96% | yes |
+| audit-design-system-health | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | yes |
+| bootstrap-repository | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 91% | yes |
+| capture-feature | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | yes |
+| code-native-ui-ideation | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 95% | yes |
+| feature-delivery | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | yes |
+| feature-spike | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 98% | yes |
 | feature-spike | codex | 2026-12-11 | gpt-6-astra | 1 | 61% | 35% | +26 (-13 to +64) | 100% / 100% | yes |
-| generate-mintlify-reference | – | – | – | – | – | – | – | – | no recorded run |
-| integrate-app-intents | – | – | – | – | – | – | – | – | no recorded run |
-| repair-photographic-assets | – | – | – | – | – | – | – | – | no recorded run |
-| review-deployment-constraints | – | – | – | – | – | – | – | – | no recorded run |
-| review-mintlify-docs | – | – | – | – | – | – | – | – | no recorded run |
-| run-remote-dev-server | – | – | – | – | – | – | – | – | no recorded run |
-| scaffold-mintlify-site | – | – | – | – | – | – | – | – | no recorded run |
-| tune-mobile-client-performance | – | – | – | – | – | – | – | – | no recorded run |
-| write-mintlify-changelog | – | – | – | – | – | – | – | – | no recorded run |
+| generate-mintlify-reference | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 56% | yes |
+| integrate-app-intents | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | yes |
+| repair-photographic-assets | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | yes |
+| review-deployment-constraints | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 70% | yes |
+| review-mintlify-docs | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 42% | yes |
+| run-remote-dev-server | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | yes |
+| scaffold-mintlify-site | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 81% | yes |
+| tune-mobile-client-performance | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | yes |
+| write-mintlify-changelog | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 52% | yes |
