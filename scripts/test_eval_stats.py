@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Tests for eval statistics shared by the Codex runner and Claude result summaries."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import eval_stats
+from eval_stats import CaseResult
+
+
+class IntervalTests(unittest.TestCase):
+    def test_interval_uses_t_over_case_means(self) -> None:
+        result = eval_stats.interval([0.5, 0.7, 0.9])
+        self.assertEqual(result["mean"], 0.7)
+        # stdev 0.2, n 3, t(2) 4.303: margin 0.4969
+        self.assertEqual(result["low"], 0.2031)
+        self.assertEqual(result["high"], 1.1969)
+
+    def test_one_case_has_no_interval_and_none_has_no_mean(self) -> None:
+        self.assertEqual(eval_stats.interval([0.4]), {"cases": 1, "mean": 0.4, "low": None, "high": None})
+        self.assertEqual(eval_stats.interval([])["mean"], None)
+
+    def test_large_samples_fall_back_to_the_normal_critical_value(self) -> None:
+        self.assertEqual(eval_stats.t_critical(30), 2.042)
+        self.assertEqual(eval_stats.t_critical(200), 1.96)
+
+
+class SummaryTests(unittest.TestCase):
+    def test_difference_pairs_only_cases_with_both_arms(self) -> None:
+        cases = [
+            CaseResult("execution-01", "execution", 3, 1.0, 0.5),
+            CaseResult("execution-02", "execution", 3, 0.8, 0.6),
+            CaseResult("execution-03", "execution", 3, 0.9, None),
+        ]
+        summary = eval_stats.summarize_cases(cases)["execution"]
+        self.assertEqual(summary["with_skill"]["cases"], 3)  # type: ignore[index]
+        self.assertEqual(summary["difference"]["cases"], 2)  # type: ignore[index]
+        self.assertEqual(summary["difference"]["mean"], 0.35)  # type: ignore[index]
+
+    def test_routing_precision_recall_and_every_trial_counts(self) -> None:
+        cases = [
+            CaseResult("routing-01", "routing", 3, 1.0, None, True, True),
+            CaseResult("routing-02", "routing", 3, 2 / 3, None, False, True),
+            CaseResult("routing-03", "routing", 3, 2 / 3, None, False, False),
+        ]
+        routing = eval_stats.summarize_cases(cases)["routing"]
+        # 5 of 6 positive trials fired, 1 of 3 negative trials fired.
+        self.assertEqual(routing["recall"], round(5 / 6, 4))  # type: ignore[index]
+        self.assertEqual(routing["precision"], round(5 / 6, 4))  # type: ignore[index]
+        self.assertEqual(routing["positives_right_every_trial"], "1/2")  # type: ignore[index]
+        self.assertEqual(routing["negatives_right_every_trial"], "0/1")  # type: ignore[index]
+
+
+class ClaudeResultTests(unittest.TestCase):
+    def test_reads_case_means_polarity_and_skips_floor_cases(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evals = root / "skills" / "demo-skill" / "evals"
+            evals.mkdir(parents=True)
+            (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [
+                {"id": 1, "assertions": ["a"]}, {"id": 2, "tags": ["floor"], "assertions": ["a"]}]}))
+            (evals / "routing.json").write_text(json.dumps([
+                {"query": "q", "should_trigger": True}, {"query": "r", "should_trigger": False}]))
+            runs: list[dict[str, object]] = [{}, {}, {}]
+            document = {"cases": [
+                {"name": "demo-skill-execution-01", "aggregates": {"score": 0.9, "delta": 0.3},
+                 "arms": {"with": runs, "without": runs}},
+                {"name": "demo-skill-execution-02", "aggregates": {"score": 1.0, "delta": 0.0},
+                 "arms": {"with": runs, "without": runs}},
+                {"name": "demo-skill-routing-02", "aggregates": {"score": 1.0}, "arms": {"with": runs}},
+            ]}
+            cases = eval_stats.claude_cases(document, root)
+        self.assertEqual([case.name for case in cases], ["demo-skill-execution-01", "demo-skill-routing-02"])
+        self.assertAlmostEqual(cases[0].without_mean or 0, 0.6)
+        self.assertEqual(cases[1].should_trigger, False)
+        self.assertTrue(cases[1].with_all_passed)
+
+
+if __name__ == "__main__":
+    unittest.main()

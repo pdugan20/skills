@@ -208,6 +208,10 @@ Path globs in `created_file` and `no_created_file` follow Claude's glob rules in
 
 When claiming that a new or changed skill improves behavior, compare the same cases with and without the skill. For an existing skill, compare against the last released version when that is the meaningful baseline. Inspect transcripts as well as final outputs so added cost, wasted work, and unintended actions remain visible.
 
+Report every result per case, never per run. Trials of one case share a prompt and fixtures, so they are not independent. Both summaries follow Miller's [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640): each arm's mean and the paired with-minus-without difference carry a 95% interval computed over case means, and routing reports precision, recall and how many cases were right in every trial. `npm run evals:codex` writes them into `results.json` under `statistics`, with tokens and seconds per arm, and `uv run --locked python scripts/eval_stats.py <aggregate-result.json>` computes the same numbers for a `claude plugin eval` run.
+
+The spread of the case-level differences, not the trial count, limits what a suite can detect. Detecting a 15-point lift with 80% power at the 5% level takes about (2.8 × sd / 0.15)² cases, where sd is the standard deviation of the per-case differences: roughly 14 cases when sd is 0.2 and 31 when it is 0.3. Extra trials shrink the noise inside each case but not the spread between cases, so a skill with six to eight cases resolves only lifts near 30 points on its own. Add cases, or pool skills that share a claim, before reading a smaller difference as real.
+
 ### Routing evals
 
 `evals/routing.json` uses the trigger-eval shape from Anthropic's description optimization process:

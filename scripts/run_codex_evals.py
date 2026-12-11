@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +35,7 @@ from typing import Any
 
 from build_plugin_evals import ConversionError, fixture_path
 from eval_checks import RunEvidence, evaluate
+from eval_stats import CaseResult, summarize_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = ROOT / "agent-skills-workspace" / "codex-runs"
@@ -615,6 +617,7 @@ def execute(
         prompt = task_prompt(run.prompt, attached)
         sandbox = sandbox_for(run)
         env = isolated_env(isolation, Path(scratch) / "isolation", WRITABLE_TAG in run.tags) if isolation else None
+        started = time.monotonic()
         exit_code, lines = run_codex(
             codex_command(workspace, model, disabled, sandbox=sandbox, isolation=isolation),
             prompt,
@@ -622,6 +625,7 @@ def execute(
             AGENT_TIMEOUT_SECONDS,
             env,
         )
+        agent_seconds = round(time.monotonic() - started, 1)
         login_problem = login_link_problem(env)
         changes = workspace_changes(workspace)
         trace = parse_trace(lines, skill)
@@ -644,6 +648,7 @@ def execute(
             "output": trace.output_tokens,
         },
         "errors": trace.errors,
+        "seconds": agent_seconds,
     }
     if checks:
         result["checks"] = [
@@ -683,9 +688,11 @@ def execute(
                     trace.commands,
                     changes,
                 )
+                judge_started = time.monotonic()
                 judge_exit, judge_lines = run_codex(
                     command, grading, run_dir / "judge-events.jsonl", JUDGE_TIMEOUT_SECONDS, judge_env
                 )
+                result["judge_seconds"] = round(time.monotonic() - judge_started, 1)
                 login_problem = login_problem or login_link_problem(judge_env)
                 judge_trace = parse_trace(judge_lines, skill)
                 result["judge_tokens"] = {
@@ -727,6 +734,40 @@ def score_arms(results: list[dict[str, Any]]) -> dict[str, Any]:
     return scores
 
 
+def run_score(result: dict[str, Any]) -> float | None:
+    """Share of a run's judged assertions and code-run checks that passed, or None when nothing was graded."""
+    items = [item["passed"] for item in result.get("checks", [])]
+    if not result.get("grade_error"):
+        items += [item["passed"] for item in result.get("assertions", [])]
+    return sum(items) / len(items) if items else None
+
+
+def case_results(results: list[dict[str, Any]]) -> list[CaseResult]:
+    """Collapse runs into per-case arm means for the statistics module."""
+    cases: list[CaseResult] = []
+    for name in sorted({result["case"] for result in results}):
+        runs = [result for result in results if result["case"] == name]
+        if "should_trigger" in runs[0]:
+            passes = [bool(result["routing_pass"]) for result in runs]
+            cases.append(
+                CaseResult(name, "routing", len(passes), sum(passes) / len(passes), None, all(passes),
+                           bool(runs[0]["should_trigger"]))
+            )
+            continue
+        means: dict[str, float | None] = {}
+        scores_by_arm: dict[str, list[float]] = {}
+        for arm in ("with-skill", "without-skill"):
+            scores = [score for result in runs if result["arm"] == arm if (score := run_score(result)) is not None]
+            scores_by_arm[arm] = scores
+            means[arm] = sum(scores) / len(scores) if scores else None
+        with_scores = scores_by_arm["with-skill"]
+        cases.append(
+            CaseResult(name, "execution", len(with_scores), means["with-skill"], means["without-skill"],
+                       bool(with_scores) and all(score == 1 for score in with_scores))
+        )
+    return cases
+
+
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     """Score execution arms, keeping cases tagged floor apart from the scores that measure the skill."""
     floors = [result for result in results if FLOOR_TAG in result.get("tags", [])]
@@ -751,6 +792,18 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
             for name, value in result.get(key, {}).items():
                 tokens[name] += value
     summary["tokens"] = tokens
+    measured = [result for result in results if FLOOR_TAG not in result.get("tags", [])]
+    summary["statistics"] = summarize_cases(case_results(measured))
+    summary["tokens_by_arm"] = {
+        arm: sum(value for result in results if result["arm"] == arm
+                 for key in ("tokens", "judge_tokens") for value in result.get(key, {}).values())
+        for arm in sorted({result["arm"] for result in results})
+    }
+    summary["seconds"] = {
+        arm: round(sum(result.get("seconds", 0) + result.get("judge_seconds", 0)
+                       for result in results if result["arm"] == arm), 1)
+        for arm in sorted({result["arm"] for result in results})
+    }
     return summary
 
 
@@ -785,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--skill", required=True, help="skill directory name under skills/")
     parser.add_argument("--kind", choices=("all", "execution", "routing"), default="all")
-    parser.add_argument("--runs", type=int, default=1, help="runs per case and arm (default 1)")
+    parser.add_argument("--runs", type=int, default=3, help="runs per case and arm (default 3)")
     parser.add_argument(
         "--case",
         action="append",

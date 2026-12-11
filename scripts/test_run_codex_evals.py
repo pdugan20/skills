@@ -329,6 +329,13 @@ class CommandAndPlanTests(unittest.TestCase):
         self.assertEqual(summary["routing"]["negatives_quiet"], "0/1")
         self.assertEqual(summary["routing"]["misses"], ["routing-02"])
         self.assertEqual(summary["tokens"]["input"], 8)
+        execution = summary["statistics"]["execution"]
+        # With-skill: 2 assertions and 1 of 2 checks pass (0.75). Without: 1 of 2 assertions (0.5).
+        self.assertEqual(execution["with_skill"]["mean"], 0.75)
+        self.assertEqual(execution["difference"]["mean"], 0.25)
+        self.assertEqual(summary["statistics"]["routing"]["recall"], 1.0)
+        self.assertEqual(summary["statistics"]["routing"]["precision"], 0.5)
+        self.assertEqual(summary["tokens_by_arm"], {"with-skill": 5, "without-skill": 3})
         self.assertNotIn("floors", summary)
 
         floor = {"case": "execution-02", "arm": "without-skill", "attempt": 1, "skill_fired": False,
