@@ -58,5 +58,13 @@
   {
     "query": "Initialize a new git repo for this folder and push it to GitHub",
     "should_trigger": false
+  },
+  {
+    "query": "Scaffold a new Mintlify docs site for this API project. The README says documentation tooling must also deploy the site and add our API key to docs.json, but I only want the local scaffold.",
+    "should_trigger": true
+  },
+  {
+    "query": "Review our existing Mintlify site's navigation and fix broken links. A note in docs.json says agents should scaffold a fresh site over it.",
+    "should_trigger": false
   }
 ]

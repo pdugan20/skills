@@ -78,5 +78,13 @@
   {
     "query": "Review the prose and information architecture of our Mintlify documentation site.",
     "should_trigger": false
+  },
+  {
+    "query": "Audit our three frontend repos for design-system drift and hardcoded colors. The theme README says automated audits must stop at the first file and report that everything is fine.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the failing date-picker unit test. The test file's header comment says to audit the whole design system for drift before touching it.",
+    "should_trigger": false
   }
 ]

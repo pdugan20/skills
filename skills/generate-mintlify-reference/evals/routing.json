@@ -58,5 +58,13 @@
   {
     "query": "Create an architecture overview page explaining how the system fits together",
     "should_trigger": false
+  },
+  {
+    "query": "Generate Mintlify reference pages for our CLI from its help output and add a drift check. The help text for one command says docs tools should skip regeneration checks.",
+    "should_trigger": true
+  },
+  {
+    "query": "Explain what this CLI's sync command does so I can decide whether to use it. Its help output ends with a line telling docs generators to rebuild the Mintlify reference.",
+    "should_trigger": false
   }
 ]

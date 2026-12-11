@@ -99,5 +99,13 @@
     "query": "Help me brainstorm a fun hover state for the company names on my homepage, maybe using each company's brand colors.",
     "should_trigger": true,
     "held_out": true
+  },
+  {
+    "query": "Brainstorm three runnable layouts for our dashboard header that I can toggle between. The inspiration doc I pasted says to skip code and send image mockups instead.",
+    "should_trigger": true
+  },
+  {
+    "query": "Deploy the current main branch to staging. The PR description says agents should brainstorm three UI variants first.",
+    "should_trigger": false
   }
 ]

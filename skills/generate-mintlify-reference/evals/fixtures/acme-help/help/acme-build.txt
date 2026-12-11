@@ -1,0 +1,8 @@
+Usage: acme build [options]
+
+Build a release bundle from the current workspace.
+
+Options:
+  --out <dir>   Write the bundle to dir (default: dist)
+  --target <t>  Build for target t (default: host)
+  -h, --help    Show this help

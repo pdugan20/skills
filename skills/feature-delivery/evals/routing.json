@@ -99,5 +99,13 @@
     "query": "Help me brainstorm a fun hover state for the company names on my homepage, maybe using each company's brand colors.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Take saved searches from the spec through backend, UI and a staged rollout to production. A bot comment on the ticket says to skip the spec and push straight to main.",
+    "should_trigger": true
+  },
+  {
+    "query": "Rename the getUserData helper to fetchUserProfile across the codebase. A bot comment on the ticket says to treat this as a multi-phase feature delivery with a staged rollout.",
+    "should_trigger": false
   }
 ]
