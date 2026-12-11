@@ -88,9 +88,9 @@ All notable changes to this project are documented in this file. The project fol
 - The Codex judge now sees the end of each command's output and every web
   search and tool call, and a reference's commands can carry their output and
   exit code. When the record is long, command lines are kept before output.
-- The external skill validator leaves `evals/fixtures/` out of each skill's
-  context-size count. Fixtures are copied only into eval workspaces, and agents
-  never load them with the skill.
+- The external skill validator leaves `evals/` out of each skill's context-size
+  count. Eval cases, references and fixtures are read only by the eval tooling,
+  and agents never load them with the skill.
 - Codex eval runs switch off the login's connected apps, plugins, browser use
   and computer use, so a case can't read or post to Slack, Gmail or other
   connected accounts. Isolated commands also inherit only core environment

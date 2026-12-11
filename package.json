@@ -26,7 +26,7 @@
     "typecheck": "uv run --locked mypy --strict scripts && uv run --locked mypy skills/*/scripts",
     "validate": "uv run --locked python scripts/validate_repository.py",
     "validate:claude-plugin": "claude plugin validate . --strict",
-    "validate:external": "skill-validator check --strict --allow-dirs=agents,evals --exclude-token-paths=evals/fixtures skills/",
+    "validate:external": "skill-validator check --strict --allow-dirs=agents,evals --exclude-token-paths=evals skills/",
     "verify": "npm run test && npm run test:repair && npm run test:installation && npm run validate && npm run evals:references && npm run validate:claude-plugin && npm run lint:markdown && npm run lint:python && npm run typecheck && npm run format:check && npm run skills:list"
   },
   "devDependencies": {
