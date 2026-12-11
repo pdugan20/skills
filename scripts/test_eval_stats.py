@@ -76,7 +76,10 @@ class ClaudeResultTests(unittest.TestCase):
                 {"id": 1, "assertions": ["a"]}, {"id": 2, "tags": ["floor"], "assertions": ["a"]}]}))
             (evals / "routing.json").write_text(json.dumps([
                 {"query": "q", "should_trigger": True}, {"query": "r", "should_trigger": False}]))
-            runs: list[dict[str, object]] = [{}, {}, {}]
+            runs: list[dict[str, object]] = [{"score": 1.0}, {"score": 0.7}, {"score": 1.0}]
+            # The cost ceiling skipped this run's judge graders, so its score covers only the free ones.
+            skipped: dict[str, object] = {"score": 0.0, "skippedPaidGraders": True}
+            baseline: list[dict[str, object]] = [{"score": 0.6}] * 3
             negative_runs: list[dict[str, object]] = [
                 {"graders": [{"name": "skill-not-fired", "passed": True}]},
                 {"graders": [{"name": "skill-not-fired", "passed": False}]},
@@ -84,13 +87,15 @@ class ClaudeResultTests(unittest.TestCase):
             ]
             document = {"cases": [
                 {"name": "demo-skill-execution-01", "aggregates": {"score": 0.9, "delta": 0.3},
-                 "arms": {"with": runs, "without": runs}},
+                 "arms": {"with": [*runs, skipped], "without": baseline}},
                 {"name": "demo-skill-execution-02", "aggregates": {"score": 1.0, "delta": 0.0},
                  "arms": {"with": runs, "without": runs}},
                 {"name": "demo-skill-routing-02", "aggregates": {"score": 1 / 3}, "arms": {"with": negative_runs}},
             ]}
             cases = eval_stats.claude_cases(document, root)
         self.assertEqual([case.name for case in cases], ["demo-skill-execution-01", "demo-skill-routing-02"])
+        self.assertAlmostEqual(cases[0].with_mean or 0, 0.9)
+        self.assertEqual(cases[0].trials, 3)
         self.assertAlmostEqual(cases[0].without_mean or 0, 0.6)
         self.assertEqual(cases[1].should_trigger, False)
         self.assertFalse(cases[1].with_all_passed)

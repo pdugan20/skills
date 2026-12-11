@@ -122,7 +122,8 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
 
     Case names come from build_plugin_evals.py, <skill>-execution-<id> or <skill>-routing-<nn>.
     The skill's versioned eval files supply routing polarity and the floor tag, which
-    the result document does not carry.
+    the result document does not carry. Execution means come from the runs themselves, leaving out
+    any run whose paid graders were skipped at the cost ceiling, since its score covers only the free ones.
     """
     cases: list[CaseResult] = []
     for case in document.get("cases", []):
@@ -133,7 +134,6 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
         evals_dir = root / "skills" / skill / "evals"
         aggregates = case.get("aggregates", {})
         score = aggregates.get("score")
-        delta = aggregates.get("delta")
         runs = case.get("arms", {}).get("with", [])
         trials = len(runs)
         if not isinstance(score, (int, float)) or trials == 0:
@@ -154,8 +154,15 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
         tags: list[str] = next((item.get("tags", []) for item in manifest["evals"] if item["id"] == number), [])
         if "floor" in tags:
             continue
-        without = float(score) - float(delta) if isinstance(delta, (int, float)) else None
-        cases.append(CaseResult(case["name"], kind, trials, float(score), without, score == 1))
+        graded = [run for run in runs if not run.get("skippedPaidGraders")]
+        baseline = [run for run in case["arms"].get("without") or [] if not run.get("skippedPaidGraders")]
+        if not graded:
+            continue
+        with_mean = statistics.fmean(float(run["score"]) for run in graded)
+        without = statistics.fmean(float(run["score"]) for run in baseline) if baseline else None
+        cases.append(
+            CaseResult(case["name"], kind, len(graded), with_mean, without, all(run["score"] == 1 for run in graded))
+        )
     return cases
 
 
