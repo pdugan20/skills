@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/session_skill_loads.py` counts how often each skill loads in local
+  Codex and Claude Code sessions, separating implicit and explicit use from
+  surveys and authoring, and flags requests that mention a skill's terms
+  without loading it. Eight anonymized held-out routing cases from real
+  sessions cover a missed screen-recording diagnosis and over-eager loads of
+  `feature-delivery`, `feature-spike`, `bootstrap-repository`,
+  `tune-mobile-client-performance` and `analyze-ui-video`.
+
 ### Changed
 
 - Updated the pinned Skills CLI to 1.10.1, uv to 0.13.14 and zizmor to

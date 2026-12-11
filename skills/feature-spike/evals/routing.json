@@ -118,5 +118,10 @@
     "query": "Sketch three alternative layouts for the settings screen and let me toggle between them in the running app.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Help me brainstorm a fun hover state for the company names on my homepage, maybe using each company's brand colors.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

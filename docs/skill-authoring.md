@@ -211,6 +211,8 @@ The merge gate requires at least four positive and four negative cases. Negative
 
 [`schemas/routing.schema.json`](../schemas/routing.schema.json) defines the accepted fields. Mark held-out cases with `"held_out": true` and leave them out of description tuning; generated runner cases carry a `held-out` tag so they can be scored separately. Validation also rejects a query that two skills both expect to trigger them, since one request cannot have two correct primary skills.
 
+Real requests make the best held-out cases. `uv run --locked python scripts/session_skill_loads.py` reads the local Codex and Claude Code session logs and prints, per skill, how many sessions loaded it implicitly or explicitly, how many only surveyed it or edited it in this repository, and how many mentioned its typical terms without loading it. Pass `--details agent-skills-workspace/session-loads/details.json` to review the requests behind those counts, then rewrite the misroutes as anonymized held-out cases. The logs and excerpts stay on the machine.
+
 Routing and execution are separate claims. A skill can perform well after explicit invocation while routing poorly, or trigger correctly while adding no value.
 
 Run provider-backed behavioral benchmarks intentionally, never as an unreviewed CI side effect. Every run and every judge call is billable model usage, and results vary between runs.

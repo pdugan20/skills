@@ -94,5 +94,10 @@
   {
     "query": "Delete the leftover release flag for a feature that's already on everywhere, and nothing else.",
     "should_trigger": false
+  },
+  {
+    "query": "Help me brainstorm a fun hover state for the company names on my homepage, maybe using each company's brand colors.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

@@ -78,5 +78,10 @@
   {
     "query": "Publish the already verified Python wheel and create its GitHub release.",
     "should_trigger": false
+  },
+  {
+    "query": "How does our CLI's update check work, when does it run next, and how far behind the latest release are we?",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

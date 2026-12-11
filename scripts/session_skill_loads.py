@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Count how often this collection's skills load in real local Codex and Claude Code sessions.
+
+Reads the session logs on this machine (~/.codex/sessions and ~/.claude/projects) and
+prints aggregate counts only. A session counts as a load when one of its tool calls reads
+or invokes the skill. Sessions working inside a checkout of this repository are reported
+separately as authoring, because editing a skill reads its SKILL.md without using it, and a
+session that reads four or more of these skills as a survey, which is research rather than use.
+Requests that mention a skill's typical terms without loading it are listed as candidates
+for routing review; their excerpts go only to the optional --details file, which belongs
+in the ignored agent-skills-workspace/ directory.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+CODEX_SESSIONS = Path.home() / ".codex" / "sessions"
+CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
+# Messages the runtime adds in the user's turn: instructions, hooks, app events and replies to questions.
+INJECTED_PREFIXES = ("# AGENTS.md", "<", "[")
+SURVEY_SIZE = 4
+# Phrases a request for the skill typically contains. They only flag sessions for review.
+TERMS = {
+    "align-ui-to-design-system": ("design system", "design-system"),
+    "analyze-ui-video": ("screen recording", "recording of", ".mov", ".mp4"),
+    "animate-watercolor": ("watercolor",),
+    "audit-design-system-health": ("design system", "design-system", "design drift"),
+    "bootstrap-repository": ("new repo", "new repository", "bootstrap", "set up a repo"),
+    "capture-feature": ("review bundle", "capture the feature"),
+    "code-native-ui-ideation": ("brainstorm", "directions", "variants"),
+    "feature-delivery": ("rollout", "ship this feature", "end to end"),
+    "feature-spike": ("spike", "proof of concept", "feasib"),
+    "generate-mintlify-reference": ("mintlify",),
+    "integrate-app-intents": ("app intent", "siri", "shortcuts", "spotlight"),
+    "repair-photographic-assets": ("repair the photo", "photo repair", "retouch"),
+    "review-deployment-constraints": ("deployment constraint",),
+    "review-mintlify-docs": ("mintlify",),
+    "run-remote-dev-server": ("tailscale serve", "remote dev", "dev server"),
+    "scaffold-mintlify-site": ("mintlify",),
+    "tune-mobile-client-performance": ("jank", "hitch", "stutter", "dropped frames", "scroll performance"),
+    "write-mintlify-changelog": ("changelog.mdx", "mintlify changelog"),
+}
+
+
+@dataclass
+class Session:
+    source: str
+    path: Path
+    cwd: str = ""
+    requests: list[str] = field(default_factory=list)
+    loaded: set[str] = field(default_factory=set)
+
+
+def skill_names(root: Path = ROOT) -> list[str]:
+    return sorted(path.parent.name for path in (root / "skills").glob("*/SKILL.md"))
+
+
+def text_of(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    return ""
+
+
+def loads_in(blob: str, names: list[str]) -> set[str]:
+    """Skills a tool call reads or invokes: a path to SKILL.md, or a Skill tool input naming the skill."""
+    found = {name for name in names if f"{name}/SKILL.md" in blob}
+    for match in re.finditer(r'"skill"\s*:\s*"(?:[\w-]+:)?([a-z0-9-]+)"', blob):
+        if match.group(1) in names:
+            found.add(match.group(1))
+    return found
+
+
+def codex_session(path: Path, names: list[str]) -> Session:
+    session = Session("codex", path)
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if "skills_instructions" in line and "SKILL.md" in line:
+            continue  # the starting skill list names every skill's path without loading any
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        payload = event.get("payload") or {}
+        kind = payload.get("type")
+        if "session_meta" in (event.get("type"), kind) or "turn_context" in (event.get("type"), kind):
+            session.cwd = session.cwd or str(payload.get("cwd", ""))
+        elif kind == "message" and payload.get("role") == "user":
+            request = text_of(payload.get("content")).strip()
+            if request and not request.startswith(INJECTED_PREFIXES):
+                session.requests.append(request)
+        elif kind in ("function_call", "custom_tool_call", "local_shell_call"):
+            session.loaded |= loads_in(json.dumps(payload), names)
+    return session
+
+
+def claude_session(path: Path, names: list[str]) -> Session:
+    session = Session("claude", path)
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        session.cwd = session.cwd or str(event.get("cwd", ""))
+        message = event.get("message") or {}
+        request = message.get("content")
+        if event.get("type") == "user" and isinstance(request, str) and not request.startswith(INJECTED_PREFIXES):
+            session.requests.append(request.strip())
+        if event.get("type") == "assistant":
+            for part in message.get("content", []) if isinstance(message.get("content"), list) else []:
+                if isinstance(part, dict) and part.get("type") == "tool_use":
+                    session.loaded |= loads_in(json.dumps(part.get("input", {})) + json.dumps(part), names)
+    return session
+
+
+def sessions(days: int, names: list[str]) -> Iterator[Session]:
+    cutoff = time.time() - days * 86400
+    for path in sorted(CODEX_SESSIONS.rglob("*.jsonl")):
+        if path.stat().st_mtime >= cutoff:
+            yield codex_session(path, names)
+    for path in sorted(CLAUDE_PROJECTS.glob("*/*.jsonl")):
+        if path.stat().st_mtime >= cutoff:
+            yield claude_session(path, names)
+
+
+def is_authoring(cwd: str) -> bool:
+    """A session in a checkout of this repository, where reading SKILL.md is editing, not use."""
+    directory = Path(cwd) if cwd else None
+    while directory is not None and directory != directory.parent:
+        manifest = directory / "plugin.json"
+        if manifest.is_file() and '"name": "patrick-skills"' in manifest.read_text(encoding="utf-8", errors="ignore"):
+            return True
+        directory = directory.parent
+    return False
+
+
+def explicit(skill: str, requests: list[str]) -> bool:
+    return any(re.search(rf"[$/@]{re.escape(skill)}\b|:{re.escape(skill)}\b", request) for request in requests)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--days", type=int, default=60)
+    parser.add_argument("--details", type=Path, help="write request excerpts for review to this local file")
+    args = parser.parse_args(argv)
+
+    names = skill_names()
+    counts: dict[str, Counter[str]] = {name: Counter() for name in names}
+    details: list[dict[str, Any]] = []
+    total = Counter[str]()
+    for session in sessions(args.days, names):
+        total[session.source] += 1
+        authoring = is_authoring(session.cwd)
+        first = session.requests[0][:400] if session.requests else ""
+        survey = len(session.loaded) >= SURVEY_SIZE
+        for name in names:
+            if name in session.loaded:
+                if authoring:
+                    kind = "authoring"
+                elif survey:
+                    kind = "survey"
+                else:
+                    kind = "explicit" if explicit(name, session.requests) else "implicit"
+                counts[name][kind] += 1
+                details.append({"skill": name, "kind": kind, "source": session.source, "request": first})
+            elif not authoring and any(term in first.lower() for term in TERMS.get(name, ())):
+                counts[name]["unloaded mention"] += 1
+                details.append({"skill": name, "kind": "unloaded mention", "source": session.source, "request": first})
+
+    print(f"Sessions in the last {args.days} days: {total['codex']} Codex, {total['claude']} Claude Code")
+    columns = ("implicit", "explicit", "survey", "authoring", "unloaded mention")
+    print(f"{'skill':32}" + "".join(f"{column:>18}" for column in columns))
+    for name in names:
+        print(f"{name:32}" + "".join(f"{counts[name][column]:18}" for column in columns))
+    if args.details:
+        args.details.parent.mkdir(parents=True, exist_ok=True)
+        args.details.write_text(json.dumps(details, indent=2), encoding="utf-8")
+        print(f"Request excerpts for review: {args.details}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
