@@ -114,12 +114,14 @@ class ClaudeResultTests(unittest.TestCase):
             ],
         }
         results = overlaps.claude_results(document, GROUPS)
-        self.assertEqual([result["predicted"] for result in results], ["alpha", "beta", "alpha"])
-        self.assertEqual([result["correct"] for result in results], [True, False, False])
+        self.assertEqual([result["predicted"] for result in results], ["alpha", "beta", "none", "alpha"])
+        self.assertEqual([result["exit_code"] for result in results], [0, 0, 1, 0])
+        self.assertEqual([result["correct"] for result in results], [True, False, False, False])
         row = overlaps.report_row([document], GROUPS)
-        self.assertEqual((row["runner"], row["date"], row["trials"]), ("claude", "2026-12-11", 2))
+        self.assertEqual((row["runner"], row["date"], row["trials"]), ("claude", "2026-12-11", 3))
+        self.assertEqual(row["groups"]["pair"]["failed_runs"], 1)
         self.assertEqual(row["groups"]["pair"]["matrix"]["none"]["alpha"], 1)
-        with self.assertRaisesRegex(ValueError, "no graded overlap cases"):
+        with self.assertRaisesRegex(ValueError, "no overlap cases"):
             overlaps.report_row([{"cases": []}], GROUPS)
 
 

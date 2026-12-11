@@ -166,7 +166,7 @@ def claude_results(document: dict[str, Any], groups: list[dict[str, Any]]) -> li
 
     Each case grades every group skill: loads-<skill> passes when the expected skill fired, and
     skips-<skill> fails when another one did, so the graders together say which skills loaded.
-    Runs that errored before grading are left out.
+    A run that errored or ended before grading counts as a failed run.
     """
     runs = {
         case_name(group["name"], number): OverlapRun(
@@ -183,13 +183,11 @@ def claude_results(document: dict[str, Any], groups: list[dict[str, Any]]) -> li
             continue
         for attempt, run in enumerate(case.get("arms", {}).get("with", []), start=1):
             graders = {grader["name"]: grader["passed"] for grader in run.get("graders", [])}
-            if not graders:
-                continue
             loaded = [
                 skill for skill in planned.skills
                 if graders.get(f"loads-{skill}") is True or graders.get(f"skips-{skill}") is False
             ]
-            result = outcome(planned, loaded, 1 if run.get("error") else 0)
+            result = outcome(planned, loaded, 1 if run.get("error") or not graders else 0)
             result["attempt"] = attempt
             results.append(result)
     return results
@@ -276,7 +274,7 @@ def report_row(documents: list[dict[str, Any]], groups: list[dict[str, Any]]) ->
     document = documents[0]
     results = claude_results(document, groups)
     if not results:
-        raise ValueError("the document has no graded overlap cases")
+        raise ValueError("the document has no overlap cases")
     suite = document.get("suite", {})
     return {
         "date": str(document.get("startedAt") or datetime.date.today().isoformat())[:10],
