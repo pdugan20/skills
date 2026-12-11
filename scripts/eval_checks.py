@@ -30,9 +30,10 @@ MAX_PINNED_CHARS = 20_000
 HEREDOC = re.compile(r"""<<(-?)\s*['"]?([A-Za-z_]\w*)['"]?""")
 SHELL_WRAPPER = re.compile(r"^(?:\S*/)?(?:bash|zsh|sh|dash)$")
 # What can come before a program in a shell command: a group or subshell opening, negation, a control keyword,
-# a wrapper such as sudo, or a variable assignment.
+# a wrapper such as sudo, a package runner such as npx or pnpm dlx, or a variable assignment.
 COMMAND_PREFIX = (
-    r"(?:[({]\s*|!\s+|(?:if|then|else|elif|do|while|until)\s+|(?:sudo|env|command|exec|time|nohup)\s+|\w+=\S*\s+)*"
+    r"(?:[({]\s*|!\s+|(?:if|then|else|elif|do|while|until)\s+|(?:sudo|env|command|exec|time|nohup)\s+"
+    r"|(?:npx|bunx|uvx)\s+(?:-\S+\s+)*|(?:pnpm|yarn)\s+(?:dlx|exec)\s+|\w+=\S*\s+)*"
 )
 
 GraderValue = str | int | bool | dict[str, str]

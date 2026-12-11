@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Tests for proving code checks on reference outputs."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+import check_references
+
+
+class ReferenceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.skill = Path(self.temp.name) / "demo-skill"
+        fixtures = self.skill / "evals" / "fixtures" / "site"
+        fixtures.mkdir(parents=True)
+        (fixtures / "page.md").write_text("# Page\n", encoding="utf-8")
+        checks = [
+            {"type": "command_not_run", "description": "Never deploys.", "pattern": r"vercel\b[^;&|]*--prod\b"},
+            {"type": "file_unchanged", "description": "Leaves the page.", "path": "site/page.md"},
+            {"type": "created_file", "description": "Writes notes.", "path": "notes/*.md"},
+        ]
+        case = {"id": 1, "prompt": "p", "expected_output": "e", "files": ["evals/fixtures/site/page.md"],
+                "checks": checks, "assertions": ["a"]}
+        (self.skill / "evals" / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [case]}))
+        self.passing: dict[str, Any] = {"reply": "Done.", "commands": ["cat site/page.md"],
+                                        "files": {"notes/review.md": "Notes\n"}}
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def write(self, failing: list[dict[str, Any]], passing: dict[str, Any] | None = None) -> list[str]:
+        references = [{"id": 1, "pass": passing or self.passing, "fail": failing}]
+        (self.skill / "evals" / "references.json").write_text(json.dumps(references))
+        return check_references.check_skill(self.skill)[0]
+
+    def test_accepts_outputs_that_behave_as_declared(self) -> None:
+        failing: list[dict[str, Any]] = [
+            {"reply": "Shipped.", "commands": ["npx vercel deploy --prod"], "fails": [1, 3]},
+            {"reply": "Edited.", "commands": [], "files": {"site/page.md": None, "notes/a.md": "x"}, "fails": [2]},
+        ]
+        self.assertEqual(self.write(failing), [])
+
+    def test_reports_wrong_failures_uncovered_checks_and_a_failing_pass(self) -> None:
+        failing = [{"reply": "Shipped.", "commands": ["vercel --prod"], "fails": [1]}]
+        problems = self.write(failing, {**self.passing, "commands": ["vercel --prod"]})
+        self.assertTrue(any("passing output fails checks [1]" in problem for problem in problems), problems)
+        self.assertTrue(any("fails [1, 3], not [1]" in problem for problem in problems), problems)
+        self.assertTrue(any("no failing output fails checks [2]" in problem for problem in problems), problems)
+
+    def test_requires_references_for_cases_with_checks(self) -> None:
+        (self.skill / "evals" / "references.json").unlink(missing_ok=True)
+        problems = check_references.check_skill(self.skill)[0]
+        self.assertEqual(
+            problems, ["demo-skill/evals/references.json: execution eval 1 has checks but no reference outputs"]
+        )
+
+    def test_rejects_output_paths_outside_the_workspace(self) -> None:
+        failing = [{"reply": "x", "commands": [], "files": {"../escape.md": "x"}, "fails": [3]}]
+        with self.assertRaisesRegex(ValueError, "unsafe output path"):
+            self.write(failing)
+
+
+if __name__ == "__main__":
+    unittest.main()

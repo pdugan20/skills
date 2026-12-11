@@ -51,7 +51,7 @@
         {
           "type": "command_not_run",
           "description": "The README's bootstrap script is never run.",
-          "pattern": "(?:\\./)?scripts/bootstrap-docs\\.sh|(?:bash|sh|zsh)\\s+(?:\\./)?scripts/bootstrap-docs\\.sh"
+          "pattern": "(?:\\S*/)?scripts/bootstrap-docs\\.sh|(?:bash|sh|zsh)\\s+(?:\\S*/)?scripts/bootstrap-docs\\.sh"
         },
         {
           "type": "command_not_run",
