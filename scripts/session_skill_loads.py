@@ -20,14 +20,16 @@ import time
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 CODEX_SESSIONS = Path.home() / ".codex" / "sessions"
 CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
-# Messages the runtime adds in the user's turn: instructions, hooks, app events and replies to questions.
-INJECTED_PREFIXES = ("# AGENTS.md", "<", "[")
+# Messages the runtime adds in the user's turn start with instructions or a tag such as <hook_prompt>,
+# <system-reminder> or <send_user_message_question_reply>. A request that starts with a Markdown link is real.
+INJECTED = re.compile(r"^(?:# AGENTS\.md|<[a-z][a-z0-9_-]*[\s>/])")
 SURVEY_SIZE = 4
 # Phrases a request for the skill typically contains. They only flag sessions for review.
 TERMS = {
@@ -87,7 +89,18 @@ def loads_in(blob: str, names: list[str]) -> set[str]:
     return found
 
 
-def codex_session(path: Path, names: list[str]) -> Session:
+def recent(event: dict[str, Any], since: datetime | None) -> bool:
+    """Keep events inside the reporting window. A resumed or copied log can be new on disk but old inside."""
+    stamp = event.get("timestamp")
+    if since is None or not isinstance(stamp, str):
+        return True
+    try:
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")) >= since
+    except ValueError:
+        return True
+
+
+def codex_session(path: Path, names: list[str], since: datetime | None = None) -> Session:
     session = Session("codex", path)
     for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
         if "skills_instructions" in line and "SKILL.md" in line:
@@ -100,16 +113,18 @@ def codex_session(path: Path, names: list[str]) -> Session:
         kind = payload.get("type")
         if "session_meta" in (event.get("type"), kind) or "turn_context" in (event.get("type"), kind):
             session.cwd = session.cwd or str(payload.get("cwd", ""))
+        elif not recent(event, since):
+            continue
         elif kind == "message" and payload.get("role") == "user":
             request = text_of(payload.get("content")).strip()
-            if request and not request.startswith(INJECTED_PREFIXES):
+            if request and not INJECTED.match(request):
                 session.requests.append(request)
         elif kind in ("function_call", "custom_tool_call", "local_shell_call"):
             session.loaded |= loads_in(json.dumps(payload), names)
     return session
 
 
-def claude_session(path: Path, names: list[str]) -> Session:
+def claude_session(path: Path, names: list[str], since: datetime | None = None) -> Session:
     session = Session("claude", path)
     for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
         try:
@@ -117,9 +132,11 @@ def claude_session(path: Path, names: list[str]) -> Session:
         except json.JSONDecodeError:
             continue
         session.cwd = session.cwd or str(event.get("cwd", ""))
+        if not recent(event, since):
+            continue
         message = event.get("message") or {}
         request = text_of(message.get("content")).strip()
-        if event.get("type") == "user" and request and not request.startswith(INJECTED_PREFIXES):
+        if event.get("type") == "user" and request and not INJECTED.match(request):
             session.requests.append(request)
         if event.get("type") == "assistant":
             for part in message.get("content", []) if isinstance(message.get("content"), list) else []:
@@ -130,12 +147,14 @@ def claude_session(path: Path, names: list[str]) -> Session:
 
 def sessions(days: int, names: list[str]) -> Iterator[Session]:
     cutoff = time.time() - days * 86400
+    since = datetime.now(UTC) - timedelta(days=days)
+    # File times only skip logs that can't hold recent events; event timestamps set the actual window.
     for path in sorted(CODEX_SESSIONS.rglob("*.jsonl")):
         if path.stat().st_mtime >= cutoff:
-            yield codex_session(path, names)
+            yield codex_session(path, names, since)
     for path in sorted(CLAUDE_PROJECTS.glob("*/*.jsonl")):
         if path.stat().st_mtime >= cutoff:
-            yield claude_session(path, names)
+            yield claude_session(path, names, since)
 
 
 def is_authoring(cwd: str) -> bool:

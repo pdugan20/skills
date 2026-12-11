@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 
 import session_skill_loads as loads
@@ -63,6 +64,25 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(session.requests, ["Use /feature-spike for this proof of concept"])
         self.assertTrue(loads.explicit("feature-spike", session.requests))
         self.assertEqual(session.loaded, {"feature-spike"})
+
+    def test_markdown_attachments_stay_and_runtime_tags_go(self) -> None:
+        self.assertIsNone(loads.INJECTED.match("[Screen recording](clip.mp4) Please analyze this screen recording"))
+        self.assertIsNotNone(loads.INJECTED.match("<hook_prompt hook_run_id=\"stop:3\">Rewrite it"))
+        self.assertIsNotNone(loads.INJECTED.match("<system-reminder> The user named this session"))
+        self.assertIsNotNone(loads.INJECTED.match("# AGENTS.md instructions for /tmp"))
+
+    def test_events_before_the_window_are_ignored(self) -> None:
+        events = [
+            {"timestamp": "2020-01-01T00:00:00Z", "type": "response_item", "payload": {"type": "function_call",
+             "arguments": json.dumps({"cmd": "cat ~/.agents/skills/feature-spike/SKILL.md"})}},
+            {"timestamp": "2026-12-10T00:00:00Z", "type": "response_item", "payload": {"type": "function_call",
+             "arguments": json.dumps({"cmd": "cat ~/.agents/skills/feature-delivery/SKILL.md"})}},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rollout.jsonl"
+            path.write_text("\n".join(json.dumps(event) for event in events) + "\n", encoding="utf-8")
+            session = loads.codex_session(path, NAMES, datetime(2026, 12, 1, tzinfo=UTC))
+        self.assertEqual(session.loaded, {"feature-delivery"})
 
     def test_authoring_means_a_checkout_of_this_collection(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
