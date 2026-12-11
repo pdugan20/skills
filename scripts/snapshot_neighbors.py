@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import json
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 from run_codex_evals import NEIGHBORS, skill_catalog
@@ -30,7 +32,20 @@ DEFAULT_LOCK = HOME / "Documents" / "Github" / "agent-tooling" / "skills-lock.js
 THIS_REPOSITORY = "pdugan20/skills"
 
 
-def source_of(skill_file: Path, locks: dict[str, str], agent_tooling: Path) -> str | None:
+@functools.cache
+def is_public_repository(source: str) -> bool:
+    """True only when GitHub reports the repository as public; a private or unreachable one is not."""
+    result = subprocess.run(["gh", "api", f"repos/{source}", "--jq", ".private"],
+                            capture_output=True, text=True, check=False)
+    return result.returncode == 0 and result.stdout.strip() == "false"
+
+
+def source_of(
+    skill_file: Path,
+    locks: dict[str, str],
+    agent_tooling: Path,
+    is_public: Callable[[str], bool] = is_public_repository,
+) -> str | None:
     """Where a listed skill comes from when that source is public, or None to leave it out."""
     real = skill_file.resolve()
     home = HOME.resolve()
@@ -43,7 +58,7 @@ def source_of(skill_file: Path, locks: dict[str, str], agent_tooling: Path) -> s
         marketplace = real.relative_to(cache).parts[0]
         return f"plugin:{marketplace}" if marketplace in PUBLIC_MARKETPLACES else None
     locked = locks.get(real.parent.name)
-    if real.is_relative_to(agent_tooling.resolve()) and locked and locked != THIS_REPOSITORY:
+    if real.is_relative_to(agent_tooling.resolve()) and locked and locked != THIS_REPOSITORY and is_public(locked):
         return locked
     return None
 

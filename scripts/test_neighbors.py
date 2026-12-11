@@ -68,16 +68,24 @@ class SnapshotTests(unittest.TestCase):
                     "public plugin": snapshot_neighbors.PLUGIN_CACHE / "cloudflare" / "wrangler" / "SKILL.md",
                     "private plugin": snapshot_neighbors.PLUGIN_CACHE / "acme-internal" / "x" / "SKILL.md",
                     "locked": tooling / ".agents" / "skills" / "animate" / "SKILL.md",
+                    "locked private": tooling / ".agents" / "skills" / "internal-runbook" / "SKILL.md",
                     "ours": tooling / ".agents" / "skills" / "feature-spike" / "SKILL.md",
                     "unlocked": tooling / ".agents" / "skills" / "rune-pr-batch" / "SKILL.md",
                 }
-                locks = {"animate": "emilkowalski/skills", "feature-spike": "pdugan20/skills"}
-                sources = {key: snapshot_neighbors.source_of(path, locks, tooling) for key, path in paths.items()}
+                locks = {"animate": "emilkowalski/skills", "feature-spike": "pdugan20/skills",
+                         "internal-runbook": "acme/private-runbooks"}
+
+                def is_public(source: str) -> bool:
+                    return source != "acme/private-runbooks"
+
+                sources = {key: snapshot_neighbors.source_of(path, locks, tooling, is_public)
+                           for key, path in paths.items()}
             finally:
                 snapshot_neighbors.HOME, snapshot_neighbors.PLUGIN_CACHE = original
         self.assertEqual(sources, {
             "system": "codex-system", "personal": None, "public plugin": "plugin:cloudflare",
-            "private plugin": None, "locked": "emilkowalski/skills", "ours": None, "unlocked": None,
+            "private plugin": None, "locked": "emilkowalski/skills", "locked private": None, "ours": None,
+            "unlocked": None,
         })
 
     def test_validation_rejects_own_and_private_skills(self) -> None:
