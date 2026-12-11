@@ -65,4 +65,4 @@ jobs:
           min-severity: medium
           online-audits: false
           persona: pedantic
-          version: v1.28.0
+          version: v1.33.1

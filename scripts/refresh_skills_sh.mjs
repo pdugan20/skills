@@ -8,7 +8,7 @@ import { join } from "node:path";
 import process from "node:process";
 
 const repository = "pdugan20/skills";
-const cliVersion = "1.5.21";
+const cliVersion = "1.10.1";
 const ciVariables = [
   "CI",
   "GITHUB_ACTIONS",

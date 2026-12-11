@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the pinned Skills CLI to 1.10.1, uv to 0.13.14 and zizmor to
+  1.33.1. A weekly workflow now reports pins that Dependabot can't read, in
+  npm scripts, workflow inputs and documentation, once a newer release is a
+  week old, and `npm run test` checks that every copy of a pin agrees.
+- Dependabot now waits seven days before proposing npm and uv patch updates,
+  matching the default cooldown that zizmor 1.33.1 checks.
+
 ### Security
 
 - Added an exact Snyk `W013` exception for `feature-delivery`. The audit
