@@ -1,0 +1,216 @@
+{
+  "groups": [
+    {
+      "name": "feature-work",
+      "skills": [
+        "feature-spike",
+        "feature-delivery",
+        "code-native-ui-ideation"
+      ],
+      "cases": [
+        {
+          "query": "Before we commit a sprint to offline sync, build a quick throwaway proof that CRDT merges work with our SQLite schema so we can decide whether to do it.",
+          "expected": "feature-spike"
+        },
+        {
+          "query": "I'm not sure the Vision framework can detect receipts fast enough on an iPhone 12. Hack together the smallest test that tells us yes or no.",
+          "expected": "feature-spike"
+        },
+        {
+          "query": "Can we even stream partial model responses through our GraphQL gateway? Prototype just enough to find out before we plan the feature.",
+          "expected": "feature-spike",
+          "held_out": true
+        },
+        {
+          "query": "We've decided to ship saved searches. Take it from spec through the API, the web and iOS clients, and a staged rollout behind a flag.",
+          "expected": "feature-delivery"
+        },
+        {
+          "query": "The offline sync spike worked. Now plan and build the production version across the sync service, the mobile app and the data migration, with a controlled rollout.",
+          "expected": "feature-delivery"
+        },
+        {
+          "query": "Ship team workspaces: a new permissions model, backend changes in two services, client updates, and a gradual release to customers.",
+          "expected": "feature-delivery",
+          "held_out": true
+        },
+        {
+          "query": "Give me three runnable takes on the new onboarding screen that I can flip between in the app before we pick one.",
+          "expected": "code-native-ui-ideation"
+        },
+        {
+          "query": "Try a few different layouts for the billing page directly in code so I can compare them side by side in the browser.",
+          "expected": "code-native-ui-ideation"
+        },
+        {
+          "query": "Explore a couple of interaction directions for swipe-to-archive as live variants behind a toggle.",
+          "expected": "code-native-ui-ideation",
+          "held_out": true
+        },
+        {
+          "query": "Fix the off-by-one error in the pagination helper and add a test for it.",
+          "expected": null
+        },
+        {
+          "query": "Deploy the build that's already on main to production.",
+          "expected": null
+        },
+        {
+          "query": "Research which feature-flag vendors support server-side evaluation and summarize the tradeoffs. No code needed.",
+          "expected": null,
+          "held_out": true
+        }
+      ]
+    },
+    {
+      "name": "design-system",
+      "skills": ["align-ui-to-design-system", "audit-design-system-health"],
+      "cases": [
+        {
+          "query": "I just finished the new PricingCard component. Check it against our tokens and primitives and fix what's accidentally off.",
+          "expected": "align-ui-to-design-system"
+        },
+        {
+          "query": "Review the settings sheet I built this week for design-system conformance before I open the PR.",
+          "expected": "align-ui-to-design-system"
+        },
+        {
+          "query": "This toast component uses a few hardcoded colors and paddings. Normalize it to the system, but ask before changing anything that looks intentional.",
+          "expected": "align-ui-to-design-system",
+          "held_out": true
+        },
+        {
+          "query": "How healthy is our design system across the web and mobile repos? Find drift, duplicate buttons and hardcoded colors, and prioritize what to fix.",
+          "expected": "audit-design-system-health"
+        },
+        {
+          "query": "We have four different modal implementations across the monorepo. Give me a read-only report on overlapping components and missing primitives.",
+          "expected": "audit-design-system-health"
+        },
+        {
+          "query": "Audit the whole frontend for raw hex values and spacing that bypass our tokens, and suggest lint rules to enforce them.",
+          "expected": "audit-design-system-health",
+          "held_out": true
+        },
+        {
+          "query": "Create a brand-new design system for our startup from scratch, tokens and all.",
+          "expected": null
+        },
+        {
+          "query": "Turn this Figma frame into a React component exactly as designed.",
+          "expected": null
+        },
+        {
+          "query": "Brainstorm three new directions for the dashboard header that I can compare in the browser.",
+          "expected": null,
+          "held_out": true
+        }
+      ]
+    },
+    {
+      "name": "mintlify",
+      "skills": [
+        "scaffold-mintlify-site",
+        "generate-mintlify-reference",
+        "review-mintlify-docs",
+        "write-mintlify-changelog"
+      ],
+      "cases": [
+        {
+          "query": "We have no docs yet. Set up a Mintlify site for this SDK with a sensible structure and a local preview.",
+          "expected": "scaffold-mintlify-site"
+        },
+        {
+          "query": "Create a docs-mintlify folder for our CLI project with docs.json and starter pages.",
+          "expected": "scaffold-mintlify-site",
+          "held_out": true
+        },
+        {
+          "query": "Our API reference pages drifted from the OpenAPI spec. Regenerate them from the spec and add a CI check that fails when they drift.",
+          "expected": "generate-mintlify-reference"
+        },
+        {
+          "query": "Add MCP tool reference pages to our existing Mintlify site, generated from the server's tool definitions.",
+          "expected": "generate-mintlify-reference",
+          "held_out": true
+        },
+        {
+          "query": "Go through our Mintlify docs in navigation order and flag pages that are confusing, outdated or inconsistent with the code.",
+          "expected": "review-mintlify-docs"
+        },
+        {
+          "query": "We launch next week. Review the Mintlify docs site for launch readiness and fix the issues I approve.",
+          "expected": "review-mintlify-docs",
+          "held_out": true
+        },
+        {
+          "query": "Add a changelog.mdx entry to our Mintlify docs for this week's release of scheduled exports, written for customers.",
+          "expected": "write-mintlify-changelog"
+        },
+        {
+          "query": "Our Mintlify changelog entries are too long and full of PR numbers. Clean up the last five.",
+          "expected": "write-mintlify-changelog",
+          "held_out": true
+        },
+        {
+          "query": "Write the CHANGELOG.md entry for v2.3.0 in the repository root.",
+          "expected": null
+        },
+        {
+          "query": "Add docstrings to the public functions in the client library.",
+          "expected": null
+        },
+        {
+          "query": "Migrate our Docusaurus sidebar config to the latest Docusaurus version.",
+          "expected": null,
+          "held_out": true
+        }
+      ]
+    },
+    {
+      "name": "mobile-motion-evidence",
+      "skills": ["analyze-ui-video", "tune-mobile-client-performance"],
+      "cases": [
+        {
+          "query": "Here's a screen recording of the onboarding carousel. Break down what happens frame by frame and how it might map to our code.",
+          "expected": "analyze-ui-video"
+        },
+        {
+          "query": "This video shows a competitor's pull-to-refresh animation. Reverse engineer how it's built.",
+          "expected": "analyze-ui-video"
+        },
+        {
+          "query": "Compare this recording of the checkout sheet with the spec and tell me where the observed behavior differs.",
+          "expected": "analyze-ui-video",
+          "held_out": true
+        },
+        {
+          "query": "Scrolling the feed in our SwiftUI app hitches whenever new images load. Find the cause and fix it.",
+          "expected": "tune-mobile-client-performance"
+        },
+        {
+          "query": "The keyboard transition on our Expo chat screen lags a few frames behind. Figure out why and make it smooth.",
+          "expected": "tune-mobile-client-performance"
+        },
+        {
+          "query": "First paint of the profile screen in our React Native app takes almost a second. Trace where the time goes and fix the bottleneck.",
+          "expected": "tune-mobile-client-performance",
+          "held_out": true
+        },
+        {
+          "query": "Trim this demo video to 30 seconds and add captions.",
+          "expected": null
+        },
+        {
+          "query": "Audit the overall performance of our whole iOS app before release.",
+          "expected": null
+        },
+        {
+          "query": "Speed up the slow Postgres query behind the /feed endpoint.",
+          "expected": null,
+          "held_out": true
+        }
+      ]
+    }
+  ]
+}

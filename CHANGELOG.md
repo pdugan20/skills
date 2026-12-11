@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Added
 
+- `evals/overlaps.json` lists near-miss requests for four groups of skills
+  whose triggers overlap: the feature skills and `code-native-ui-ideation`,
+  the two design-system skills, the four Mintlify skills, and
+  `analyze-ui-video` with `tune-mobile-client-performance`. Each case names
+  the skill that should load, or none. `scripts/run_overlap_evals.py` runs
+  them in Codex with the whole collection installed and reports a confusion
+  matrix per group, reads the same matrices from a `claude plugin eval`
+  result, and records them in `evals/overlap-results.jsonl`.
 - `scripts/session_skill_loads.py` counts how often each skill loads in local
   Codex and Claude Code sessions, separating implicit and explicit use from
   surveys and authoring, and flags requests that mention a skill's terms

@@ -541,6 +541,38 @@ class EvalSchemaTests(unittest.TestCase):
         self.assertEqual(len(errors), 8, errors)
         self.assertTrue(all("first, second" in error for error in errors), errors)
 
+    def test_overlap_groups_need_every_outcome_and_a_held_out_third(self) -> None:
+        def case(query: str, expected: str | None, held_out: bool = False) -> dict[str, object]:
+            return {"query": query, "expected": expected, **({"held_out": True} if held_out else {})}
+
+        good = [case("a1", "a", True), case("a2", "a"), case("b1", "b", True), case("b2", "b"),
+                case("n1", None), case("n2", None)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "overlaps.json"
+            path.write_text(json.dumps({"groups": [{"name": "pair", "skills": ["a", "b"], "cases": good}]}))
+            self.assertEqual(validate_repository.validate_overlap_groups(path, ["a", "b"]), [])
+
+            thin = [case("a1", "a", True), case("A1 ", "a", True), case("c1", "c"), case("n1", None)]
+            path.write_text(json.dumps({"groups": [{"name": "pair", "skills": ["a", "z"], "cases": thin}]}))
+            errors = validate_repository.validate_overlap_groups(path, ["a", "b"])
+        self.assertEqual(len(errors), 5, errors)
+        self.assertTrue(any("unknown skills z" in error for error in errors), errors)
+        self.assertTrue(any("query appears twice" in error for error in errors), errors)
+        self.assertTrue(any("expects c" in error for error in errors), errors)
+        self.assertTrue(any("expecting z, found 0" in error for error in errors), errors)
+        self.assertTrue(any("expecting no group skill, found 1" in error for error in errors), errors)
+
+    def test_overlap_results_rows_need_their_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "overlap-results.jsonl"
+            self.assertEqual(validate_repository.validate_overlap_results(path), [])
+            row: dict[str, object] = {field: "x" for field in validate_repository.OVERLAP_RESULT_FIELDS}
+            row.update(runner="codex", groups={"pair": {}})
+            path.write_text("\n".join([json.dumps(row), "{", json.dumps({**row, "runner": "other"}),
+                                       json.dumps({"runner": "codex"})]) + "\n")
+            errors = validate_repository.validate_overlap_results(path)
+        self.assertEqual([error.split(": ", 1)[0].rsplit(":", 1)[1] for error in errors], ["2", "3", "4"])
+
 
 class ReadmeGroupTests(unittest.TestCase):
     CONFIG = {

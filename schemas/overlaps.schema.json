@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pdugan20/skills/blob/main/schemas/overlaps.schema.json",
+  "title": "Overlapping skill routing evals",
+  "description": "evals/overlaps.json: near-miss requests for groups of skills whose triggers overlap, with the one skill that should load or none.",
+  "type": "object",
+  "required": ["groups"],
+  "additionalProperties": false,
+  "properties": {
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "skills", "cases"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "skills": {
+            "type": "array",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["query", "expected"],
+              "additionalProperties": false,
+              "properties": {
+                "query": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "expected": {
+                  "description": "The group skill that should load, or null when none of the group's skills should.",
+                  "type": ["string", "null"]
+                },
+                "held_out": {
+                  "description": "Keep this case out of description optimization so it can measure generalization.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Generate claude plugin eval cases from each skill's versioned eval files.
 
-skills/<skill>/evals/evals.json and routing.json remain the reviewed source of
-truth. This script translates them into the case layout that Claude Code's
-claude plugin eval runner reads, one directory per case, inside an ignored
-workspace directory. It never calls a model.
+skills/<skill>/evals/evals.json and routing.json, and the collection's
+evals/overlaps.json, remain the reviewed source of truth. This script translates
+them into the case layout that Claude Code's claude plugin eval runner reads, one
+directory per case, inside an ignored workspace directory. It never calls a model.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ DEFAULT_OUTPUT = ROOT / "agent-skills-workspace" / "plugin-evals"
 MARKER = ".generated-plugin-evals"
 PRESERVED_ENTRIES = {MARKER, "results"}
 FIXTURE_PREFIX = PurePosixPath("evals/fixtures")
+OVERLAPS = Path("evals") / "overlaps.json"
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
 READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"]
@@ -316,6 +317,49 @@ def generate_routing_cases(
     return len(routing)
 
 
+def generate_overlap_cases(output: Path, plugin_root: Path, known: list[str]) -> int:
+    """Write one case per overlap query, graded on which of its group's skills fired.
+
+    The expected skill gets a loads-<skill> grader and every other group skill a skips-<skill>
+    grader, so run_overlap_evals.py can rebuild which skills loaded from the grader results.
+    """
+    document = load_json(plugin_root / OVERLAPS)
+    if not isinstance(document, dict) or not isinstance(document.get("groups"), list):
+        raise ConversionError(f"{OVERLAPS}: needs a groups array")
+    count = 0
+    for group in document["groups"]:
+        skills = group.get("skills", [])
+        if not SKILL_NAME_RE.fullmatch(str(group.get("name"))) or any(skill not in known for skill in skills):
+            raise ConversionError(f"{OVERLAPS}: group {group.get('name')!r} must name known skills")
+        for number, case in enumerate(group.get("cases", []), start=1):
+            name = f"overlap-{group['name']}-{number:02d}"
+            case_dir = output / "overlaps" / name
+            expected = case.get("expected")
+            fields: dict[str, FieldValue] = {
+                "name": name,
+                "description": f"Overlap routing eval: {expected or 'no ' + group['name'] + ' skill'} should load.",
+                "tags": ["overlap", group["name"], *(["held-out"] if case.get("held_out") is True else [])],
+                "plugins": plugin_reference(case_dir, plugin_root),
+                "allowed_tools": READ_ONLY_TOOLS,
+                **ROUTING_LIMITS,
+            }
+            write(case_dir / "prompt.md", markdown_with_frontmatter(fields, case["query"]))
+            for skill in skills:
+                grader: dict[str, FieldValue] = {
+                    "type": "tool_used",
+                    "tool": "Skill",
+                    "input_match": skill_invocation_pattern(skill),
+                }
+                if skill == expected:
+                    grader_name = f"loads-{skill}"
+                else:
+                    grader_name = f"skips-{skill}"
+                    grader.update({"min": 0, "max": 0, "arm": "both"})
+                write(case_dir / "graders" / f"{grader_name}.md", markdown_with_frontmatter(grader))
+            count += 1
+    return count
+
+
 def prepare_output(output: Path) -> None:
     """Clear earlier generated cases while keeping run results."""
     if output.exists():
@@ -391,13 +435,18 @@ def build(
             "execution_cases": execution,
             "routing_cases": routing,
         }
+    manifest: dict[str, object] = {
+        "generator": "scripts/build_plugin_evals.py",
+        "case_schema": "1.1",
+        "skills": sources,
+    }
+    # The overlap suite covers the whole collection, so only a full routing build includes it.
+    if "routing" in kinds and not skills and (root / OVERLAPS).is_file():
+        manifest["overlaps_sha256"] = sha256(root / OVERLAPS)
+        manifest["overlap_cases"] = generate_overlap_cases(output, root, known)
     write(
         output / "manifest.json",
-        json.dumps(
-            {"generator": "scripts/build_plugin_evals.py", "case_schema": "1.1", "skills": sources},
-            indent=2,
-        )
-        + "\n",
+        json.dumps(manifest, indent=2) + "\n",
     )
     return generated
 
@@ -492,16 +541,17 @@ def main(argv: list[str] | None = None) -> int:
 
     execution = sum(item.execution_cases for item in generated)
     routing = sum(item.routing_cases for item in generated)
+    overlaps = json.loads((output / "manifest.json").read_text(encoding="utf-8")).get("overlap_cases", 0)
     try:
         shown = output.relative_to(ROOT).as_posix()
     except ValueError:
         shown = str(output)
     print(
-        f"Wrote {execution} execution and {routing} routing cases for "
+        f"Wrote {execution} execution, {routing} routing and {overlaps} overlap cases for "
         f"{len(generated)} skills to {shown}."
     )
     if args.check:
-        errors = check_loading(output, execution + routing)
+        errors = check_loading(output, execution + routing + overlaps)
         if errors:
             for message in errors:
                 print(f"ERROR: {message}", file=sys.stderr)
