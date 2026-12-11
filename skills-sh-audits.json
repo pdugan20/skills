@@ -13,6 +13,28 @@
       "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
     },
     {
+      "skill": "feature-delivery",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Planning deployment, exposure and release-gate removal is the skill's purpose. Its Boundaries section requires the active working agreement's authorization before any deployment, live configuration change or production mutation.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/feature-delivery/security/snyk"
+    },
+    {
+      "skill": "repair-photographic-assets",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes.",
+      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+    },
+    {
       "skill": "review-deployment-constraints",
       "provider": "socket",
       "status": "warn",
