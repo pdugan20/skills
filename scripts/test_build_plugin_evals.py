@@ -121,6 +121,7 @@ class SyntheticSkillTests(unittest.TestCase):
         self.assertIn('scaffold_script: "scaffold.sh"', (case / "case.yaml").read_text())
 
         plain = self.output / "demo-skill" / "execution-02"
+        self.assertEqual(frontmatter(plain / "prompt.md")["allowed_tools"], ["Read", "Glob", "Grep", "Skill"])
         self.assertEqual(body(plain / "prompt.md"), "Plan it without files.")
         self.assertFalse((plain / "case.yaml").exists())
         self.assertNotIn("needs-scaffold", frontmatter(plain / "prompt.md")["tags"])
@@ -237,6 +238,13 @@ class LoadCheckTests(unittest.TestCase):
 
 
 class RepositoryConversionTests(unittest.TestCase):
+    def test_writable_cases_request_sandboxed_shell_and_edit_tools(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "plugin-evals"
+            converter.build(output)
+            tools = frontmatter(output / "feature-spike" / "execution-02" / "prompt.md")["allowed_tools"]
+        self.assertEqual(tools, ["Read", "Glob", "Grep", "Skill", "Bash", "Write", "Edit"])
+
     def test_every_repository_eval_converts(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "plugin-evals"

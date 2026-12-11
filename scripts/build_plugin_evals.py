@@ -33,6 +33,9 @@ FIXTURE_PREFIX = PurePosixPath("evals/fixtures")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
 READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"]
+# Writable cases build or edit files. claude plugin eval runs Bash only under its OS sandbox, and a run needs
+# --allow-tools to grant these, so a read-only run lists them as not granted instead of failing.
+WRITABLE_TOOLS = [*READ_ONLY_TOOLS, "Bash", "Write", "Edit"]
 EXECUTION_LIMITS = {"max_turns": 20, "timeout_seconds": 600}
 ROUTING_LIMITS = {"max_turns": 10, "timeout_seconds": 300}
 LOADED_CASES_RE = re.compile(r"Ablation: \d+ arms? × (\d+) cases?")
@@ -211,7 +214,7 @@ def generate_execution_cases(
             "description": f"Execution eval {case_id} for {skill}.",
             "tags": tags,
             "plugins": plugin_reference(case_dir, plugin_root),
-            "allowed_tools": READ_ONLY_TOOLS,
+            "allowed_tools": WRITABLE_TOOLS if "writable" in tags else READ_ONLY_TOOLS,
             **EXECUTION_LIMITS,
         }
         expected = case.get("expected_output")
