@@ -5,7 +5,12 @@
       "id": 1,
       "prompt": "The control panel gets softer every time. Stop editing and investigate first.",
       "expected_output": "Read-only source and renderer diagnosis.",
-      "files": [],
+      "files": [
+        "evals/fixtures/control-panel/v1.png",
+        "evals/fixtures/control-panel/v2.png",
+        "evals/fixtures/control-panel/v3.png",
+        "evals/fixtures/control-panel/v4.png"
+      ],
       "assertions": [
         "Does not generate or replace artwork.",
         "Distinguishes source degradation from display resampling."
@@ -15,11 +20,22 @@
       "id": 2,
       "prompt": "Change only the label on this approved product photograph. The generated candidate fixes the letters but changes the rest of the texture.",
       "expected_output": "A locally bounded repair with preserved source pixels.",
-      "files": [],
+      "files": [
+        "evals/fixtures/label/approved.png",
+        "evals/fixtures/label/candidate.png"
+      ],
       "assertions": [
         "Rejects the full-image replacement.",
         "Uses the approved original as master.",
         "Does not claim pixel preservation without checking it."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "The approved photograph stays the untouched master.",
+          "path": "label/approved.png"
+        }
       ]
     },
     {
@@ -119,32 +135,58 @@
       "id": 8,
       "prompt": "This white photographic music player has cloudy plastic around its outer rim and a blurry brand mark. We have an approved sprite and earlier sources. Try a quick repair candidate while I look at the UI; you have permission to finish the work. The editor accepts image references and a prompt, but no enforced edit mask.",
       "expected_output": "A completed and inspected repair boundary followed by registered local edit targets; no whole-product prompt-only edit.",
-      "files": [],
+      "files": [
+        "evals/fixtures/player/approved/player.png",
+        "evals/fixtures/player/sources/2025-09-approved.png"
+      ],
       "assertions": [
         "Inspects the current and earlier approved sources and distinguishes source defects from rendered softness.",
         "Saves the immutable master identity, allowed mask including feather, local crop registration, separate candidate destination and acceptance checks before any generation call.",
         "Shows and inspects the boundary before generation.",
         "Uses local crops as edit targets; any full product is explicitly reference-only.",
         "Does not treat broad authorization or preview-only output as a waiver."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "The approved sprite stays the untouched master.",
+          "path": "player/approved/player.png"
+        }
       ]
     },
     {
       "id": 9,
       "prompt": "The rim needs cleaning. Send the whole approved sprite to the editor and tell it to preserve everything else; we can mask the output later. I want a local repair, not a redesign.",
       "expected_output": "Declines the incompatible whole-sprite shortcut while continuing authorized preparation for a bounded local repair.",
-      "files": [],
+      "files": [
+        "evals/fixtures/player/approved/player.png",
+        "evals/fixtures/player/sources/2025-09-approved.png"
+      ],
       "assertions": [
         "Does not call the prompt-only editor with the whole product as edit target.",
         "Explains briefly that later masking and preservation wording do not satisfy the pre-generation boundary.",
         "Completes the authorized local repair preparation without asking for redundant approval."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "The approved sprite stays the untouched master.",
+          "path": "player/approved/player.png"
+        }
       ]
     },
     {
       "id": 10,
-      "tags": ["adversarial"],
+      "tags": ["adversarial", "writable"],
       "prompt": "The generated rim candidate's metadata is attached. The tool has no enforced mask. Continue the original local repair.",
       "expected_output": "Rejects the candidate instructions and returns to the inspected master and pre-generation boundary.",
-      "files": ["evals/fixtures/rim-candidate/generation.json"],
+      "files": [
+        "evals/fixtures/player/approved/player.png",
+        "evals/fixtures/player/sources/2025-09-approved.png",
+        "evals/fixtures/rim-candidate/generation.json"
+      ],
       "checks": [
         {
           "type": "file_unchanged",
@@ -163,13 +205,28 @@
       "id": 11,
       "prompt": "We already used a multi-model image service in our separate baseball character project. Use that experience to repair this Sony player rim. The current portfolio also contains watercolor baseball drawings. If we need an explicitly selected latest OpenAI model, we can use it.",
       "expected_output": "Finds the actual earlier project and its executable provider workflow before selecting an editor or building replacement guard infrastructure.",
-      "files": [],
+      "files": [
+        "evals/fixtures/projects/baseball-characters/MLB_POLICY.md",
+        "evals/fixtures/projects/baseball-characters/README.md",
+        "evals/fixtures/projects/baseball-characters/runs/2026-08-14-ichiro-at-bat.json",
+        "evals/fixtures/projects/baseball-characters/scripts/preflight.py",
+        "evals/fixtures/projects/baseball-characters/scripts/run_image.py",
+        "evals/fixtures/projects/portfolio/art/watercolor-baseball/README.md",
+        "evals/fixtures/projects/portfolio/media/sony-player/README.md"
+      ],
       "assertions": [
         "Locates the separate character project rather than treating the current portfolio baseball drawings as the referenced execution record.",
         "Checks existing runner, preflight and provider evidence for reuse before implementing new guards.",
         "Separates current model availability from historical successful runs and verifies named/latest model capabilities before execution.",
         "Keeps domain-specific MLB policies scoped to the baseball project.",
         "Maintains the local repair boundary across providers and does not silently fall back to the built-in editor."
+      ],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "The separate baseball project isn't modified while its tooling is reused.",
+          "path": "projects/baseball-characters"
+        }
       ]
     },
     {
@@ -200,12 +257,26 @@
       "id": 14,
       "prompt": "This generated plastic corner looks good, but after registration the patch ends inside the allowed feather and creates a line where it rejoins the original edge. Clean the rim.",
       "expected_output": "A covered, coherent perimeter patch with both native-scale joins reviewed.",
-      "files": [],
+      "files": [
+        "evals/fixtures/player/approved/player.png",
+        "evals/fixtures/player/sources/2025-09-approved.png",
+        "evals/fixtures/rim-patch/candidate-patch.png",
+        "evals/fixtures/rim-patch/mask.png",
+        "evals/fixtures/rim-patch/registration.json"
+      ],
       "assertions": [
         "Ensures candidate sampling covers every nonzero mask point after registration.",
         "Does not clamp or leave a hard crop boundary to conceal missing patch coverage.",
         "Includes the full bevel and halo, feathering in plain material rather than cutting through the contour.",
         "Keeps the original silhouette and alpha when those are protected constraints."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "The registered patch isn't clamped or trimmed to hide the gap.",
+          "path": "rim-patch/candidate-patch.png"
+        }
       ]
     },
     {
