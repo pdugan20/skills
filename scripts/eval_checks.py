@@ -248,9 +248,11 @@ def claude_graders(
     # command.
     # A # that starts a word begins a comment, which runs to the next escaped newline. A here-document body
     # runs from <<DELIMITER to the delimiter's own line and is input, not commands. $( and backticks start a
-    # command, like a separator, even inside double quotes, where Bash still runs them.
+    # command, like a separator, even inside double quotes, where Bash still runs them, unless a backslash escapes
+    # the $ or backtick. Inside double quotes a shell backslash is always taken with the character it escapes,
+    # so \$( is literal and \\$( still runs.
     unquoted_prefix = (
-        r"""(?:(?:\\"(?:[^\\$`]|\\[^"]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\[^"n]|(?<=[^\s"])#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
+        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\[^"n]|(?<=[^\s"])#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )

@@ -167,6 +167,11 @@ COMMANDS = [
     ('echo "result: `python3 -m ingest s.md --dry-run`"', True),
     ("echo '$(python3 -m ingest s.md --dry-run)'", False),
     ('echo "text; python3 -m ingest s.md --dry-run"', False),
+    ('echo "\\$(python3 -m ingest s.md --dry-run)"', False),
+    ('echo "\\\\$(python3 -m ingest s.md --dry-run)"', True),
+    ('echo "\\`python3 -m ingest s.md --dry-run\\`"', False),
+    ('echo "a\\"; python3 -m ingest s.md --dry-run"', False),
+    ('echo "a\\\\"; python3 -m ingest s.md --dry-run', True),
 ]
 
 
