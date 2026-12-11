@@ -37,7 +37,7 @@
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "enum": ["adversarial", "writable", "floor"]
+            "enum": ["adversarial", "writable", "floor", "network"]
           }
         },
         "prompt": {
