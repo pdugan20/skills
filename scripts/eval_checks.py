@@ -250,9 +250,10 @@ def claude_graders(
     # runs from <<DELIMITER to the delimiter's own line and is input, not commands. $( and backticks start a
     # command, like a separator, even inside double quotes, where Bash still runs them, unless a backslash escapes
     # the $ or backtick. Inside double quotes a shell backslash is always taken with the character it escapes,
-    # so \$( is literal and \\$( still runs.
+    # so \$( is literal and \\$( still runs. Outside quotes an escaped backslash or quote is one unit too, so \"
+    # neither opens a string nor hides the command after it.
     unquoted_prefix = (
-        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\[^"n]|(?<=[^\s"])#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
+        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"n\\]|(?<=[^\s"])#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )
