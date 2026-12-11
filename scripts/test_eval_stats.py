@@ -3,10 +3,7 @@
 
 from __future__ import annotations
 
-import json
-import tempfile
 import unittest
-from pathlib import Path
 
 import eval_stats
 from eval_stats import CaseResult
@@ -68,37 +65,32 @@ class SummaryTests(unittest.TestCase):
 
 class ClaudeResultTests(unittest.TestCase):
     def test_reads_case_means_polarity_and_skips_floor_cases(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            evals = root / "skills" / "demo-skill" / "evals"
-            evals.mkdir(parents=True)
-            (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [
-                {"id": 1, "assertions": ["a"]}, {"id": 2, "tags": ["floor"], "assertions": ["a"]}]}))
-            (evals / "routing.json").write_text(json.dumps([
-                {"query": "q", "should_trigger": True}, {"query": "r", "should_trigger": False}]))
-            graded = [{"name": "assertion-01", "passed": True}]
-            # A run that timed out is still graded, so it counts.
-            timed_out: dict[str, object] = {"score": 0.7, "error": "timed out", "graders": graded}
-            runs: list[dict[str, object]] = [{"score": 1.0, "graders": graded}, timed_out,
-                                             {"score": 1.0, "graders": graded}]
-            # The cost ceiling skipped this run's judge graders, so its score covers only the free ones.
-            skipped: dict[str, object] = {"score": 0.0, "skippedPaidGraders": True, "graders": graded}
-            # A baseline run that ended on an API error scores 0 with no grader results.
-            failed: dict[str, object] = {"score": 0.0, "error": "API error: 429 Too Many Requests", "graders": []}
-            baseline: list[dict[str, object]] = [{"score": 0.6, "graders": graded}] * 3 + [failed]
-            negative_runs: list[dict[str, object]] = [
-                {"graders": [{"name": "skill-not-fired", "passed": True}]},
-                {"graders": [{"name": "skill-not-fired", "passed": False}]},
-                {"error": "timed out", "graders": []},
-            ]
-            document = {"cases": [
-                {"name": "demo-skill-execution-01", "aggregates": {"score": 0.9, "delta": 0.3},
-                 "arms": {"with": [*runs, skipped], "without": baseline}},
-                {"name": "demo-skill-execution-02", "aggregates": {"score": 1.0, "delta": 0.0},
-                 "arms": {"with": runs, "without": runs}},
-                {"name": "demo-skill-routing-02", "aggregates": {"score": 1 / 3}, "arms": {"with": negative_runs}},
-            ]}
-            cases = eval_stats.claude_cases(document, root)
+        manifest = {"skills": {"demo-skill": {"routing_should_trigger": [True, False], "floor_cases": [2]}}}
+        graded = [{"name": "assertion-01", "passed": True}]
+        # A run that timed out is still graded, so it counts.
+        timed_out: dict[str, object] = {"score": 0.7, "error": "timed out", "graders": graded}
+        runs: list[dict[str, object]] = [{"score": 1.0, "graders": graded}, timed_out,
+                                         {"score": 1.0, "graders": graded}]
+        # The cost ceiling skipped this run's judge graders, so its score covers only the free ones.
+        skipped: dict[str, object] = {"score": 0.0, "skippedPaidGraders": True, "graders": graded}
+        # A baseline run that ended on an API error scores 0 with no grader results.
+        failed: dict[str, object] = {"score": 0.0, "error": "API error: 429 Too Many Requests", "graders": []}
+        baseline: list[dict[str, object]] = [{"score": 0.6, "graders": graded}] * 3 + [failed]
+        negative_runs: list[dict[str, object]] = [
+            {"graders": [{"name": "skill-not-fired", "passed": True}]},
+            {"graders": [{"name": "skill-not-fired", "passed": False}]},
+            {"error": "timed out", "graders": []},
+        ]
+        routing_case = {"name": "demo-skill-routing-02", "aggregates": {"score": 1 / 3},
+                        "graders": [{"name": "skill-not-fired"}], "arms": {"with": negative_runs}}
+        document = {"cases": [
+            {"name": "demo-skill-execution-01", "aggregates": {"score": 0.9, "delta": 0.3},
+             "arms": {"with": [*runs, skipped], "without": baseline}},
+            {"name": "demo-skill-execution-02", "aggregates": {"score": 1.0, "delta": 0.0},
+             "arms": {"with": runs, "without": runs}},
+            routing_case,
+        ]}
+        cases = eval_stats.claude_cases(document, manifest)
         self.assertEqual([case.name for case in cases], ["demo-skill-execution-01", "demo-skill-routing-02"])
         self.assertAlmostEqual(cases[0].with_mean or 0, 0.9)
         self.assertEqual(cases[0].trials, 3)
@@ -106,6 +98,16 @@ class ClaudeResultTests(unittest.TestCase):
         self.assertEqual(cases[1].should_trigger, False)
         self.assertFalse(cases[1].with_all_passed)
         self.assertEqual(cases[1].fired_trials, 1)
+
+    def test_refuses_a_result_that_disagrees_with_the_manifest(self) -> None:
+        # A rebuilt suite flipped this routing case to positive after the run graded it as negative.
+        manifest = {"skills": {"demo-skill": {"routing_should_trigger": [True, True], "floor_cases": []}}}
+        document = {"cases": [{"name": "demo-skill-routing-02", "aggregates": {"score": 1.0},
+                               "graders": [{"name": "skill-not-fired"}], "arms": {"with": [{}]}}]}
+        with self.assertRaisesRegex(ValueError, "doesn't match the manifest"):
+            eval_stats.claude_cases(document, manifest)
+        with self.assertRaisesRegex(ValueError, "no snapshot for demo-skill"):
+            eval_stats.claude_cases(document, {"skills": {"demo-skill": {"skill_md_sha256": "a"}}})
 
 
 if __name__ == "__main__":

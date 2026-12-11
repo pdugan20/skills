@@ -14,6 +14,7 @@ from typing import TypeGuard
 
 from eval_checks import pattern_problem
 from jsonschema import Draft202012Validator
+from record_eval_run import TABLE, results_table, row_problems
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
@@ -658,6 +659,29 @@ def validate_readme_skill_groups(readme: str, config: Mapping[str, object]) -> l
     return errors
 
 
+def validate_eval_results(root: Path = ROOT) -> list[str]:
+    """Reject unreadable or incomplete recorded runs and a results table that no longer matches them."""
+    errors: list[str] = []
+    for path in sorted((root / "skills").glob("*/evals/results.jsonl")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as error:
+                errors.append(f"{display_path(path)}:{number}: not JSON ({error.msg})")
+                continue
+            if not isinstance(row, dict):
+                errors.append(f"{display_path(path)}:{number}: each line must be an object")
+                continue
+            errors.extend(f"{display_path(path)}:{number}: {problem}" for problem in row_problems(row))
+    if not errors:
+        table = root / TABLE
+        if not table.is_file() or table.read_text(encoding="utf-8") != results_table(root):
+            errors.append(f"{TABLE}: out of date; run uv run --locked python scripts/record_eval_run.py")
+    return errors
+
+
 def validate(release_tag: str | None = None) -> list[str]:
     errors: list[str] = []
     errors.extend(validate_renovate_bootstrap())
@@ -705,6 +729,7 @@ def validate(release_tag: str | None = None) -> list[str]:
     errors.extend(validate_routing_overlap(ROOT / "skills", EXPECTED_SKILLS))
     errors.extend(validate_overlap_groups(OVERLAPS_PATH, EXPECTED_SKILLS))
     errors.extend(validate_overlap_results(OVERLAP_RESULTS_PATH))
+    errors.extend(validate_eval_results())
 
     skills_config = load_json(ROOT / "skills.sh.json")
     assert isinstance(skills_config, dict)

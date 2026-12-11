@@ -941,7 +941,9 @@ def main(argv: list[str] | None = None) -> int:
         "isolated": isolation is not None,
         "runs_per_case": args.runs,
         "planned_calls": calls,
+        "planned_runs": len(planned),
         "completed_runs": len(results),
+        "finished_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "summary": summarize(results),
         "results": results,
     }
