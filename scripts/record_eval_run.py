@@ -38,10 +38,15 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def codex_row(document: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
-    """Turn a run_codex_evals.py results.json into a row."""
+def codex_row(document: Mapping[str, Any], run_date: str | None = None) -> tuple[str, dict[str, Any]]:
+    """Turn a run_codex_evals.py results.json into a row.
+
+    Reports written before run_codex_evals.py recorded finished_at need the day they ran as run_date.
+    """
     summary = document["summary"]
-    finished = str(document.get("finished_at") or datetime.datetime.now(datetime.UTC).isoformat())
+    finished = str(document.get("finished_at") or run_date or "")
+    if not valid_date(finished[:10]):
+        raise ValueError("the report has no finished_at; pass --date with the day it ran")
     row = {
         "date": finished[:10],
         "runner": "codex",
@@ -229,11 +234,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--model", help="agent model of a Claude run")
     parser.add_argument("--judge-model", help="judge model of a Claude run")
+    parser.add_argument("--date", help="the day an older Codex report ran, as YYYY-MM-DD, when it has no finished_at")
     args = parser.parse_args(argv)
 
     recorded: tuple[str, dict[str, Any]] | None = None
     if args.codex:
-        recorded = codex_row(json.loads(args.codex.read_text(encoding="utf-8")))
+        try:
+            recorded = codex_row(json.loads(args.codex.read_text(encoding="utf-8")), args.date)
+        except ValueError as error:
+            print(f"ERROR: cannot record {args.codex}: {error}", file=sys.stderr)
+            return 1
     elif args.claude:
         if not args.model or not args.judge_model or not args.manifest:
             parser.error("--claude needs --manifest, --model and --judge-model, which the result does not record")

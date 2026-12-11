@@ -63,6 +63,10 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(record_eval_run.row_problems(row), [])
         _, stopped = record_eval_run.codex_row(codex_document(completed_runs=7))
         self.assertTrue(stopped["partial"])
+        older = {key: value for key, value in codex_document().items() if key != "finished_at"}
+        with self.assertRaisesRegex(ValueError, "pass --date"):
+            record_eval_run.codex_row(older)
+        self.assertEqual(record_eval_run.codex_row(older, "2026-11-20")[1]["date"], "2026-11-20")
 
     def test_row_problems_name_missing_and_unknown_fields(self) -> None:
         _, row = record_eval_run.codex_row(codex_document())
@@ -85,7 +89,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(len(record_eval_run.row_problems(row)), 4)
 
     def test_claude_row_requires_one_skill(self) -> None:
-        runs: list[dict[str, Any]] = [{"score": 1.0}] * 3
+        runs: list[dict[str, Any]] = [{"score": 1.0, "graders": [{"name": "assertion-01", "passed": True}]}] * 3
         snapshot = {"skill_md_sha256": "a" * 64, "evals_json_sha256": "b" * 64, "routing_json_sha256": "c" * 64,
                     "routing_should_trigger": [True], "floor_cases": []}
         manifest = {"skills": {"demo-skill": snapshot, "other-skill": snapshot}}
