@@ -90,6 +90,9 @@ def split_unquoted(script: str, pipes: bool = False) -> list[str]:
     current: list[str] = []
     quote = ""
     index = 0
+    # Where the last backslash escape outside quotes ended. A # right there follows an escaped character, such as an
+    # escaped space, so it is inside a word and starts no comment.
+    escape_end = -1
     while index < len(script):
         char = script[index]
         pair = script[index : index + 2]
@@ -109,10 +112,11 @@ def split_unquoted(script: str, pipes: bool = False) -> list[str]:
         elif char == "\\":
             current.append(pair)
             index += 2
+            escape_end = index
             continue
         elif char in "'\"":
             quote = char
-        elif char == "#" and (index == 0 or script[index - 1] in " \t\n;&|("):
+        elif char == "#" and (index == 0 or (script[index - 1] in " \t\n;&|(" and index != escape_end)):
             # A comment runs to the end of the line, and nothing in it executes.
             end = script.find("\n", index)
             index = len(script) if end == -1 else end
@@ -253,8 +257,9 @@ def claude_graders(
     # the $ or backtick. Inside double quotes a shell backslash is always taken with the character it escapes,
     # so \$( is literal and \\$( still runs. Outside quotes an escaped backslash or quote is one unit too, so \"
     # neither opens a string nor hides the command after it.
+    # An escaped character outside quotes keeps a # right after it inside the word, so that # starts no comment.
     unquoted_prefix = (
-        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"n\\]|(?:(?<=[^\s"])|(?<=\\"))#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
+        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"#*|\\\\\\[^"\\]#*|\\\\[^\\"]#*|\\[^"n\\]|(?:(?<=[^\s"])|(?<=\\"))#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )
