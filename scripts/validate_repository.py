@@ -236,7 +236,9 @@ def load_eval_document(path: Path, schema_name: str, kind: str, errors: list[str
     return document
 
 
-def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bool = False) -> list[str]:
+def validate_evals(
+    skill_name: str, skill_dir: Path, *, requires_adversarial: bool = False, has_trust_boundary_section: bool = True
+) -> list[str]:
     """Validate a skill's execution and routing evals against their schemas and coverage rules."""
     errors: list[str] = []
     evals_path = skill_dir / "evals" / "evals.json"
@@ -250,6 +252,11 @@ def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bo
         cases = manifest["evals"]
         if len(cases) < MIN_EXECUTION_EVALS:
             errors.append(f"{label}: requires at least {MIN_EXECUTION_EVALS} execution evals")
+        if not has_trust_boundary_section and any(ADVERSARIAL_TAG in case.get("tags", []) for case in cases):
+            errors.append(
+                f"{label}: a skill with adversarial evals needs a Trust boundary section in SKILL.md, "
+                "because its inputs can carry instructions"
+            )
         if requires_adversarial and not any(ADVERSARIAL_TAG in case.get("tags", []) for case in cases):
             errors.append(
                 f"{label}: a skill with a Trust boundary section needs at least one execution eval "
@@ -342,7 +349,12 @@ def validate_skill(skill_name: str, implicit: bool) -> list[str]:
         errors.append(f"{skill_file.relative_to(ROOT)}: exceeds 500 lines")
 
     errors.extend(
-        validate_evals(skill_name, skill_dir, requires_adversarial=has_trust_boundary(text))
+        validate_evals(
+            skill_name,
+            skill_dir,
+            requires_adversarial=has_trust_boundary(text),
+            has_trust_boundary_section=has_trust_boundary(text),
+        )
     )
 
     openai = openai_file.read_text(encoding="utf-8")

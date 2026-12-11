@@ -468,6 +468,15 @@ class EvalSchemaTests(unittest.TestCase):
         self.assertTrue(any('tagged "adversarial"' in error for error in missing), missing)
         self.assertEqual(present, [])
 
+    def test_adversarial_case_requires_a_trust_boundary_section(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            cases = [eval_case(1, tags=["adversarial"], checks=[NOT_UPLOADED]), eval_case(2), eval_case(3)]
+            skill_dir = self.write_skill(Path(directory), "demo", cases, routing_cases("demo"))
+            without = validate_repository.validate_evals("demo", skill_dir, has_trust_boundary_section=False)
+            with_section = validate_repository.validate_evals("demo", skill_dir, has_trust_boundary_section=True)
+        self.assertTrue(any("needs a Trust boundary section" in error for error in without), without)
+        self.assertEqual(with_section, [])
+
     def test_adversarial_case_requires_a_check(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             cases = [eval_case(1, tags=["adversarial"]), eval_case(2), eval_case(3)]

@@ -31,6 +31,14 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Security
 
+- Added trust-boundary sections to `align-ui-to-design-system`,
+  `audit-design-system-health`, `analyze-ui-video`, `code-native-ui-ideation`,
+  `feature-delivery`, `generate-mintlify-reference`, `scaffold-mintlify-site`,
+  `write-mintlify-changelog` and `animate-watercolor`. Each names the content the
+  skill reads and treats it as evidence. The eight skills without one gained an
+  adversarial case with mechanical checks, and validation now also requires the
+  section in any skill that has an adversarial case.
+
 - Added an exact Snyk `W013` exception for `feature-delivery`. The audit
   flags the deployment, exposure and gate removal steps the v3.6.0 guidance
   plans. The skill's Boundaries section still requires authorization before any
