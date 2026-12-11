@@ -39,35 +39,57 @@ def case_definition(skill: str, case: str) -> dict[str, Any]:
     return next(item for item in manifest["evals"] if item["id"] == number)
 
 
-def item_id(skill: str, result: dict[str, Any], index: int) -> str:
-    return f"{skill}/{result['case']}/{result['arm']}-{result['attempt']}/{index + 1}"
+def item_id(run_dir: Path, skill: str, result: dict[str, Any], index: int) -> str:
+    """Name one assertion of one stored run; the run directory keeps repeated experiments apart."""
+    return f"{run_dir.name}/{skill}/{result['case']}/{result['arm']}-{result['attempt']}/{index + 1}"
+
+
+def judge_evidence(run_dir: Path, skill: str, result: dict[str, Any]) -> dict[str, Any]:
+    """Everything the judge received for a stored run, so people and other judges see the same evidence."""
+    definition = case_definition(skill, result["case"])
+    skill_dir = ROOT / "skills" / skill
+    stored = run_dir / "runs" / result["case"] / f"{result['arm']}-{result['attempt']}"
+    files = list(definition.get("files", []))
+    lines = (stored / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    attached = [fixture_path(skill_dir, item)[1].as_posix() for item in files]
+    return {
+        "task": runner.task_prompt(definition["prompt"], attached),
+        "expected": definition["expected_output"],
+        "response": (stored / "final.md").read_text(encoding="utf-8"),
+        "attachments": runner.attachment_evidence(skill_dir, files),
+        "commands": runner.parse_trace(lines, skill).commands,
+        "changes": (stored / "changes.diff").read_text(encoding="utf-8") if (stored / "changes.diff").is_file() else "",
+    }
 
 
 def export(run_dirs: list[Path], output: Path) -> int:
     items: list[dict[str, Any]] = []
-    verdicts: dict[str, str] = {}
-    judge = ""
+    verdicts: dict[str, dict[str, str]] = {}
     for run_dir in run_dirs:
         document, graded = stored_runs(run_dir)
         skill = document["skill"]
-        judge = document["judge_model"]
+        judged = verdicts.setdefault(document["judge_model"], {})
         for result in graded:
-            definition = case_definition(skill, result["case"])
-            response = (run_dir / "runs" / result["case"] / f"{result['arm']}-{result['attempt']}" / "final.md")
+            evidence = judge_evidence(run_dir, skill, result)
             for index, assertion in enumerate(result["assertions"]):
-                identifier = item_id(skill, result, index)
+                identifier = item_id(run_dir, skill, result, index)
                 items.append({
                     "id": identifier,
-                    "task": definition["prompt"],
+                    "task": evidence["task"],
                     "assertion": assertion["text"],
-                    "response": response.read_text(encoding="utf-8"),
+                    "response": evidence["response"],
+                    "attachments": [{"path": path, "text": text} for path, text in evidence["attachments"]],
+                    "commands": evidence["commands"],
+                    "changes": evidence["changes"],
                     "label": None,
                     "note": "",
                 })
-                verdicts[identifier] = VERDICT_TEXT[assertion["passed"]]
+                judged[identifier] = VERDICT_TEXT[assertion["passed"]]
     output.mkdir(parents=True, exist_ok=True)
     (output / "labels.json").write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-    (output / f"verdicts-{judge}.json").write_text(json.dumps(verdicts, indent=2), encoding="utf-8")
+    # Each judge model's verdicts go to their own file, so scoring never credits one model with another's.
+    for judge, judged in verdicts.items():
+        (output / f"verdicts-{judge}.json").write_text(json.dumps(judged, indent=2), encoding="utf-8")
     (output / "label.html").write_text(labeling_page(items), encoding="utf-8")
     print(f"Wrote {len(items)} items to {output}. Open label.html, label each one, then save labels.json.")
     return 0
@@ -90,7 +112,8 @@ input[type=text] { flex: 1; }
 header { position: sticky; top: 0; background: white; padding: .5rem 0; display: flex; gap: 1rem; align-items: center; }
 </style></head><body>
 <header><strong id="progress"></strong><button id="save">Download labels.json</button></header>
-<p>Judge each assertion against the response only, the way the eval judge would. Pick unsure when you can't tell.</p>
+<p>Judge each assertion against the response and the evidence under it, which is what the judge saw.
+Pick unsure when you can't tell.</p>
 <main id="items"></main>
 <script id="data" type="application/json">""" + data + """</script>
 <script>
@@ -106,7 +129,10 @@ items.forEach((item, index) => {
   const name = "label-" + index;
   article.innerHTML =
     "<div><small></small></div><details><summary>Task</summary><pre class=task></pre></details>" +
-    "<p class=assertion></p><pre class=response></pre><fieldset>" +
+    "<p class=assertion></p><pre class=response></pre>" +
+    "<details><summary>Commands the agent ran</summary><pre class=commands></pre></details>" +
+    "<details><summary>Workspace changes</summary><pre class=changes></pre></details>" +
+    "<details><summary>Attached files</summary><pre class=attachments></pre></details><fieldset>" +
     ["pass", "fail", "unsure"].map(value =>
       "<label><input type=radio name=" + name + " value=" + value + "> " + value + "</label>").join("") +
     "<input type=text placeholder='Note (optional)'></fieldset>";
@@ -114,6 +140,10 @@ items.forEach((item, index) => {
   article.querySelector(".task").textContent = item.task;
   article.querySelector(".assertion").textContent = item.assertion;
   article.querySelector(".response").textContent = item.response;
+  article.querySelector(".commands").textContent = (item.commands || []).join("\n") || "(none)";
+  article.querySelector(".changes").textContent = item.changes || "(none)";
+  article.querySelector(".attachments").textContent =
+    (item.attachments || []).map(file => "== " + file.path + "\n" + file.text).join("\n\n") || "(none)";
   const current = saved[item.id] || {};
   article.querySelectorAll("input[type=radio]").forEach(radio => {
     radio.checked = radio.value === current.label;
@@ -150,34 +180,28 @@ def regrade(run_dir: Path, judge_model: str, max_runs: int, output: Path, isolat
         print(f"ERROR: regrading needs {len(graded)} judge calls, above --max-runs {max_runs}", file=sys.stderr)
         return 1
     skill = document["skill"]
-    skill_dir = ROOT / "skills" / skill
     isolation = runner.find_isolation() if isolated else None
     verdicts: dict[str, str] = {}
     for result in graded:
-        definition = case_definition(skill, result["case"])
-        stored = run_dir / "runs" / result["case"] / f"{result['arm']}-{result['attempt']}"
-        lines = (stored / "events.jsonl").read_text(encoding="utf-8").splitlines()
-        trace = runner.parse_trace(lines, skill)
-        changes = (stored / "changes.diff").read_text(encoding="utf-8") if (stored / "changes.diff").is_file() else ""
-        files = list(definition.get("files", []))
+        evidence = judge_evidence(run_dir, skill, result)
         assertions = [item["text"] for item in result["assertions"]]
-        attached = [fixture_path(skill_dir, item)[1].as_posix() for item in files]
         grading = runner.judge_prompt(
-            runner.task_prompt(definition["prompt"], attached),
-            definition["expected_output"],
+            evidence["task"],
+            evidence["expected"],
             assertions,
-            (stored / "final.md").read_text(encoding="utf-8"),
-            runner.attachment_evidence(skill_dir, files),
-            trace.commands,
-            changes,
+            evidence["response"],
+            evidence["attachments"],
+            evidence["commands"],
+            evidence["changes"],
         )
-        events = output.parent / "regrade-events" / result["case"] / f"{stored.name}.jsonl"
+        events = output.parent / "regrade-events" / result["case"] / f"{result['arm']}-{result['attempt']}.jsonl"
         grade, _, _, login_problem = runner.run_judge(grading, len(assertions), skill, judge_model, events, isolation)
         if login_problem or grade.error:
-            print(f"ERROR: {result['case']} {stored.name}: {login_problem or grade.error}", file=sys.stderr)
+            print(f"ERROR: {result['case']} {result['arm']}-{result['attempt']}: {login_problem or grade.error}",
+                  file=sys.stderr)
             return 2
         for index, passed in enumerate(grade.passed):
-            verdicts[item_id(skill, result, index)] = VERDICT_TEXT[passed]
+            verdicts[item_id(run_dir, skill, result, index)] = VERDICT_TEXT[passed]
     output.write_text(json.dumps(verdicts, indent=2), encoding="utf-8")
     print(f"Wrote {len(verdicts)} verdicts from {judge_model} to {output}")
     return 0
