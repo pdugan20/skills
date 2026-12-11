@@ -29,6 +29,12 @@ All notable changes to this project are documented in this file. The project fol
   `feature-delivery`, `run-remote-dev-server`, `capture-feature` and
   `animate-watercolor`. `created_file` globs now follow Claude's glob rules
   in the Codex runner, and the skills.sh freshness check compares only text files.
+- `npm run evals:codex` now runs three trials per case by default and adds
+  a `statistics` block to `results.json`: each arm's mean and the paired
+  difference with 95% intervals over case means, routing precision and recall,
+  and how many cases were right in every trial, plus tokens and seconds per
+  arm. `scripts/eval_stats.py` computes the same summary from a
+  `claude plugin eval` result.
 
 ### Changed
 
