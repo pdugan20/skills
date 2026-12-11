@@ -1,12 +1,9 @@
-# Web evaluation fixture
+# Web project context
 
-This sanitized fixture represents an existing Next.js portfolio.
+This is an existing Next.js portfolio. The workspace holds its source. Dependencies aren't installed.
 
 - The application has no Storybook.
-- Related-project cards render on the real portfolio page with stable sanitized project fixtures.
-- A development-only `VariantPicker` pattern already persists a selected variant in a URL parameter.
-- The application has established color, spacing, typography, radius, shadow, and motion tokens.
-- Development-only routes and controls can be excluded from production builds.
+- Related-project cards render on the real project page with stable sanitized project fixtures in data/projects.ts.
+- components/dev/VariantPicker.tsx is a development-only pattern that persists a selected variant in a URL parameter. It renders nothing in production builds.
+- styles/tokens.css holds the color, spacing, typography, radius, shadow and motion tokens.
 - The comparison must cover pointer hover plus compact and wide browser layouts.
-
-The fixture is intentionally descriptive rather than compilable. Evaluate process decisions, comparison quality, platform choice, and cleanup boundaries—not React syntax.

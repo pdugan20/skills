@@ -1,0 +1,27 @@
+.card {
+  display: grid;
+  gap: 22px;
+  padding: 18px;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+}
+
+/* Bespoke editorial display type for project titles. */
+.title {
+  font-family: var(--font-editorial-display);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.link:focus {
+  outline: 1px dotted #888888;
+}
+
+.meta {
+  color: #3b3b3b;
+}
