@@ -185,14 +185,22 @@ ISOLATION = runner.Isolation(
 class CommandAndPlanTests(unittest.TestCase):
     def test_toolchains_are_readable_on_a_path_the_sandbox_can_search(self) -> None:
         config = tomllib.loads(runner.isolated_config(ISOLATION, Path("/scratch/home"), writable=False))
-        self.assertEqual(
-            config["shell_environment_policy"]["set"],
-            {"PATH": "/opt/homebrew/bin:/usr/bin:/bin", **runner.ISOLATED_SHELL_SETTINGS},
-        )
+        settings = config["shell_environment_policy"]["set"]
+        self.assertEqual(settings["PATH"], "/opt/homebrew/bin:/usr/bin:/bin")
+        self.assertEqual(settings["GIT_CONFIG_NOSYSTEM"], "1")
         rules = config["permissions"][runner.ISOLATED_PROFILE]["filesystem"]
         self.assertEqual(rules["/opt/homebrew"], "read")
-        self.assertEqual(rules["/System/Library/OpenSSL"], "read")
+        for name, path in runner.MACOS_OPENSSL_SETTINGS.items():
+            self.assertEqual(settings.get(name), str(path) if path.is_file() else None)
+            self.assertEqual(rules.get(str(path.parent)), "read" if path.is_file() else None)
         self.assertEqual(rules["/scratch/home"], "write")
+
+    def test_openssl_settings_are_left_out_where_the_files_are_missing(self) -> None:
+        missing = {"OPENSSL_CONF": Path("/nonexistent/openssl.cnf")}
+        with unittest.mock.patch.object(runner, "MACOS_OPENSSL_SETTINGS", missing):
+            config = tomllib.loads(runner.isolated_config(ISOLATION, Path("/scratch/home"), writable=False))
+        self.assertNotIn("OPENSSL_CONF", config["shell_environment_policy"]["set"])
+        self.assertNotIn("/nonexistent", config["permissions"][runner.ISOLATED_PROFILE]["filesystem"])
 
     def test_toolchain_roots_follow_the_install_layout_and_skip_private_homes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -127,17 +127,19 @@ TOOLCHAIN_PROGRAMS = ("node", "uv", "git", "python3")
 # state, so they stay unreadable.
 TOOLCHAIN_DIRECTORIES = ("bin", "lib", "libexec", "share", "opt", "Cellar")
 SYSTEM_PATH = ("/usr/bin", "/bin", "/usr/sbin", "/sbin")
-# The system's OpenSSL configuration and its certificate bundle.
-SYSTEM_OPENSSL = Path("/System/Library/OpenSSL")
-SYSTEM_CERTIFICATES = Path("/private/etc/ssl")
-SYSTEM_READ_PATHS = (SYSTEM_OPENSSL, SYSTEM_CERTIFICATES)
-# Toolchains read configuration from their prefix's etc/, which stays unreadable, so point them elsewhere: git skips
-# its system config, and OpenSSL uses the system's configuration and certificates.
-ISOLATED_SHELL_SETTINGS = {
-    "GIT_CONFIG_NOSYSTEM": "1",
-    "OPENSSL_CONF": str(SYSTEM_OPENSSL / "openssl.cnf"),
-    "SSL_CERT_FILE": str(SYSTEM_CERTIFICATES / "cert.pem"),
+# macOS's own OpenSSL configuration and certificate bundle. Homebrew toolchains otherwise read theirs from the
+# prefix's etc/, which stays unreadable. Other platforms keep their defaults.
+MACOS_OPENSSL_SETTINGS = {
+    "OPENSSL_CONF": Path("/System/Library/OpenSSL/openssl.cnf"),
+    "SSL_CERT_FILE": Path("/private/etc/ssl/cert.pem"),
 }
+
+
+def isolated_shell_settings() -> dict[str, Path | str]:
+    """Variables isolated shells get besides PATH: git skips its system config, and OpenSSL uses the system's files
+    where this machine has them."""
+    present = {name: path for name, path in MACOS_OPENSSL_SETTINGS.items() if path.is_file()}
+    return {"GIT_CONFIG_NOSYSTEM": "1", **present}
 ISOLATED_SCRATCH_ROOT = Path.home() / ".cache" / "codex-evals"
 PROTECTED_WORKSPACE_PATHS = (".git", ".agents", ".codex")
 SAFE_GIT = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "--no-pager"]
@@ -237,10 +239,11 @@ def isolated_config(isolation: Isolation, home: Path, writable: bool, network: b
     the toolchains and write the run's throwaway home, where package managers keep their caches. Network runs start
     the network proxy, which allows only NETWORK_DOMAINS and blocks direct connections.
     """
-    settings = {"PATH": isolation.search_path, **ISOLATED_SHELL_SETTINGS}
-    shell_settings = ", ".join(f"{name} = {json.dumps(value)}" for name, value in settings.items())
+    settings = {"PATH": isolation.search_path, **isolated_shell_settings()}
+    shell_settings = ", ".join(f"{name} = {json.dumps(str(value))}" for name, value in settings.items())
+    system_files = [value.parent for value in settings.values() if isinstance(value, Path)]
     # The Codex release and a toolchain can share a prefix, and TOML rejects a repeated key.
-    readable = list(dict.fromkeys([isolation.release, *isolation.toolchains, *SYSTEM_READ_PATHS]))
+    readable = list(dict.fromkeys([isolation.release, *isolation.toolchains, *system_files]))
     reads = "".join(f'{json.dumps(str(path))} = "read"\n' for path in readable)
     access = "write" if writable else "read"
     protected = "".join(f'"{name}" = "read"\n' for name in PROTECTED_WORKSPACE_PATHS) if writable else ""
