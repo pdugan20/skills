@@ -66,10 +66,15 @@ def skill_names(root: Path = ROOT) -> list[str]:
 
 
 def text_of(content: Any) -> str:
+    """The text a person typed: a plain string, or the text blocks of a list, skipping tool results."""
     if isinstance(content, str):
         return content
     if isinstance(content, list):
-        return "\n".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+        return "\n".join(
+            str(part.get("text", ""))
+            for part in content
+            if isinstance(part, dict) and part.get("type") in ("text", "input_text")
+        )
     return ""
 
 
@@ -113,9 +118,9 @@ def claude_session(path: Path, names: list[str]) -> Session:
             continue
         session.cwd = session.cwd or str(event.get("cwd", ""))
         message = event.get("message") or {}
-        request = message.get("content")
-        if event.get("type") == "user" and isinstance(request, str) and not request.startswith(INJECTED_PREFIXES):
-            session.requests.append(request.strip())
+        request = text_of(message.get("content")).strip()
+        if event.get("type") == "user" and request and not request.startswith(INJECTED_PREFIXES):
+            session.requests.append(request)
         if event.get("type") == "assistant":
             for part in message.get("content", []) if isinstance(message.get("content"), list) else []:
                 if isinstance(part, dict) and part.get("type") == "tool_use":
@@ -161,7 +166,8 @@ def main(argv: list[str] | None = None) -> int:
     for session in sessions(args.days, names):
         total[session.source] += 1
         authoring = is_authoring(session.cwd)
-        first = session.requests[0][:400] if session.requests else ""
+        first = session.requests[0] if session.requests else ""
+        excerpt = first[:400]
         survey = len(session.loaded) >= SURVEY_SIZE
         for name in names:
             if name in session.loaded:
@@ -172,10 +178,12 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     kind = "explicit" if explicit(name, session.requests) else "implicit"
                 counts[name][kind] += 1
-                details.append({"skill": name, "kind": kind, "source": session.source, "request": first})
+                details.append({"skill": name, "kind": kind, "source": session.source, "request": excerpt})
             elif not authoring and any(term in first.lower() for term in TERMS.get(name, ())):
                 counts[name]["unloaded mention"] += 1
-                details.append({"skill": name, "kind": "unloaded mention", "source": session.source, "request": first})
+                details.append(
+                    {"skill": name, "kind": "unloaded mention", "source": session.source, "request": excerpt}
+                )
 
     print(f"Sessions in the last {args.days} days: {total['codex']} Codex, {total['claude']} Claude Code")
     columns = ("implicit", "explicit", "survey", "authoring", "unloaded mention")

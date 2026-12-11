@@ -46,6 +46,24 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(session.requests, ["can we test whether the API can do this?"])
         self.assertEqual(session.loaded, {"feature-spike"})
 
+    def test_claude_list_content_keeps_typed_text_and_skips_tool_results(self) -> None:
+        events = [
+            {"type": "user", "cwd": "/tmp/app", "message": {"content": [
+                {"type": "tool_result", "content": "feature-spike/SKILL.md was read"},
+                {"type": "text", "text": "Use /feature-spike for this proof of concept"},
+            ]}},
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Skill", "input": {"skill": "patrick-skills:feature-spike"}},
+            ]}},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "session.jsonl"
+            path.write_text("\n".join(json.dumps(event) for event in events) + "\n", encoding="utf-8")
+            session = loads.claude_session(path, NAMES)
+        self.assertEqual(session.requests, ["Use /feature-spike for this proof of concept"])
+        self.assertTrue(loads.explicit("feature-spike", session.requests))
+        self.assertEqual(session.loaded, {"feature-spike"})
+
     def test_authoring_means_a_checkout_of_this_collection(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             checkout = Path(directory) / "skills"
