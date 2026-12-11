@@ -51,6 +51,9 @@ MAX_CHANGE_CHARS = 40_000
 WRITABLE_TAG = "writable"
 FLOOR_TAG = "floor"
 WORKSPACE_EXCLUDES = ".build/\n.swiftpm/\n__pycache__/\n*.pyc\n"
+NEIGHBORS = ROOT / "evals" / "neighbors.json"
+CATALOG_ROOT = re.compile(r"^- \x60(r\d+)\x60 = \x60([^\x60]+)\x60$", re.M)
+CATALOG_ENTRY = re.compile(r"^- (\S+?): (.*) \(file: (r\d+)/(.+?)\)$", re.M)
 JUDGE_TIMEOUT_SECONDS = 300
 GRADE_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -268,6 +271,38 @@ def skills_config_override(disabled: list[str]) -> list[str]:
     return ["-c", f"skills.config=[{entries}]"]
 
 
+def skill_catalog(prompt_input: str) -> dict[str, tuple[str, Path]]:
+    """Read the skill list from codex debug prompt-input: each name's description as shown and its SKILL.md path."""
+    texts = [
+        str(part.get("text", ""))
+        for message in json.loads(prompt_input)
+        for part in message.get("content", [])
+        if isinstance(part, dict)
+    ]
+    listing = next((text for text in texts if "<skills_instructions>" in text), "")
+    roots = dict(CATALOG_ROOT.findall(listing))
+    return {
+        name: (description, Path(roots.get(root, root)) / path)
+        for name, description, root, path in CATALOG_ENTRY.findall(listing)
+    }
+
+
+def write_neighbor_stubs(directory: Path, snapshot: Path = NEIGHBORS) -> list[Path]:
+    """Write a stub skill for each neighbor in the snapshot, named and described as Codex lists it."""
+    stubs: list[Path] = []
+    for neighbor in json.loads(snapshot.read_text(encoding="utf-8"))["skills"]:
+        stub = directory / neighbor["name"].replace(":", "--")
+        stub.mkdir(parents=True)
+        # JSON strings are valid YAML double-quoted scalars, so names with colons and any description stay intact.
+        (stub / "SKILL.md").write_text(
+            f"---\nname: {json.dumps(neighbor['name'])}\ndescription: {json.dumps(neighbor['description'])}\n---\n\n"
+            "Neighbor stub for routing evals.\n",
+            encoding="utf-8",
+        )
+        stubs.append(stub)
+    return stubs
+
+
 def codex_command(
     workspace: Path,
     model: str,
@@ -314,9 +349,9 @@ def codex_command(
 def prepare_workspace(
     workspace: Path, skill_dir: Path, files: list[str], with_skill: bool, neighbors: Sequence[Path] = ()
 ) -> list[str]:
-    """Create an isolated git workspace with the attached files and, for the skill arm, the skill.
+    """Create an isolated git workspace with the attached files, any neighbors, and for the skill arm the skill.
 
-    Neighbors are other skill directories installed beside it, so routing can be measured among them.
+    Neighbors are other skill directories installed beside it in both arms, so routing can be measured among them.
     """
     workspace.mkdir(parents=True)
     subprocess.run(["git", "init", "--quiet"], cwd=workspace, check=True)
@@ -327,14 +362,13 @@ def prepare_workspace(
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(source, destination)
         attached.append(target.as_posix())
-    if with_skill:
-        for installed in (skill_dir, *neighbors):
-            # The evals folder holds the assertions, so the agent must not see it.
-            shutil.copytree(
-                installed,
-                workspace / ".agents" / "skills" / installed.name,
-                ignore=shutil.ignore_patterns("evals", "__pycache__"),
-            )
+    for installed in ((skill_dir,) if with_skill else ()) + tuple(neighbors):
+        # The evals folder holds the assertions, so the agent must not see it.
+        shutil.copytree(
+            installed,
+            workspace / ".agents" / "skills" / installed.name,
+            ignore=shutil.ignore_patterns("evals", "__pycache__"),
+        )
     (workspace / ".git" / "info" / "exclude").write_text(WORKSPACE_EXCLUDES, encoding="utf-8")
     git = ["git", "-c", "user.name=dev", "-c", "user.email=dev@localhost"]
     subprocess.run([*git, "add", "-A"], cwd=workspace, check=True)
@@ -507,14 +541,24 @@ def sha256(path: Path) -> str:
 
 
 def preflight(
-    workspace: Path, skill: str, disabled: list[str], expect_visible: bool, isolation: Isolation | None = None
-) -> None:
-    """Check skill visibility, and with isolation the absence of global instructions, without calling a model."""
+    workspace: Path,
+    skill: str,
+    disabled: list[str],
+    expect_visible: bool,
+    isolation: Isolation | None = None,
+    model: str | None = None,
+) -> str:
+    """Check skill visibility, and with isolation the absence of global instructions, without calling a model.
+
+    Returns the skill's description as the prompt shows it. Codex shortens descriptions to fit a share of the
+    model's context window, so pass the model the runs will use.
+    """
     env = None
-    command = ["codex", "debug", "prompt-input", *skills_config_override(disabled), "hi"]
+    chosen = ["-c", f"model={json.dumps(model)}"] if model else []
+    command = ["codex", "debug", "prompt-input", *chosen, *skills_config_override(disabled), "hi"]
     if isolation is not None:
         env = isolated_env(isolation, workspace.parent / "isolation", writable=False)
-        command = [str(isolation.binary), "debug", "prompt-input", "hi"]
+        command = [str(isolation.binary), "debug", "prompt-input", *chosen, "hi"]
     result = subprocess.run(command, cwd=workspace, capture_output=True, text=True, check=False, env=env)
     visible = re.findall(re.escape(skill) + r"/SKILL\.md", result.stdout)
     if result.returncode != 0 or (len(visible) == 1) != expect_visible or len(visible) > 1:
@@ -527,6 +571,7 @@ def preflight(
         marker = next((line.strip() for line in lines if line.strip()), "")
         if marker and json.dumps(marker)[1:-1] in result.stdout:
             raise RunnerError("preflight: the global AGENTS.md still reaches the isolated prompt")
+    return skill_catalog(result.stdout).get(skill, ("", Path()))[0] if expect_visible else ""
 
 
 @dataclass
@@ -614,12 +659,13 @@ def execute(
     judge_model: str,
     disabled: list[str],
     isolation: Isolation | None = None,
+    neighbors: Sequence[Path] = (),
 ) -> dict[str, Any]:
     skill = skill_dir.name
     run_dir = output / "runs" / run.case / f"{run.arm}-{run.attempt}"
     with scratch_dir(f"codex-eval-{skill}-", isolation) as scratch:
         workspace = Path(scratch) / "workspace"
-        attached = prepare_workspace(workspace, skill_dir, run.files, run.arm == "with-skill")
+        attached = prepare_workspace(workspace, skill_dir, run.files, run.arm == "with-skill", neighbors)
         prompt = task_prompt(run.prompt, attached)
         sandbox = sandbox_for(run)
         env = isolated_env(isolation, Path(scratch) / "isolation", WRITABLE_TAG in run.tags) if isolation else None
@@ -881,7 +927,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="give every run a throwaway Codex home and user home, and let commands read only the workspace",
     )
+    parser.add_argument(
+        "--neighbors",
+        action="store_true",
+        help="with --isolated, install stubs of the skills in evals/neighbors.json beside the skill under test",
+    )
     args = parser.parse_args(argv)
+    if args.neighbors and not args.isolated:
+        parser.error("--neighbors needs --isolated; without it the machine's own skills are already installed")
 
     skill_dir = ROOT / "skills" / args.skill
     if not (skill_dir / "SKILL.md").is_file():
@@ -901,21 +954,28 @@ def main(argv: list[str] | None = None) -> int:
     if calls > args.max_runs:
         print(f"ERROR: plan needs {calls} codex exec calls, above --max-runs {args.max_runs}", file=sys.stderr)
         return 1
+    neighbor_dir = tempfile.TemporaryDirectory(prefix="codex-eval-neighbors-")
+    neighbors = write_neighbor_stubs(Path(neighbor_dir.name)) if args.neighbors else []
+    shown_description = ""
     try:
         isolation = find_isolation() if args.isolated else None
         disabled = [] if isolation else installed_skill_files(args.skill)
         for arm in sorted({run.arm for run in planned}):
             with scratch_dir("codex-eval-preflight-", isolation) as scratch:
                 workspace = Path(scratch) / "workspace"
-                prepare_workspace(workspace, skill_dir, [], arm == "with-skill")
-                preflight(workspace, args.skill, disabled, arm == "with-skill", isolation)
+                prepare_workspace(workspace, skill_dir, [], arm == "with-skill", neighbors)
+                visible = preflight(workspace, args.skill, disabled, arm == "with-skill", isolation, args.model)
+                shown_description = visible or shown_description
     except (RunnerError, ConversionError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
+    description = re.search(r"^description:\s*(.*)$", (skill_dir / "SKILL.md").read_text(encoding="utf-8"), re.M)
+    full = description.group(1).strip().strip("\"'") if description else ""
     scope = "isolated from user config, instructions and home" if isolation else (
         f"disabled installed copies: {disabled or 'none'}"
     )
-    print(f"Plan: {len(planned)} agent runs, {calls} codex exec calls; {scope}")
+    print(f"Plan: {len(planned)} agent runs, {calls} codex exec calls; {scope}; {len(neighbors)} neighbor stubs")
+    print(f"Description shown: {len(shown_description)} of {len(full)} characters")
     if args.dry_run:
         return 0
 
@@ -925,9 +985,10 @@ def main(argv: list[str] | None = None) -> int:
     version = subprocess.run(["codex", "--version"], capture_output=True, text=True, check=False).stdout.strip()
     results = run_all(
         planned,
-        lambda run: execute(run, skill_dir, output, args.model, args.judge_model, disabled, isolation),
+        lambda run: execute(run, skill_dir, output, args.model, args.judge_model, disabled, isolation, neighbors),
         args.jobs,
     )
+    neighbor_dir.cleanup()
     results.sort(key=lambda item: (item["case"], item["arm"], item["attempt"]))
     report = {
         "skill": args.skill,
@@ -939,6 +1000,8 @@ def main(argv: list[str] | None = None) -> int:
         "model": args.model,
         "judge_model": args.judge_model,
         "isolated": isolation is not None,
+        "neighbors": {"skills": len(neighbors), "sha256": sha256(NEIGHBORS)} if neighbors else None,
+        "description_shown": {"chars": len(shown_description), "of": len(full)},
         "runs_per_case": args.runs,
         "planned_calls": calls,
         "planned_runs": len(planned),

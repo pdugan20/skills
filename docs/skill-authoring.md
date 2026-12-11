@@ -233,6 +233,12 @@ Real requests make the best held-out cases. `uv run --locked python scripts/sess
 
 Routing and execution are separate claims. A skill can perform well after explicit invocation while routing poorly, or trigger correctly while adding no value.
 
+### Neighbor skills
+
+Codex fits the skill list into a small share of the model's context window and shortens every description to make it fit. With the 137 skills installed on the author's machine and Codex's ChatGPT models, each description is cut to about 105 characters, so most exclusions never reach the model. `--isolated` alone removes that crowd, which makes routing look better than it is.
+
+`evals/neighbors.json` is a committed snapshot of the public skills installed beside this collection, named and described as Codex lists them: Codex's system skills, Apple's Xcode skills, skills from public plugin marketplaces, and skills locked from public repositories. `npm run evals:neighbors` refreshes it from `codex debug prompt-input` without calling a model, and validation rejects this collection's own skills and private ones. `npm run evals:codex -- --isolated --neighbors` installs a stub of each beside the skill under test in both arms, and `build_plugin_evals.py --neighbors` adds the same stubs as a `neighbor-skills` plugin to every routing and overlap case. Every Codex run records `description_shown`, how many characters of the skill's description the prompt showed, measured with the run's model.
+
 ### Overlapping skills
 
 Per-skill routing evals say whether a skill fires, not which of two neighbors should win. [`evals/overlaps.json`](../evals/overlaps.json) lists groups of skills whose triggers overlap, such as `feature-spike`, `feature-delivery` and `code-native-ui-ideation`, with near-miss requests that each name the one group skill that should load, or `null` when none should. [`schemas/overlaps.schema.json`](../schemas/overlaps.schema.json) defines the shape. Validation requires at least two cases for every group skill and for the no-skill outcome, and a held-out third of each group.

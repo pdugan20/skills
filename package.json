@@ -15,6 +15,7 @@
     "evals:build": "uv run --locked python scripts/build_plugin_evals.py",
     "evals:check": "uv run --locked python scripts/build_plugin_evals.py --check",
     "evals:codex": "uv run --locked python scripts/run_codex_evals.py",
+    "evals:neighbors": "uv run --locked python scripts/snapshot_neighbors.py",
     "evals:overlaps": "uv run --locked python scripts/run_overlap_evals.py",
     "evals:record": "uv run --locked python scripts/record_eval_run.py",
     "refresh:skills-sh": "node scripts/refresh_skills_sh.mjs",

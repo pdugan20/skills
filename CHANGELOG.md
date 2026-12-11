@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Added
 
+- `evals/neighbors.json` snapshots the 119 public skills installed beside this
+  collection as Codex lists them. `--neighbors` loads stubs of them beside the
+  skill under test in both runners, and every Codex run records how many
+  characters of its description Codex showed. With that crowd and Codex's
+  ChatGPT models, every description in the collection is cut to about 105
+  characters.
 - `evals/overlaps.json` lists near-miss requests for four groups of skills
   whose triggers overlap: the feature skills and `code-native-ui-ideation`,
   the two design-system skills, the four Mintlify skills, and
