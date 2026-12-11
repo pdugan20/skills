@@ -78,5 +78,20 @@
   {
     "query": "Generate a polished image mockup of a music player expanding from its mini-player.",
     "should_trigger": false
+  },
+  {
+    "query": "Attached is a screen recording from my phone. Search isn't working, and the retry state looks broken: it isn't centered between the keyboard and the top of the screen, and the retry button disappears entirely.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "I record iOS Simulator sessions with a cursor-overlay app, but the result isn't sharp enough. Help me get 4K at 60fps with the cursor overlay, using CLI tools or something we build.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Didn't we make a watercolor skill for the hover illustrations on my homepage?",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

@@ -78,5 +78,10 @@
   {
     "query": "Explain the difference between a spring and an ease-out curve in React Native Reanimated.",
     "should_trigger": false
+  },
+  {
+    "query": "Another session is fixing bugs on the profile screen. I want to think about larger redesigns of it, because it feels cluttered.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]
