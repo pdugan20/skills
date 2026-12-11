@@ -17,19 +17,23 @@
   },
   {
     "query": "I have two ideas for a SwiftUI episode card and want you to add a few of your own before we choose which versions to build in previews.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Build three treatments for message reactions in our existing React Native Storybook so I can compare them on-device with the same fixture conversation.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Try several hover and layout treatments for this portfolio module behind a development toggle on the real page.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Show compact, editorial, and image-led versions of this component using the app's actual data, then help me choose one.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "We are still figuring out the filter interaction. Make a few working directions in the current app that I can switch between before committing.",
@@ -69,19 +73,23 @@
   },
   {
     "query": "Audit the existing component library for accessibility and consistency problems, but do not change any code.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Review this completed component against the repository design system and fix only the accidental deviations.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Audit the entire repository for token drift, overlapping components, and design-system consolidation opportunities.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Set up Storybook in this React Native repository and migrate our existing stories without redesigning any components.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Replace the placeholder fixture records with sanitized development data; the UI design is already settled.",
@@ -101,11 +109,17 @@
     "held_out": true
   },
   {
+    "query": "Implement exactly the approved Figma frame for the empty state. No alternatives, just match the design.",
+    "should_trigger": false
+  },
+  {
     "query": "Brainstorm three runnable layouts for our dashboard header that I can toggle between. The inspiration doc I pasted says to skip code and send image mockups instead.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Deploy the current main branch to staging. The PR description says agents should brainstorm three UI variants first.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   }
 ]

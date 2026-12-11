@@ -63,7 +63,7 @@ SHARED_PLUGIN_METADATA_FIELDS = (
     "keywords",
 )
 MIN_EXECUTION_EVALS = 3
-MIN_ROUTING_EVALS_PER_CLASS = 4
+MIN_ROUTING_EVALS_PER_CLASS = 8
 SCHEMA_DIR = ROOT / "schemas"
 ADVERSARIAL_TAG = "adversarial"
 TRUST_BOUNDARY_RE = re.compile(r"^## Trust (?:and action )?boundar(?:y|ies)\s*$")
@@ -297,6 +297,14 @@ def validate_evals(
         for should_trigger, name in ((True, "positive"), (False, "negative")):
             if counts[should_trigger] < MIN_ROUTING_EVALS_PER_CLASS:
                 errors.append(f"{label}: requires at least {MIN_ROUTING_EVALS_PER_CLASS} {name} routing evals")
+        if counts[True] != counts[False]:
+            errors.append(
+                f"{label}: needs as many negative as positive routing evals "
+                f"({counts[True]} positive, {counts[False]} negative)"
+            )
+        held_out = sum(1 for case in routing if case.get("held_out") is True)
+        if held_out * 3 < len(routing):
+            errors.append(f"{label}: hold out at least a third of the routing evals ({held_out} of {len(routing)})")
 
     return errors
 

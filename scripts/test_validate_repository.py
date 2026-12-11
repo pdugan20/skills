@@ -348,7 +348,7 @@ class ValidateRepositoryTests(unittest.TestCase):
 
             errors = validate_repository.validate_evals("example-skill", skill_dir)
 
-        self.assertTrue(any("at least 4 negative routing evals" in error for error in errors))
+        self.assertTrue(any("at least 8 negative routing evals" in error for error in errors))
 
     def test_eval_manifest_rejects_missing_fixture(self) -> None:
         with tempfile.TemporaryDirectory(dir=validate_repository.ROOT) as directory:
@@ -404,9 +404,11 @@ def eval_case(case_id: int, **extra: object) -> dict[str, object]:
 
 
 def routing_cases(prefix: str, **extra: object) -> list[dict[str, object]]:
+    """Sixteen balanced cases with six held out, the smallest set validation accepts."""
     return [
-        {"query": f"{prefix} positive {index}", "should_trigger": True, **extra} for index in range(4)
-    ] + [{"query": f"{prefix} negative {index}", "should_trigger": False} for index in range(4)]
+        {"query": f"{prefix} positive {index}", "should_trigger": True, "held_out": index < 3, **extra}
+        for index in range(8)
+    ] + [{"query": f"{prefix} negative {index}", "should_trigger": False, "held_out": index < 3} for index in range(8)]
 
 
 NOT_UPLOADED = {
@@ -514,6 +516,20 @@ class EvalSchemaTests(unittest.TestCase):
             )
             self.assertEqual(validate_repository.validate_evals("demo", skill_dir), [])
 
+    def test_routing_must_balance_and_hold_out_a_third(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            cases = [eval_case(1), eval_case(2), eval_case(3)]
+            routing = routing_cases("demo")
+            unbalanced = [*routing, {"query": "demo positive extra", "should_trigger": True, "held_out": True}]
+            skill_dir = self.write_skill(Path(directory), "demo", cases, unbalanced)
+            errors = validate_repository.validate_evals("demo", skill_dir)
+            self.assertTrue(any("as many negative as positive" in error for error in errors), errors)
+            (skill_dir / "evals" / "routing.json").write_text(
+                json.dumps([{**case, "held_out": False} for case in routing]), encoding="utf-8"
+            )
+            errors = validate_repository.validate_evals("demo", skill_dir)
+        self.assertTrue(any("hold out at least a third" in error for error in errors), errors)
+
     def test_positive_query_claimed_by_two_skills_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -522,7 +538,7 @@ class EvalSchemaTests(unittest.TestCase):
             self.write_skill(root, "second", cases, routing_cases("Shared "))
             self.write_skill(root, "third", cases, routing_cases("other"))
             errors = validate_repository.validate_routing_overlap(root, ["first", "second", "third"])
-        self.assertEqual(len(errors), 4, errors)
+        self.assertEqual(len(errors), 8, errors)
         self.assertTrue(all("first, second" in error for error in errors), errors)
 
 

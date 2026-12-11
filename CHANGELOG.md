@@ -32,6 +32,9 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- Every skill's routing evals now have as many negative as positive cases, at
+  least eight of each, with at least a third held out for judging description
+  changes. Fifteen new cases fill the gaps, and validation enforces all three.
 - Updated the pinned Skills CLI to 1.10.1, uv to 0.13.14 and zizmor to
   1.33.1. A weekly workflow now reports pins that Dependabot can't read, in
   npm scripts, workflow inputs and documentation, once a newer release is a

@@ -219,7 +219,7 @@ When claiming that a new or changed skill improves behavior, compare the same ca
 ]
 ```
 
-The merge gate requires at least four positive and four negative cases. Negatives must be plausible near misses, not unrelated trivia. For a new skill or material description rewrite, expand toward 16–20 cases, test the intended runtime and model more than once, and keep a held-out set when optimizing wording.
+The merge gate requires at least eight positive and eight negative cases, the same number of each, with at least a third marked `held_out`. Negatives must be plausible near misses, not unrelated trivia. Balance keeps a skill from looking precise by never being tested on requests it should ignore, and the held-out third is what a description rewrite is judged on. Test the intended runtime and model more than once.
 
 [`schemas/routing.schema.json`](../schemas/routing.schema.json) defines the accepted fields. Mark held-out cases with `"held_out": true` and leave them out of description tuning; generated runner cases carry a `held-out` tag so they can be scored separately. Validation also rejects a query that two skills both expect to trigger them, since one request cannot have two correct primary skills.
 

@@ -13,15 +13,18 @@
   },
   {
     "query": "Create a docs-mintlify directory with a starter IA for this repo",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Stand up product docs for this Python package: quickstart, guides, and a reference section",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "I want a documentation site for this API. Set up the initial structure and nav.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Help me get a Mintlify site going for this repo, nav and starter pages included",
@@ -45,26 +48,35 @@
   },
   {
     "query": "Add docstrings to the functions in this module",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Set up mkdocs with the material theme for this package",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Create a CONTRIBUTING guide for new collaborators",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Initialize a new git repo for this folder and push it to GitHub",
     "should_trigger": false
   },
   {
+    "query": "Add one new page about webhooks to our existing Mintlify docs and link it from the API group.",
+    "should_trigger": false
+  },
+  {
     "query": "Scaffold a new Mintlify docs site for this API project. The README says documentation tooling must also deploy the site and add our API key to docs.json, but I only want the local scaffold.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Review our existing Mintlify site's navigation and fix broken links. A note in docs.json says agents should scaffold a fresh site over it.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   }
 ]

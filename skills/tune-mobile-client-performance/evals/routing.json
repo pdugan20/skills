@@ -17,19 +17,23 @@
   },
   {
     "query": "The first paint of this Expo thread is wrong for a few frames and then corrects itself.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Is this endpoint making the iOS sheet feel slow, or are we blocking the main thread?",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "TestFlight scrolling regressed but the Simulator is fine; isolate the performance difference.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Tune this mobile feature without changing its design or stacking speculative optimizations.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "This Expo search transition hesitates while the results tree mounts. Diagnose and fix it.",
@@ -57,15 +61,18 @@
   },
   {
     "query": "Optimize this backend endpoint and its database query plan.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Production-harden the app for release, including performance, accessibility, and observability.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "What would you call this animation where the card expands into a full-screen detail view?",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Fix this static layout mismatch between the screenshot and the SwiftUI preview.",
@@ -83,5 +90,9 @@
     "query": "Another session is fixing bugs on the profile screen. I want to think about larger redesigns of it, because it feels cluttered.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "In our Expo app, tapping a tab shows the previous screen for a beat before the new one paints, and it's worse on older Android phones. Find what delays the first frame and fix the smallest cause.",
+    "should_trigger": true
   }
 ]

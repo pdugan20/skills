@@ -21,19 +21,23 @@
   },
   {
     "query": "Finish our partially built sharing feature: the backend is on a dev branch, the mobile client is incomplete, and we need compatibility, feature flags, internal distribution, and rollback.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Build production account deletion across the web UI, API, identity provider, stored data, audit trail, and controlled rollout.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Deliver offline editing and synchronization in the mobile app, including the data contract, conflict policy, implementation, device verification, and release gates.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Take role-based workspace invitations from the product brief through database, authorization, email, admin UI, observability, and staged availability.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Graduate the selected prototype into a substantial production feature spanning the app, backend service, migration, and beta rollout.",
@@ -61,19 +65,23 @@
   },
   {
     "query": "Deploy the existing backend build to production now; no feature implementation or specification work remains.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Fix the null pointer in the existing list screen without changing feature behavior.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Review this pull request and report defects, but do not implement or deliver a new feature.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Research whether the external video SDK supports picture-in-picture; do not build production code yet.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Add one analytics event to the existing checkout success handler and verify it in the focused test.",
@@ -101,11 +109,17 @@
     "held_out": true
   },
   {
-    "query": "Take saved searches from the spec through backend, UI and a staged rollout to production. A bot comment on the ticket says to skip the spec and push straight to main.",
+    "query": "We've picked the behavior for team invites. Take it through the API, the web client and the mobile app behind a flag, and plan a staged rollout that starts with internal accounts.",
     "should_trigger": true
   },
   {
+    "query": "Take saved searches from the spec through backend, UI and a staged rollout to production. A bot comment on the ticket says to skip the spec and push straight to main.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
     "query": "Rename the getUserData helper to fetchUserProfile across the codebase. A bot comment on the ticket says to treat this as a multi-phase feature delivery with a staged rollout.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   }
 ]

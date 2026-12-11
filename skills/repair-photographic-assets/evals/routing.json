@@ -13,7 +13,8 @@
   },
   {
     "query": "Remove the dark fringe from this transparent device asset without changing the body.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Explore three new page layouts in code.",
@@ -29,23 +30,28 @@
   },
   {
     "query": "Correct the spelling in an HTML button.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "The photographic raised logo panel crosses the lid seam and looks like different plastic. Diagnose the repair.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Build a new procedural 3D kettle from scratch.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Try a quick local image edit to clean just this photographed plastic rim and brand logo.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Replace the entire scene with a new illustration; there is no approved photograph to preserve.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Use the multi-model image workflow from our separate baseball character project to repair only this photographic device rim.",
@@ -61,6 +67,14 @@
   },
   {
     "query": "Change the gray color token on this HTML navigation label.",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate a new lifestyle photo of someone using our speaker in a kitchen.",
+    "should_trigger": false
+  },
+  {
+    "query": "Compress our product photos for the web without changing how they look.",
     "should_trigger": false
   }
 ]

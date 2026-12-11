@@ -13,15 +13,18 @@
   },
   {
     "query": "Prepare a Slack-ready MP4, poster, message, and feedback prompt for this feature walkthrough.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Capture this prototype and archive the poster and checkpoints in our Figma review file.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Make this feature demo reproducible from a fixed scenario instead of manually recording it every time.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Generate visual evidence for this interaction and preserve the Git revision and browser trace.",
@@ -45,15 +48,18 @@
   },
   {
     "query": "Produce a narrated three-minute launch video with voiceover, captions, and branded title cards.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Trim the attached video and remove its audio without interacting with the application.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Turn this Figma design into working React code.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Review this static screenshot for spacing and contrast problems.",
