@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Changed
+
+- `feature-delivery`'s staged rollout reference now covers when to propose a
+  temporary release gate and when to skip one, gating at the entry point,
+  stating what each change does with the gate off, and planning the gate's
+  owner, removal task and milestones when it is created. Turning a gate on and
+  removing it are separate gates, and removal checks each environment's
+  configured value first.
+
 ### Security
 
 - Followed up the v3.5.0 skills.sh refresh: removed the `feature-spike` Snyk
