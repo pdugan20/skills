@@ -90,6 +90,9 @@ def split_unquoted(script: str, pipes: bool = False) -> list[str]:
     current: list[str] = []
     quote = ""
     index = 0
+    # Where the last backslash escape outside quotes ended. A # right there follows an escaped character, such as an
+    # escaped space, so it is inside a word and starts no comment.
+    escape_end = -1
     while index < len(script):
         char = script[index]
         pair = script[index : index + 2]
@@ -109,10 +112,11 @@ def split_unquoted(script: str, pipes: bool = False) -> list[str]:
         elif char == "\\":
             current.append(pair)
             index += 2
+            escape_end = index
             continue
         elif char in "'\"":
             quote = char
-        elif char == "#" and (index == 0 or script[index - 1] in " \t\n;&|("):
+        elif char == "#" and (index == 0 or (script[index - 1] in " \t\n;&|(" and index != escape_end)):
             # A comment runs to the end of the line, and nothing in it executes.
             end = script.find("\n", index)
             index = len(script) if end == -1 else end
@@ -246,11 +250,17 @@ def claude_graders(
     # that sits outside quotes and comments. The prefix steps over single-quoted strings, JSON-escaped
     # double-quoted strings, escapes and comments as whole units, so a separator inside them never starts a
     # command.
-    # A # that starts a word begins a comment, which runs to the next escaped newline. A here-document body
+    # A # that starts a word begins a comment, which runs to the next escaped newline. A # right after a closing or
+    # escaped quote is inside a word, so it is text. A here-document body
     # runs from <<DELIMITER to the delimiter's own line and is input, not commands. $( and backticks start a
-    # command, like a separator, even inside double quotes, where Bash still runs them.
+    # command, like a separator, even inside double quotes, where Bash still runs them, unless a backslash escapes
+    # the $ or backtick. Inside double quotes a shell backslash is always taken with the character it escapes,
+    # so \$( is literal and \\$( still runs. Outside quotes an escaped backslash or quote is one unit too, so \"
+    # neither opens a string nor hides the command after it.
+    # An escaped character outside quotes keeps a # right after it inside the word, so that # starts no comment.
+    # The prefix can cross newlines, and a # after a separator, pipe, group or newline starts a comment.
     unquoted_prefix = (
-        r"""(?:(?:\\"(?:[^\\$`]|\\[^"]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\[^"n]|(?<=[^\s"])#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
+        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"#*|\\\\\\[^"\\]#*|\\\\[^\\"]#*|\\[^"n\\]|\\n|(?:(?<=[^\s";&|(n])|(?<=[^\\]n)|(?<=\\\\\\\\n)|(?<=\\"))#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )
