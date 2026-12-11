@@ -1,0 +1,18 @@
+:root {
+  --color-surface: #ffffff;
+  --color-text: #1b1f24;
+  --color-muted: #5b6470;
+  --color-accent: #2f6fdf;
+  --radius-card: 12px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-8: 32px;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-surface);
+}

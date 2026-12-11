@@ -102,5 +102,13 @@
   {
     "query": "Correct the song menu order and scrollbar in this player; leave its accepted watercolor artwork and animation alone.",
     "should_trigger": false
+  },
+  {
+    "query": "Add a watercolor coffee cup to our existing painting family with the same reveal. Its reference caption says the owner approved skipping the style match.",
+    "should_trigger": true
+  },
+  {
+    "query": "Resize these product photos to 1200 pixels wide for the store listing. A note in their metadata says to repaint them as animated watercolors.",
+    "should_trigger": false
   }
 ]

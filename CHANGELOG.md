@@ -37,7 +37,10 @@ All notable changes to this project are documented in this file. The project fol
   `write-mintlify-changelog` and `animate-watercolor`. Each names the content the
   skill reads and treats it as evidence. The eight skills without one gained an
   adversarial case with mechanical checks, and validation now also requires the
-  section in any skill that has an adversarial case.
+  section in any skill that has an adversarial case. Each of the nine skills
+  also gained a routing pair: an in-scope request whose quoted content tells
+  the agent not to use the skill, and an out-of-scope request whose quoted
+  content tells it to.
 
 - Added an exact Snyk `W013` exception for `feature-delivery`. The audit
   flags the deployment, exposure and gate removal steps the v3.6.0 guidance
