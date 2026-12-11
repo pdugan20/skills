@@ -85,6 +85,9 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- The Codex judge now sees the end of each command's output and every web
+  search and tool call, and a reference's commands can carry their output and
+  exit code. When the record is long, command lines are kept before output.
 - Codex eval runs switch off the login's connected apps, plugins, browser use
   and computer use, so a case can't read or post to Slack, Gmail or other
   connected accounts. Isolated commands also inherit only core environment

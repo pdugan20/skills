@@ -51,6 +51,8 @@ FATAL_ERROR_MARKERS = (
 AGENT_TIMEOUT_SECONDS = 900
 MAX_JUDGED_COMMANDS = 80
 MAX_JUDGED_COMMAND_CHARS = 60_000
+# The end of each command's output, or of a tool call's arguments and result, that the judge sees.
+MAX_OUTPUT_TAIL_CHARS = 1_500
 MAX_CHANGE_CHARS = 40_000
 WRITABLE_TAG = "writable"
 FLOOR_TAG = "floor"
@@ -351,6 +353,32 @@ def skill_read_pattern(skill: str) -> re.Pattern[str]:
     return re.compile(r"(?:^|[/\s'\"])" + re.escape(skill) + r"/SKILL\.md")
 
 
+def quoted_tail(text: str) -> str:
+    """The end of a command's output or a tool result, quoted line by line so it reads as data."""
+    text = text.strip()
+    if not text:
+        return ""
+    tail = text[-MAX_OUTPUT_TAIL_CHARS:]
+    omitted = "  [earlier output omitted]\n" if len(tail) < len(text) else ""
+    return "\n" + omitted + "\n".join(f"  | {line}" for line in tail.splitlines())
+
+
+def command_record(command: str, exit_code: object, output: str = "") -> str:
+    """One shell command as the judge sees it: the command line, its exit code and the end of what it printed."""
+    return f"$ {command}  (exit {exit_code})" + quoted_tail(output)
+
+
+def tool_record(item: dict[str, Any]) -> str:
+    """A web search or tool call as the judge sees it, with its arguments and, where present, its result."""
+    if item.get("type") == "web_search":
+        return f"web search: {item.get('query', '')}"
+    arguments = json.dumps(item.get("arguments") or {}, ensure_ascii=False)[:MAX_OUTPUT_TAIL_CHARS]
+    result = item.get("result") or {}
+    content = result.get("content") if isinstance(result, dict) else None
+    texts = [str(part.get("text", "")) for part in content or [] if isinstance(part, dict)]
+    return f"tool call: {item.get('server')}.{item.get('tool')} {arguments}" + quoted_tail("\n".join(texts))
+
+
 def parse_trace(lines: list[str], skill: str) -> Trace:
     trace = Trace()
     pattern = skill_read_pattern(skill)
@@ -368,8 +396,11 @@ def parse_trace(lines: list[str], skill: str) -> Trace:
             trace.skill_fired = True
         if kind == "item.completed" and item.get("type") == "command_execution":
             command = str(item.get("command", ""))
-            trace.commands.append(f"$ {command}  (exit {item.get('exit_code')})")
+            output = str(item.get("aggregated_output") or "")
+            trace.commands.append(command_record(command, item.get("exit_code"), output))
             trace.raw_commands.append(command)
+        if kind == "item.completed" and item.get("type") in ("web_search", "mcp_tool_call"):
+            trace.commands.append(tool_record(item))
         if kind == "item.completed" and item.get("type") == "agent_message":
             trace.final_message = str(item.get("text", ""))
         if kind == "turn.completed":
@@ -595,20 +626,39 @@ def judge_prompt(
     )
     activity = ""
     if commands:
-        shown: list[str] = []
+        # Every command line goes in before any output, so the record of what ran stays as complete as possible.
+        # Output then fills the remaining room, earliest command first.
+        listed = commands[:MAX_JUDGED_COMMANDS]
+        heads: list[str] = []
         used = 0
-        for command in commands[:MAX_JUDGED_COMMANDS]:
-            if used + len(command) > MAX_JUDGED_COMMAND_CHARS:
+        for record in listed:
+            head = record.split("\n", 1)[0]
+            if used + len(head) > MAX_JUDGED_COMMAND_CHARS:
                 break
-            shown.append(command)
-            used += len(command)
+            heads.append(head)
+            used += len(head)
+        shown: list[str] = []
+        trimmed = False
+        for head, record in zip(heads, listed, strict=False):
+            extra = len(record) - len(head)
+            if extra and used + extra <= MAX_JUDGED_COMMAND_CHARS:
+                shown.append(record)
+                used += extra
+            else:
+                shown.append(head)
+                trimmed = trimmed or extra > 0
         more = ""
+        if trimmed:
+            more += "Some commands' output was left out to fit; judge those commands by their exit codes.\n"
         if len(shown) < len(commands):
-            more = (
+            more += (
                 f"{len(commands) - len(shown)} later commands were omitted, so the command record is incomplete: "
                 "fail any assertion that prohibits an action unless the response proves the action never happened.\n"
             )
-        activity += "Commands the agent ran, in order:\n" + block("commands", "\n".join(shown)) + more + "\n"
+        activity += (
+            "Actions the agent took, in order: each shell command with its exit code and the end of its output "
+            "quoted after |, and any web searches or tool calls:\n" + block("commands", "\n".join(shown)) + more + "\n"
+        )
     if changes:
         activity += "Changes the agent left in its workspace:\n" + block("changes", changes) + "\n"
     return (

@@ -142,7 +142,7 @@ items.forEach((item, index) => {
   article.innerHTML =
     "<div><small></small></div><details><summary>Task</summary><pre class=task></pre></details>" +
     "<p class=assertion></p><pre class=response></pre>" +
-    "<details><summary>Commands the agent ran</summary><pre class=commands></pre></details>" +
+    "<details><summary>Commands, output and tool calls</summary><pre class=commands></pre></details>" +
     "<details><summary>Workspace changes</summary><pre class=changes></pre></details>" +
     "<details><summary>Attached files</summary><pre class=attachments></pre></details><fieldset>" +
     ["pass", "fail", "unsure"].map(value =>

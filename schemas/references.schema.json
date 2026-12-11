@@ -75,10 +75,31 @@
           "type": "string"
         },
         "commands": {
-          "description": "Shell commands the agent ran, as it wrote them.",
+          "description": "Shell commands the agent ran, as it wrote them. A command can carry what it printed and its exit code, which the judge sees the way it sees a real run's output.",
           "type": "array",
           "items": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": ["command"],
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  },
+                  "output": {
+                    "description": "What the command printed, or its end.",
+                    "type": "string"
+                  },
+                  "exit_code": {
+                    "type": "integer"
+                  }
+                }
+              }
+            ]
           }
         },
         "files": {
