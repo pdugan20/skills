@@ -311,6 +311,8 @@ npx claude plugin eval . \
 
 Use a judge at least as capable as the target. The deployment-constraints pilot showed a small judge passing transcripts that contained an invented source identifier and an unchosen design reported as observed, so read the transcripts as well as the score before accepting a favorable result.
 
+Calibrate a judge before trusting its scores. `uv run --locked python scripts/calibrate_judge.py export <run-dir> --output <dir>` turns stored Codex runs into a self-contained labeling page and a `labels.json` to fill in, without showing the judge's verdicts, and saves the run's own verdicts beside them. `regrade` has another judge model grade the same stored responses within a `--max-runs` cap, so candidates are compared on identical evidence, and `score` reports each judge's agreement and Cohen's kappa against the labels on the assertions both sides decided. Pin the judge that agrees best, and recalibrate when a runner's judge model changes. The Codex judge answers pass, fail or unknown, and unknown verdicts leave the score and appear as `assertions_unknown`, so a judge that dodges hard calls shows up in the summary.
+
 For OpenAI-compatible providers, the earlier portable runner remains available for comparison with prior pilots:
 
 ```bash

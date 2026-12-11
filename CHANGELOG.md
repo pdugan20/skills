@@ -63,6 +63,11 @@ All notable changes to this project are documented in this file. The project fol
   [Eval results](docs/eval-results.md) page shows each skill's latest run, and
   validation keeps both in step. `feature-spike` has the first row, a single-trial
   Codex pilot.
+- The Codex judge can answer unknown when the evidence it sees doesn't
+  settle an assertion. Unknown verdicts leave the score and are counted per arm.
+  `scripts/calibrate_judge.py` exports stored runs to a blind labeling page,
+  re-grades them with another judge model, and scores each judge's agreement and
+  Cohen's kappa against the labels.
 
 ### Changed
 
