@@ -1,6 +1,6 @@
 ---
 name: animate-watercolor
-description: Extend an existing watercolor illustration family with suitable still artwork, authored reveals, transparent compositing and quiet ambient motion. Use for matching a new subject to accepted paintings, painting-in illustrations, late-detail jumps and dark-mode material defects. Not for standalone image generation, general UI transitions, unrelated generative art or video stylization; image generation requires an explicit request.
+description: Extend an existing watercolor illustration family. Skip standalone image generation and UI motion. Matches new subjects to accepted paintings, authors reveals, transparent compositing and quiet ambient motion, and fixes late-detail jumps and dark-mode material defects. Do not use for unrelated generative art or video stylization. Image generation needs an explicit request.
 license: MIT
 ---
 

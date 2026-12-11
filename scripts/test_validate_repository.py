@@ -22,6 +22,18 @@ class ValidateRepositoryTests(unittest.TestCase):
     def test_repository_is_valid(self) -> None:
         self.assertEqual(validate_repository.validate(), [])
 
+    def test_descriptions_lead_with_trigger_and_exclusion_and_stay_short(self) -> None:
+        good = "Review a docs site before launch. Skip code reviews. Works page by page in navigation order."
+        self.assertEqual(validate_repository.description_problems(good), [])
+        buried = (
+            "Reviews a Mintlify documentation site's information architecture, editorial quality, source fidelity, "
+            "and launch readiness. Do not use for code review."
+        )
+        self.assertIn("within 100 characters", validate_repository.description_problems(buried)[0])
+        self.assertTrue(validate_repository.description_problems("Use for everything without saying when not to."))
+        long = "Review a docs site. Skip code reviews. " + "Detail. " * 60
+        self.assertIn("over 400", validate_repository.description_problems(long)[0])
+
     def test_package_and_plugin_identity_is_explicit(self) -> None:
         package = load_object(validate_repository.ROOT / "package.json")
         portable = load_object(

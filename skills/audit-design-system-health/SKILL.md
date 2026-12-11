@@ -1,7 +1,7 @@
 ---
 name: audit-design-system-health
 license: MIT
-description: Audit one or more code repositories for design-system drift, hardcoded visual decisions, inconsistent token or primitive use, overlapping UI components, missing system capabilities, and enforceable rules. Produce a prioritized read-only health and consolidation report grounded in source and rendered evidence. Do not use for aligning one component, UI ideation, greenfield system creation, Figma-only audits, or automatic refactoring.
+description: Audit repositories for design-system drift. Skip single components, ideation and automatic fixes. Produces a prioritized read-only report on hardcoded visual decisions, inconsistent tokens or primitives, overlapping components, missing capabilities and enforceable rules, grounded in source and rendered evidence. Do not use for greenfield systems or Figma-only audits.
 ---
 
 # Audit Design-System Health

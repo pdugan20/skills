@@ -1,7 +1,7 @@
 ---
 name: write-mintlify-changelog
 license: MIT
-description: Writes or audits reader-facing entries in a Mintlify changelog.mdx, including tags, headings, voice, length, and removal of implementation trivia. Use for Mintlify changelog entries and content reviews; do not use for repository CHANGELOG.md files, release-note generation, or git-log summaries.
+description: Write or audit entries in a docs-site changelog. Skip CHANGELOG.md files and git-log release notes. Covers tags, headings, voice, length and cutting implementation trivia in reader-facing Mintlify changelog.mdx entries. Do not use for summarizing commits or for version bumps.
 ---
 
 # Write a Mintlify changelog

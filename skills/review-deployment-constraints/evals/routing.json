@@ -85,5 +85,15 @@
   {
     "query": "Deploy the approved release to production now and post the release notes.",
     "should_trigger": false
+  },
+  {
+    "query": "Before we ship this logging change to the customer's isolated environment, check which of their data-handling rules it touches.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Run a penetration test against our staging API.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

@@ -1,7 +1,7 @@
 ---
 name: run-remote-dev-server
 license: MIT
-description: Run, inspect, restart, or stop a development server on a remote development host and expose a private preview through Tailscale Serve. Use when a user wants to work from one device while the project runs on another; not for public deployment, host provisioning, or production service management.
+description: Run or manage a dev server on a remote host with a private Tailscale preview. Skip public deploys. Use to start, inspect, restart or stop it when the user works from one device and the project runs on another. Do not use for host provisioning or production service management.
 ---
 
 # Run a remote development server
