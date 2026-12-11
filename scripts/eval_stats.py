@@ -32,7 +32,11 @@ T_CRITICAL_95 = (
 
 @dataclass(frozen=True)
 class CaseResult:
-    """One eval case's per-arm mean score, its trial count, and whether every trial passed."""
+    """One eval case's per-arm mean score, its trial count, and whether every trial passed.
+
+    For a routing case, fired_trials counts the with-skill trials that invoked the skill, whether or not
+    the run then succeeded, so a failed run that never invoked it is never counted as a false invocation.
+    """
 
     name: str
     kind: str
@@ -41,6 +45,7 @@ class CaseResult:
     without_mean: float | None = None
     with_all_passed: bool = False
     should_trigger: bool | None = None
+    fired_trials: int = 0
 
 
 def t_critical(degrees_of_freedom: int) -> float:
@@ -81,15 +86,16 @@ def execution_statistics(cases: Sequence[CaseResult]) -> dict[str, object]:
 def routing_statistics(cases: Sequence[CaseResult]) -> dict[str, object]:
     """Run-level precision and recall, and pass^k: the share of cases right in every trial.
 
-    A routing case's with-skill mean is the share of trials that behaved correctly, so for a
-    positive case it is the share that fired and for a negative case the share that stayed quiet.
+    Precision and recall count invocations alone. A positive trial that never invoked the skill is a
+    miss, and a negative trial is a false invocation only when the skill fired. The every-trial
+    counts use each case's pass result, so a run that failed still keeps its case from passing.
     """
     measured = [case for case in cases if case.with_mean is not None]
     positives = [case for case in measured if case.should_trigger]
     negatives = [case for case in measured if case.should_trigger is False]
-    fired = sum((case.with_mean or 0.0) * case.trials for case in positives)
-    missed = sum((1 - (case.with_mean or 0.0)) * case.trials for case in positives)
-    false_fires = sum((1 - (case.with_mean or 0.0)) * case.trials for case in negatives)
+    fired = sum(case.fired_trials for case in positives)
+    missed = sum(case.trials - case.fired_trials for case in positives)
+    false_fires = sum(case.fired_trials for case in negatives)
     trials = min((case.trials for case in positives + negatives), default=0)
     return {
         "precision": round(fired / (fired + false_fires), 4) if fired + false_fires else None,
@@ -128,13 +134,21 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
         aggregates = case.get("aggregates", {})
         score = aggregates.get("score")
         delta = aggregates.get("delta")
-        trials = len(case.get("arms", {}).get("with", []))
+        runs = case.get("arms", {}).get("with", [])
+        trials = len(runs)
         if not isinstance(score, (int, float)) or trials == 0:
             continue
         if kind == "routing":
             routing = json.loads((evals_dir / "routing.json").read_text(encoding="utf-8"))
             should_trigger = bool(routing[number - 1]["should_trigger"])
-            cases.append(CaseResult(case["name"], kind, trials, float(score), None, score == 1, should_trigger))
+            # build_plugin_evals.py grades a positive with skill-fired and a negative with skill-not-fired.
+            fired = sum(
+                1 for run in runs for grader in run.get("graders", [])
+                if (grader.get("name"), grader.get("passed")) in (("skill-fired", True), ("skill-not-fired", False))
+            )
+            cases.append(
+                CaseResult(case["name"], kind, trials, float(score), None, score == 1, should_trigger, fired)
+            )
             continue
         manifest = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
         tags: list[str] = next((item.get("tags", []) for item in manifest["evals"] if item["id"] == number), [])

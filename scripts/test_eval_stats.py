@@ -44,15 +44,25 @@ class SummaryTests(unittest.TestCase):
 
     def test_routing_precision_recall_and_every_trial_counts(self) -> None:
         cases = [
-            CaseResult("routing-01", "routing", 3, 1.0, None, True, True),
-            CaseResult("routing-02", "routing", 3, 2 / 3, None, False, True),
-            CaseResult("routing-03", "routing", 3, 2 / 3, None, False, False),
+            CaseResult("routing-01", "routing", 3, 1.0, None, True, True, 3),
+            CaseResult("routing-02", "routing", 3, 2 / 3, None, False, True, 2),
+            CaseResult("routing-03", "routing", 3, 2 / 3, None, False, False, 1),
         ]
         routing = eval_stats.summarize_cases(cases)["routing"]
         # 5 of 6 positive trials fired, 1 of 3 negative trials fired.
         self.assertEqual(routing["recall"], round(5 / 6, 4))  # type: ignore[index]
         self.assertEqual(routing["precision"], round(5 / 6, 4))  # type: ignore[index]
         self.assertEqual(routing["positives_right_every_trial"], "1/2")  # type: ignore[index]
+        self.assertEqual(routing["negatives_right_every_trial"], "0/1")  # type: ignore[index]
+
+    def test_failed_runs_that_never_fired_are_not_false_invocations(self) -> None:
+        cases = [
+            CaseResult("routing-01", "routing", 1, 1.0, None, True, True, 1),
+            # A negative run that exited nonzero: wrong for pass^k, but the skill never fired.
+            CaseResult("routing-02", "routing", 1, 0.0, None, False, False, 0),
+        ]
+        routing = eval_stats.summarize_cases(cases)["routing"]
+        self.assertEqual(routing["precision"], 1.0)  # type: ignore[index]
         self.assertEqual(routing["negatives_right_every_trial"], "0/1")  # type: ignore[index]
 
 
@@ -67,18 +77,24 @@ class ClaudeResultTests(unittest.TestCase):
             (evals / "routing.json").write_text(json.dumps([
                 {"query": "q", "should_trigger": True}, {"query": "r", "should_trigger": False}]))
             runs: list[dict[str, object]] = [{}, {}, {}]
+            negative_runs: list[dict[str, object]] = [
+                {"graders": [{"name": "skill-not-fired", "passed": True}]},
+                {"graders": [{"name": "skill-not-fired", "passed": False}]},
+                {"error": "timed out", "graders": []},
+            ]
             document = {"cases": [
                 {"name": "demo-skill-execution-01", "aggregates": {"score": 0.9, "delta": 0.3},
                  "arms": {"with": runs, "without": runs}},
                 {"name": "demo-skill-execution-02", "aggregates": {"score": 1.0, "delta": 0.0},
                  "arms": {"with": runs, "without": runs}},
-                {"name": "demo-skill-routing-02", "aggregates": {"score": 1.0}, "arms": {"with": runs}},
+                {"name": "demo-skill-routing-02", "aggregates": {"score": 1 / 3}, "arms": {"with": negative_runs}},
             ]}
             cases = eval_stats.claude_cases(document, root)
         self.assertEqual([case.name for case in cases], ["demo-skill-execution-01", "demo-skill-routing-02"])
         self.assertAlmostEqual(cases[0].without_mean or 0, 0.6)
         self.assertEqual(cases[1].should_trigger, False)
-        self.assertTrue(cases[1].with_all_passed)
+        self.assertFalse(cases[1].with_all_passed)
+        self.assertEqual(cases[1].fired_trials, 1)
 
 
 if __name__ == "__main__":

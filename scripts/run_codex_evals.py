@@ -757,9 +757,10 @@ def case_results(results: list[dict[str, Any]]) -> list[CaseResult]:
         runs = [result for result in results if result["case"] == name]
         if "should_trigger" in runs[0]:
             passes = [bool(result["routing_pass"]) for result in runs]
+            fired = sum(1 for result in runs if result["skill_fired"])
             cases.append(
                 CaseResult(name, "routing", len(passes), sum(passes) / len(passes), None, all(passes),
-                           bool(runs[0]["should_trigger"]))
+                           bool(runs[0]["should_trigger"]), fired)
             )
             continue
         means: dict[str, float | None] = {}
