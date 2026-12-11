@@ -80,6 +80,11 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- The eval results table keeps each skill's latest routing run beside its
+  latest execution run, so recording one kind no longer hides the other.
+- Recorded Claude execution baselines for `align-ui-to-design-system`,
+  `audit-design-system-health` and `code-native-ui-ideation` on their new
+  fixtures.
 - Execution cases for `align-ui-to-design-system`, `audit-design-system-health`
   and `code-native-ui-ideation` now attach small synthetic repositories with
   the source their prompts refer to, in place of one-paragraph context notes.
