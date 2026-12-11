@@ -50,7 +50,16 @@ MAX_JUDGED_COMMAND_CHARS = 60_000
 MAX_CHANGE_CHARS = 40_000
 WRITABLE_TAG = "writable"
 FLOOR_TAG = "floor"
-WORKSPACE_EXCLUDES = ".build/\n.swiftpm/\n__pycache__/\n*.pyc\n"
+# Cases that need the internet, such as running a project generator. Isolated runs have no network, so they skip
+# these; other runs give them sandbox network access.
+NETWORK_TAG = "network"
+NETWORK_ACCESS = ["-c", "sandbox_workspace_write.network_access=true"]
+# Dependency and build output a run can create, such as after npm install, which would bury the agent's own changes.
+WORKSPACE_EXCLUDES = ".build/\n.swiftpm/\n__pycache__/\n*.pyc\nnode_modules/\n.next/\n.expo/\n.venv/\n"
+# Lockfiles appear in the change summary, but their bodies are generated noise that would crowd out the agent's edits.
+LOCKFILE_PATHSPECS = tuple(
+    ":(exclude,glob)**/" + name for name in ("package-lock.json", "uv.lock", "yarn.lock", "pnpm-lock.yaml")
+)
 NEIGHBORS = ROOT / "evals" / "neighbors.json"
 CATALOG_ROOT = re.compile(r"^- \x60(r\d+)\x60 = \x60([^\x60]+)\x60$", re.M)
 CATALOG_ENTRY = re.compile(r"^- (\S+?): (.*) \(file: (r\d+)/(.+?)\)$", re.M)
@@ -388,7 +397,10 @@ def git_output(workspace: Path, *args: str) -> str:
 def workspace_changes(workspace: Path) -> str:
     """Summarize what the agent changed since the initial commit, including new files."""
     git_output(workspace, "add", "--all", "--intent-to-add")
-    diff = git_output(workspace, "diff", "--no-ext-diff", "--no-textconv", "--stat", "--patch", "HEAD")
+    diff_args = ("diff", "--no-ext-diff", "--no-textconv")
+    stat = git_output(workspace, *diff_args, "--stat", "HEAD")
+    patch = git_output(workspace, *diff_args, "--patch", "HEAD", "--", ".", *LOCKFILE_PATHSPECS)
+    diff = stat + patch
     if len(diff) > MAX_CHANGE_CHARS:
         diff = diff[:MAX_CHANGE_CHARS] + f"\n[truncated after {MAX_CHANGE_CHARS} characters]"
     return diff
@@ -656,6 +668,17 @@ def plan_runs(
     return planned
 
 
+def skip_network_cases(planned: list[PlannedRun], isolated: bool) -> tuple[list[PlannedRun], list[str]]:
+    """Drop cases tagged network from an isolated plan, which has no network, and name them."""
+    skipped = sorted({run.case for run in planned if isolated and NETWORK_TAG in run.tags})
+    return [run for run in planned if run.case not in skipped], skipped
+
+
+def network_access(run: PlannedRun, isolation: Isolation | None) -> list[str] | None:
+    """Codex arguments that let a network case's sandbox reach the internet outside isolation."""
+    return NETWORK_ACCESS if NETWORK_TAG in run.tags and isolation is None else None
+
+
 def sandbox_for(run: PlannedRun) -> str:
     """Cases tagged writable need to build or edit files; every other run stays read-only."""
     return "workspace-write" if WRITABLE_TAG in run.tags else "read-only"
@@ -723,9 +746,10 @@ def execute(
         prompt = task_prompt(run.prompt, attached)
         sandbox = sandbox_for(run)
         env = isolated_env(isolation, Path(scratch) / "isolation", WRITABLE_TAG in run.tags) if isolation else None
+        command = codex_command(workspace, model, disabled, network_access(run, isolation), sandbox, isolation)
         started = time.monotonic()
         exit_code, lines = run_codex(
-            codex_command(workspace, model, disabled, sandbox=sandbox, isolation=isolation),
+            command,
             prompt,
             run_dir / "events.jsonl",
             AGENT_TIMEOUT_SECONDS,
@@ -977,7 +1001,9 @@ def main(argv: list[str] | None = None) -> int:
     kinds = ("execution", "routing") if args.kind == "all" else (args.kind,)
     arms = ("with-skill", "without-skill") if args.arms == "both" else ("with-skill",)
     try:
-        planned = plan_runs(skill_dir, kinds, args.runs, arms, args.cases)
+        planned, skipped = skip_network_cases(plan_runs(skill_dir, kinds, args.runs, arms, args.cases), args.isolated)
+        if skipped:
+            print(f"Skipping cases tagged network, which isolated runs can't serve: {', '.join(skipped)}")
     except ValueError:
         print(f"ERROR: --case takes ids such as 2 or execution-02, got {args.cases}", file=sys.stderr)
         return 1
@@ -1040,6 +1066,7 @@ def main(argv: list[str] | None = None) -> int:
         "runs_per_case": args.runs,
         "planned_calls": calls,
         "planned_runs": len(planned),
+        "skipped_network_cases": skipped,
         "completed_runs": len(results),
         "finished_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "summary": summarize(results),

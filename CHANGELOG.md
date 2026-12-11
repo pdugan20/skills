@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Added
 
+- Execution cases can be tagged `network` when they can only be done with
+  the internet, such as running a project generator. Isolated Codex runs skip
+  them and record them under `skipped_cases`, and other runs give their
+  sandbox network access.
 - Every execution case now has a reference output, and every case with
   fixtures a failing one. Failing outputs for cases without checks name the
   assertions the judge should fail, and `--judge` grades them too. The 93
@@ -80,6 +84,9 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- The Codex judge's evidence now lists lockfiles without their bodies and
+  leaves out dependency and build directories such as `node_modules/` and
+  `.next/`, so generated files can't crowd out the agent's own changes.
 - Execution cases for `align-ui-to-design-system`, `audit-design-system-health`
   and `code-native-ui-ideation` now attach small synthetic repositories with
   the source their prompts refer to, in place of one-paragraph context notes.

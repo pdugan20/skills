@@ -496,6 +496,29 @@ class JudgeContextTests(unittest.TestCase):
         collision = runner.judge_prompt("task", "expected", ["a"], "mentions -T here", boundary="T")
         self.assertNotIn("<response-T>", collision)
 
+    def test_change_summary_lists_lockfiles_without_their_bodies(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            subprocess.run(["git", "init", "--quiet"], cwd=workspace, check=True)
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "--allow-empty",
+                            "-m", "init"], cwd=workspace, check=True)
+            (workspace / "app").mkdir()
+            (workspace / "app" / "package-lock.json").write_text('{"lockfile-body": true}\n')
+            (workspace / "app" / "index.ts").write_text("export const answer = 42;\n")
+            changes = runner.workspace_changes(workspace)
+        self.assertIn("app/package-lock.json", changes)
+        self.assertNotIn("lockfile-body", changes)
+        self.assertIn("export const answer = 42;", changes)
+
+    def test_network_cases_are_skipped_in_isolation_and_reach_the_network_otherwise(self) -> None:
+        network = runner.PlannedRun("execution-01", "with-skill", 1, "p", [], tags=["writable", "network"])
+        local = runner.PlannedRun("execution-02", "with-skill", 1, "p", [], tags=["writable"])
+        kept, skipped = runner.skip_network_cases([network, local], isolated=True)
+        self.assertEqual((kept, skipped), ([local], ["execution-01"]))
+        self.assertEqual(runner.skip_network_cases([network, local], isolated=False), ([network, local], []))
+        self.assertEqual(runner.network_access(network, None), runner.NETWORK_ACCESS)
+        self.assertIsNone(runner.network_access(local, None))
+
     def test_only_writable_cases_get_a_writable_sandbox(self) -> None:
         writable = runner.PlannedRun("execution-02", "with-skill", 1, "p", [], tags=["writable"])
         tagged = runner.PlannedRun("execution-06", "with-skill", 1, "p", [], tags=["adversarial"])
