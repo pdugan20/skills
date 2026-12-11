@@ -428,12 +428,18 @@ def build(
             else 0
         )
         generated.append(GeneratedSkill(name, execution, routing))
+        evals_document = load_json(skill_dir / "evals" / "evals.json")
+        routing_document = load_json(skill_dir / "evals" / "routing.json")
+        assert isinstance(evals_document, dict) and isinstance(routing_document, list)
         sources[name] = {
             "skill_md_sha256": sha256(skill_dir / "SKILL.md"),
             "evals_json_sha256": sha256(skill_dir / "evals" / "evals.json"),
             "routing_json_sha256": sha256(skill_dir / "evals" / "routing.json"),
             "execution_cases": execution,
             "routing_cases": routing,
+            # Snapshot what a result does not carry, so a later rebuild can't change how an old run is read.
+            "routing_should_trigger": [case["should_trigger"] for case in routing_document],
+            "floor_cases": [case["id"] for case in evals_document["evals"] if "floor" in case.get("tags", [])],
         }
     manifest: dict[str, object] = {
         "generator": "scripts/build_plugin_evals.py",

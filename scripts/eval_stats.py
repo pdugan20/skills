@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_MANIFEST = ROOT / "agent-skills-workspace" / "plugin-evals" / "manifest.json"
 CASE_NAME = re.compile(r"([a-z0-9]+(?:-[a-z0-9]+)*)-(execution|routing)-(\d+)")
 
 # Two-sided 95% critical values of Student's t for 1 to 30 degrees of freedom.
@@ -127,12 +128,13 @@ def summarize_cases(cases: Sequence[CaseResult]) -> dict[str, object]:
     return summary
 
 
-def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
+def claude_cases(document: Mapping[str, Any], manifest: Mapping[str, Any]) -> list[CaseResult]:
     """Read a claude plugin eval aggregate-result.json into case results.
 
     Case names come from build_plugin_evals.py, <skill>-execution-<id> or <skill>-routing-<nn>.
-    The skill's versioned eval files supply routing polarity and the floor tag, which
-    the result document does not carry. Execution means come from the fully graded runs in each arm.
+    The manifest that build_plugin_evals.py wrote for the run supplies routing polarity and floor cases,
+    which the result document does not carry, and each routing case's graders must agree with it.
+    Execution means come from the fully graded runs in each arm.
     """
     cases: list[CaseResult] = []
     for case in document.get("cases", []):
@@ -140,7 +142,9 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
         if not match:
             continue
         skill, kind, number = match.group(1), match.group(2), int(match.group(3))
-        evals_dir = root / "skills" / skill / "evals"
+        source = manifest.get("skills", {}).get(skill)
+        if source is None or "routing_should_trigger" not in source:
+            raise ValueError(f"the manifest has no snapshot for {skill}; use the manifest.json saved with the run")
         aggregates = case.get("aggregates", {})
         score = aggregates.get("score")
         runs = case.get("arms", {}).get("with", [])
@@ -148,8 +152,12 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
         if not isinstance(score, (int, float)) or trials == 0:
             continue
         if kind == "routing":
-            routing = json.loads((evals_dir / "routing.json").read_text(encoding="utf-8"))
-            should_trigger = bool(routing[number - 1]["should_trigger"])
+            polarity = source["routing_should_trigger"]
+            should_trigger = bool(polarity[number - 1]) if number <= len(polarity) else None
+            expected_grader = "skill-fired" if should_trigger else "skill-not-fired"
+            graders = {grader.get("name") for grader in case.get("graders", [])}
+            if should_trigger is None or expected_grader not in graders:
+                raise ValueError(f"{case['name']} doesn't match the manifest; use the manifest.json saved with the run")
             # build_plugin_evals.py grades a positive with skill-fired and a negative with skill-not-fired.
             fired = sum(
                 1 for run in runs for grader in run.get("graders", [])
@@ -159,9 +167,7 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
                 CaseResult(case["name"], kind, trials, float(score), None, score == 1, should_trigger, fired)
             )
             continue
-        manifest = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
-        tags: list[str] = next((item.get("tags", []) for item in manifest["evals"] if item["id"] == number), [])
-        if "floor" in tags:
+        if number in source["floor_cases"]:
             continue
         graded = [run for run in runs if fully_graded(run)]
         baseline = [run for run in case["arms"].get("without") or [] if fully_graded(run)]
@@ -178,9 +184,10 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Summarize a claude plugin eval result with error bars.")
     parser.add_argument("result", type=Path, help="aggregate-result.json or a --json output file")
+    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="manifest.json saved with the run")
     args = parser.parse_args(argv)
     document = json.loads(args.result.read_text(encoding="utf-8"))
-    summary = summarize_cases(claude_cases(document, ROOT))
+    summary = summarize_cases(claude_cases(document, json.loads(args.manifest.read_text(encoding="utf-8"))))
     if document.get("partial"):
         summary["partial"] = document.get("partialReason", True)
     print(json.dumps(summary, indent=2))

@@ -85,29 +85,24 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(len(record_eval_run.row_problems(row)), 4)
 
     def test_claude_row_requires_one_skill(self) -> None:
-        evals = self.skill / "evals"
-        (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [{"id": 1}]}))
-        (evals / "routing.json").write_text(json.dumps([{"query": "q", "should_trigger": True}]))
-        runs: list[dict[str, Any]] = [{}, {}, {}]
-        manifest = {"skills": {"demo-skill": {"skill_md_sha256": "a" * 64, "evals_json_sha256": "b" * 64,
-                                              "routing_json_sha256": "c" * 64}}}
+        runs: list[dict[str, Any]] = [{"score": 1.0}] * 3
+        snapshot = {"skill_md_sha256": "a" * 64, "evals_json_sha256": "b" * 64, "routing_json_sha256": "c" * 64,
+                    "routing_should_trigger": [True], "floor_cases": []}
+        manifest = {"skills": {"demo-skill": snapshot, "other-skill": snapshot}}
         document: dict[str, Any] = {"claudeVersion": "2.1.339", "costUsd": 1.25, "durationSeconds": 90,
                                     "startedAt": "2026-11-30T23:10:00Z", "cases": [
             {"name": "demo-skill-execution-01", "aggregates": {"score": 1.0, "delta": 0.5},
              "arms": {"with": runs, "without": runs}}]}
-        skill, row = record_eval_run.claude_row(document, manifest, "claude-sonnet-5", "claude-sonnet-5", self.root)
+        skill, row = record_eval_run.claude_row(document, manifest, "claude-sonnet-5", "claude-sonnet-5")
         self.assertEqual((skill, row["trials"], row["cost_usd"]), ("demo-skill", 3, 1.25))
         self.assertEqual(row["date"], "2026-11-30")
         self.assertEqual(record_eval_run.row_problems(row), [])
         with self.assertRaisesRegex(ValueError, "no startedAt"):
-            record_eval_run.claude_row({**document, "startedAt": None}, manifest, "m", "j", self.root)
+            record_eval_run.claude_row({**document, "startedAt": None}, manifest, "m", "j")
         document["cases"].append({"name": "other-skill-execution-01", "aggregates": {"score": 1.0},
                                   "arms": {"with": runs}})
-        (self.root / "skills" / "other-skill" / "evals").mkdir(parents=True)
-        (self.root / "skills" / "other-skill" / "evals" / "evals.json").write_text(
-            json.dumps({"skill_name": "other-skill", "evals": [{"id": 1}]}))
         with self.assertRaisesRegex(ValueError, "one skill per run"):
-            record_eval_run.claude_row(document, manifest, "m", "j", self.root)
+            record_eval_run.claude_row(document, manifest, "m", "j")
 
     def test_table_marks_runs_of_an_older_skill_version(self) -> None:
         _, row = record_eval_run.codex_row(codex_document())

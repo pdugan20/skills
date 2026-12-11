@@ -63,10 +63,10 @@ def codex_row(document: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
 
 
 def claude_row(
-    document: Mapping[str, Any], manifest: Mapping[str, Any], model: str, judge_model: str, root: Path = ROOT
+    document: Mapping[str, Any], manifest: Mapping[str, Any], model: str, judge_model: str
 ) -> tuple[str, dict[str, Any]]:
-    """Turn a claude plugin eval result for one skill into a row, with checksums from the generated suite."""
-    cases = claude_cases(document, root)
+    """Turn a claude plugin eval result for one skill into a row, with checksums from the suite it ran."""
+    cases = claude_cases(document, manifest)
     skills = {case.name.rsplit("-", 2)[0] for case in cases}
     if len(skills) != 1:
         raise ValueError(f"record one skill per run; this result covers {sorted(skills) or 'no known cases'}")
@@ -225,8 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--manifest",
         type=Path,
-        default=ROOT / "agent-skills-workspace" / "plugin-evals" / "manifest.json",
-        help="manifest.json from npm run evals:build, for Claude checksums",
+        help="the manifest.json saved with a Claude run, which records the sources it ran",
     )
     parser.add_argument("--model", help="agent model of a Claude run")
     parser.add_argument("--judge-model", help="judge model of a Claude run")
@@ -236,8 +235,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.codex:
         recorded = codex_row(json.loads(args.codex.read_text(encoding="utf-8")))
     elif args.claude:
-        if not args.model or not args.judge_model:
-            parser.error("--claude needs --model and --judge-model, which the result document does not record")
+        if not args.model or not args.judge_model or not args.manifest:
+            parser.error("--claude needs --manifest, --model and --judge-model, which the result does not record")
         document = json.loads(args.claude.read_text(encoding="utf-8"))
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         try:
