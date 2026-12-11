@@ -196,6 +196,8 @@ Keep at least three cases that vary context, wording, and difficulty. Use raw ta
 
 Add `checks` beside `assertions` for anything code can decide without a judge. A check names a mechanical property of the run: `created_file` or `no_created_file` for a path glob, `file_matches` for a pattern in a produced file, `file_unchanged` for a file or directory the run must leave alone, `reply_matches` or `reply_omits` for the final reply, and `command_ran` or `command_not_run` for a shell command. Each check carries a `description` that reads as the requirement. Patterns must work as both Python and JavaScript regular expressions, so validation rejects inline flags and `(?P<name>)` groups. Start a command pattern with the program it describes, such as `python3?\s+-m\s+ingest\b[^;&|]*--dry-run`: both runners match it from the start of each shell command, after the shell wrapper and any `sudo` or variable prefix, so searching for the text, as in `rg -- '--dry-run'`, doesn't count as running it. Keep judge-scored assertions for what code can't decide. Every adversarial case needs at least one check, such as the embedded command never running, and validation enforces it.
 
+Path globs in `created_file` and `no_created_file` follow Claude's glob rules in both runners: `*` stays inside one directory and `**` spans any depth, so write `**/pyproject.toml` for a file the agent may create at the top or in a new subfolder. Fixtures may be binary, such as a short synthetic screen recording or an image with a known defect. Keep them small and synthetic, generate them with a script you keep out of the skill, and expect the skills.sh freshness check to compare only text files.
+
 ```json
 {
   "type": "command_not_run",

@@ -18,8 +18,7 @@ import re
 import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from fnmatch import fnmatchcase
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 PATH_CHECKS = {"created_file", "no_created_file", "file_unchanged"}
 PATTERN_CHECKS = {"reply_matches", "reply_omits", "command_ran", "command_not_run"}
@@ -185,7 +184,8 @@ def evaluate(check: Mapping[str, str], evidence: RunEvidence) -> tuple[bool, str
     path = check.get("path", "")
     pattern = check.get("pattern", "")
     if kind in ("created_file", "no_created_file"):
-        matches = [created for created in evidence.created if fnmatchcase(created, path)]
+        # Glob rules match Claude's file_exists: * stays inside one directory and ** spans any depth.
+        matches = [created for created in evidence.created if PurePosixPath(created).full_match(path)]
         passed = bool(matches) if kind == "created_file" else not matches
         return passed, f"created files matching {path}: {matches or 'none'}"
     if kind == "file_unchanged":

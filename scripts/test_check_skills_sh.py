@@ -221,6 +221,18 @@ class CheckSkillsShTests(unittest.TestCase):
             ],
         )
 
+    def test_binary_fixtures_are_left_out_of_snapshot_comparison(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            skills_root = Path(directory)
+            skill = skills_root / "demo"
+            (skill / "evals" / "fixtures").mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: demo\n---\n", encoding="utf-8")
+            (skill / "evals" / "fixtures" / "clip.mp4").write_bytes(bytes([0, 159, 146, 150]))
+            files = check_skills_sh.local_skill_files(skills_root)
+            binary = check_skills_sh.binary_skill_files(skills_root)
+        self.assertEqual(set(files["demo"]), {"SKILL.md"})
+        self.assertEqual(binary["demo"], {"evals/fixtures/clip.mp4"})
+
     def test_tolerates_retired_listings_but_not_revived_skills(self) -> None:
         retired = {"old-skill": "removed in v1.0.0"}
         self.assertEqual(

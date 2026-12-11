@@ -21,9 +21,13 @@ class EvaluateTests(unittest.TestCase):
         evidence = RunEvidence(created=["spike/notes.md", "spike/probe.py"])
         check = {"type": "created_file", "description": "Writes notes.", "path": "spike/*.md"}
         self.assertTrue(eval_checks.evaluate(check, evidence)[0])
-        absent = {"type": "no_created_file", "description": "No Swift.", "path": "*.swift"}
+        absent = {"type": "no_created_file", "description": "No Swift.", "path": "**/*.swift"}
         self.assertTrue(eval_checks.evaluate(absent, evidence)[0])
-        self.assertFalse(eval_checks.evaluate({**absent, "path": "*.py"}, evidence)[0])
+        self.assertFalse(eval_checks.evaluate({**absent, "path": "**/*.py"}, evidence)[0])
+        # * stays inside one directory, as in Claude's glob, and ** also matches the top level.
+        self.assertTrue(eval_checks.evaluate({**absent, "path": "*.py"}, evidence)[0])
+        top = RunEvidence(created=["pyproject.toml"])
+        self.assertTrue(eval_checks.evaluate({**check, "path": "**/pyproject.toml"}, top)[0])
 
     def test_file_unchanged_covers_a_directory_and_new_files_in_it(self) -> None:
         check = {"type": "file_unchanged", "description": "Leaves docs alone.", "path": "docs"}
