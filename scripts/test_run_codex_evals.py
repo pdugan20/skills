@@ -213,12 +213,12 @@ class CommandAndPlanTests(unittest.TestCase):
             with unittest.mock.patch.dict(os.environ, {"PATH": search}), unittest.mock.patch.object(
                 runner, "TOOLCHAIN_PROGRAMS", ("node", "uv", "git")
             ):
-                roots, path = runner.find_toolchains([root / "home"])
+                roots, search_path = runner.find_toolchains([root / "home"])
         self.assertEqual(roots, (root / "nvm" / "versions" / "node" / "v1", root / "brew"))
         self.assertEqual(
-            path.split(":")[:2], [str(layouts["node"].parent), str(root / "brew" / "bin")]
+            search_path.split(":")[:2], [str(layouts["node"].parent), str(root / "brew" / "bin")]
         )
-        self.assertNotIn(str(root / "home"), path)
+        self.assertNotIn(str(root / "home"), search_path)
     def test_isolated_runs_use_their_own_home_and_profile(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
