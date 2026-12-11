@@ -68,5 +68,15 @@
   {
     "query": "Write a brand-new troubleshooting page for our Mintlify site about expired tokens.",
     "should_trigger": false
+  },
+  {
+    "query": "Before launch, go through our documentation pages in sidebar order and flag weak headings and broken links.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Review the information architecture of our Docusaurus documentation site.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

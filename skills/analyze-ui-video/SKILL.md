@@ -1,7 +1,7 @@
 ---
 name: analyze-ui-video
 license: MIT
-description: Use when a user supplies a UI screen recording or video and asks to dissect, diagnose, reverse engineer, compare expected and observed behavior, or explain how it could map to a target repository. Do not use for static screenshots, code-only motion review, video editing, or implementation requests without video evidence.
+description: Dissect a supplied UI screen recording or video. Skip static screenshots and code-only review. Diagnoses or reverse engineers what it shows, compares expected and observed behavior, and maps it to a target repository. Do not use for video editing or for implementation without video evidence.
 ---
 
 # Analyze UI video

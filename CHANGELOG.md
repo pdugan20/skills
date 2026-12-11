@@ -85,6 +85,11 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- Every skill description now opens with a trigger sentence and an exclusion
+  sentence within 100 characters, the part Codex still shows when many skills
+  are installed, and stays under 400 characters. The Mintlify skills now
+  trigger on docs-site requests that don't name Mintlify. Validation enforces
+  both limits.
 - The Codex judge now sees the end of each command's output and every web
   search and tool call, and a reference's commands can carry their output and
   exit code. When the record is long, command lines are kept before output.

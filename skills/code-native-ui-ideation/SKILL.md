@@ -1,7 +1,7 @@
 ---
 name: code-native-ui-ideation
 license: MIT
-description: Use when a user wants to brainstorm or compare multiple runnable UI, interaction, layout, visual, or motion directions in an existing web or native app before choosing one. Do not use for exact implementation of a selected design, production delivery, audits, or requested static or generated mockups.
+description: Brainstorm or compare runnable UI directions in an existing app. Skip building a chosen design. Covers interaction, layout, visual and motion variants on web or native before one is picked. Do not use for production delivery, audits, or requested static or generated mockups.
 ---
 
 # Code-Native UI Ideation

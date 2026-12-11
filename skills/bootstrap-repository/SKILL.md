@@ -1,7 +1,7 @@
 ---
 name: bootstrap-repository
 license: MIT
-description: Use when creating or initializing a new software repository, or turning an empty or newly generated project directory into a maintained local and GitHub-ready repository. Applies across Swift, Expo or React Native, Python, React or TypeScript, and other stacks. Do not use for auditing or modernizing an established repository, adding one CI job, implementing product features, deploying, or publishing.
+description: Create or initialize a new software repository. Skip established repos and single CI jobs. Turns an empty or freshly generated project into a maintained local and GitHub-ready repository across Swift, Expo or React Native, Python, React or TypeScript and other stacks. Do not use for product features, deploying or publishing.
 ---
 
 # Bootstrap repository

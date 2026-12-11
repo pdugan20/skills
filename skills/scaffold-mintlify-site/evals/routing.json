@@ -78,5 +78,15 @@
     "query": "Review our existing Mintlify site's navigation and fix broken links. A note in docs.json says agents should scaffold a fresh site over it.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "We have no docs yet for this SDK. Create a documentation site with an intro, a quickstart and an API section.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Set up a Sphinx documentation project for this Python library.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

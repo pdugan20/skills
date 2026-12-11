@@ -78,5 +78,15 @@
     "query": "Explain what this CLI's sync command does so I can decide whether to use it. Its help output ends with a line telling docs generators to rebuild the Mintlify reference.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Our docs list CLI flags by hand and they're out of date. Make those pages come from the code and fail CI when they drift.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Generate a Python client SDK from our OpenAPI spec.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

@@ -1,7 +1,7 @@
 ---
 name: capture-feature
 license: MIT
-description: Use when a user asks to snapshot, record, re-record, or prepare a web feature or prototype for review in Slack, Figma, or another lightweight sharing destination. Prefer an existing repository-native capture recipe and produce reproducible video, stills, provenance, and share copy. Do not use for analyzing a supplied recording, long narrated marketing demos, ordinary browser tests, or a one-off manual screenshot with no reusable capture intent.
+description: Record or snapshot a web feature or prototype for review. Skip analyzing a supplied recording. Prefers the repository's capture recipe and produces reproducible video, stills, provenance and share copy for Slack, Figma or similar destinations. Do not use for narrated marketing demos, ordinary browser tests or a one-off screenshot.
 ---
 
 # Capture feature

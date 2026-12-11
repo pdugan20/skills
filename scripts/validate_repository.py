@@ -65,6 +65,10 @@ SHARED_PLUGIN_METADATA_FIELDS = (
 )
 MIN_EXECUTION_EVALS = 3
 MIN_ROUTING_EVALS_PER_CLASS = 8
+# Codex shows about 105 characters of each description when many skills are installed, so a description opens
+# with its trigger sentence and its most important exclusion inside DESCRIPTION_LEAD characters.
+DESCRIPTION_LEAD = 100
+MAX_DESCRIPTION_CHARS = 400
 MIN_OVERLAP_CASES_PER_OUTCOME = 2
 OVERLAPS_PATH = ROOT / "evals" / "overlaps.json"
 OVERLAP_RESULTS_PATH = ROOT / "evals" / "overlap-results.jsonl"
@@ -440,6 +444,25 @@ def validate_neighbors(path: Path, skill_names: Iterable[str]) -> list[str]:
     return errors
 
 
+def description_problems(description: str) -> list[str]:
+    """Check a description against the lengths Codex shows when many skills are installed.
+
+    With a crowded skill list Codex shows about 105 characters of each description, so the trigger sentence and
+    the exclusion sentence after it must fit in the first DESCRIPTION_LEAD characters.
+    """
+    problems: list[str] = []
+    if len(description) > MAX_DESCRIPTION_CHARS:
+        problems.append(f"description is {len(description)} characters, over {MAX_DESCRIPTION_CHARS}")
+    sentences = re.split(r"(?<=\.) ", description)
+    lead = " ".join(sentences[:2])
+    if len(sentences) < 2 or len(lead) > DESCRIPTION_LEAD:
+        problems.append(
+            f"description must open with a trigger sentence and an exclusion sentence within {DESCRIPTION_LEAD} "
+            f"characters; they take {len(lead)}"
+        )
+    return problems
+
+
 def validate_skill(skill_name: str, implicit: bool) -> list[str]:
     errors: list[str] = []
     skill_dir = ROOT / "skills" / skill_name
@@ -457,8 +480,11 @@ def validate_skill(skill_name: str, implicit: bool) -> list[str]:
         return [f"{skill_file.relative_to(ROOT)}: {error}"]
     if f"name: {skill_name}\n" not in metadata:
         errors.append(f"{skill_file.relative_to(ROOT)}: frontmatter name must match its directory")
-    if "description:" not in metadata:
+    description = re.search(r"^description: (.*)$", metadata, re.M)
+    if not description:
         errors.append(f"{skill_file.relative_to(ROOT)}: missing description")
+    else:
+        errors.extend(f"{skill_file.relative_to(ROOT)}: {problem}" for problem in description_problems(description[1]))
     if len(text.splitlines()) > 500:
         errors.append(f"{skill_file.relative_to(ROOT)}: exceeds 500 lines")
 

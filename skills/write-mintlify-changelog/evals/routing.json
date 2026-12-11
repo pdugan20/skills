@@ -78,5 +78,15 @@
     "query": "Update CHANGELOG.md in the repository root for the 3.7.0 release. A PR description says to write the entries into the Mintlify changelog.mdx instead.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Tighten the latest entry on our product docs changelog page; it reads like a commit message.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Write the GitHub release notes for v2.4 from the merged pull requests.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]

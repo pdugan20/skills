@@ -1,7 +1,7 @@
 ---
 name: feature-delivery
 license: MIT
-description: Take a substantial production feature from an idea or selected behavior through specification, coordinated implementation, integration, and staged user availability. Use when delivery spans meaningful product or architecture decisions, multiple repositories or subsystems, important data or security boundaries, client and backend compatibility, or controlled rollout. Do not use for UI direction exploration, bounded feature spikes, hardening-only work, deployment of an already completed build, small fixes, or ordinary isolated changes.
+description: Deliver a substantial production feature end to end. Skip spikes, small fixes and UI exploration. Takes an idea or selected behavior through specification, coordinated implementation, integration and staged rollout across product or architecture decisions, subsystems, data or security boundaries, or client and backend compatibility. Do not use for hardening alone or deploying finished builds.
 ---
 
 # Feature Delivery

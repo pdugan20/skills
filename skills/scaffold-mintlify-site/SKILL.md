@@ -1,7 +1,7 @@
 ---
 name: scaffold-mintlify-site
 license: MIT
-description: Scaffolds a new Mintlify documentation site with a project-specific information architecture, docs.json, starter pages, assets, and local documentation toolchain. Use when creating a new Mintlify site or docs-mintlify tree; do not overwrite an existing site, author finished product content, deploy, or mutate external hosting without explicit approval.
+description: Set up a new documentation site for a project. Skip existing sites and other named docs frameworks. Scaffolds Mintlify with a project-specific information architecture, docs.json, starter pages, assets and local tooling. Do not author finished content, deploy, or change external hosting without explicit approval.
 ---
 
 # Scaffold Mintlify Site

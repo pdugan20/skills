@@ -1,7 +1,7 @@
 ---
 name: align-ui-to-design-system
 license: MIT
-description: Review one completed UI component or bounded surface against the design system evidenced in its repository, classify accidental deviations, intentional exceptions, system gaps, and uncertainty, then apply only approved corrections. Use for post-build UI conformance or normalization. Do not use for UI ideation, repository-wide audits, exact design translation, or general production hardening.
+description: Align one built UI component with its repo's design system. Skip ideation and repo-wide audits. Classifies accidental deviations, intentional exceptions, system gaps and uncertainty, then applies only approved corrections. Do not use for exact design translation or general production hardening.
 ---
 
 # Align UI to Design System

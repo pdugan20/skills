@@ -114,7 +114,8 @@ the candidate or justify ignoring the match.
   without the repository-level LICENSE. Use other optional spec fields only
   when portability requires them.
 - Put runtime-specific presentation or invocation policy under `agents/`, not in portable instructions.
-- Write a concise description with three parts: capability, concrete trigger contexts, and important negative boundaries.
+- Open the description with one sentence that says when to use the skill, then one sentence that names its most likely misroute, as in "Review a docs site's structure, voice, links and launch readiness. Skip code and PR reviews." Together they must fit in 100 characters, because Codex shows about 105 characters of each description when many skills are installed. Then add what the skill covers and its other exclusions, within 400 characters in total. `npm run validate` enforces both limits.
+- Trigger on the words users actually say. A request for a docs-site review rarely names the docs framework, so a skill for one framework triggers on the task and says which framework it serves later in the description.
 - Do not put procedural steps in the description. Metadata routes to the skill; the body teaches execution.
 - Avoid keyword stuffing. Use representative language and let routing evals expose gaps.
 

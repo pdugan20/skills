@@ -1,7 +1,7 @@
 ---
 name: repair-photographic-assets
 license: MIT
-description: Diagnose and repair localized defects in photographic product or device assets while preserving approved detail, geometry, materials, typography, and alpha. Use for progressive blur, edit drift, patch seams, or mismatch between source and rendered artwork. Does not authorize image generation or replace general image-generation guidance.
+description: Repair localized defects in photographic product or device assets. Skip generating new images. Fixes progressive blur, edit drift, patch seams and source-to-render mismatch while preserving approved detail, geometry, materials, typography and alpha. Grants no image-generation permission and doesn't replace general image-generation guidance.
 ---
 
 # Repair photographic assets

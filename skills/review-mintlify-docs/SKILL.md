@@ -1,7 +1,7 @@
 ---
 name: review-mintlify-docs
 license: MIT
-description: Reviews a Mintlify documentation site's information architecture, editorial quality, source fidelity, and launch readiness in navigation order, then makes approved targeted edits. Use for Mintlify site audits, content passes, or page-level reviews; do not use for general code review, changelog entries, or generated reference pages.
+description: Review a docs site's structure, voice, links and launch readiness. Skip code and PR reviews. Works through a Mintlify site in navigation order, checking information architecture, editorial quality and source fidelity page by page, then makes approved targeted edits. Do not use for changelog entries, generated reference pages or writing new pages.
 ---
 
 # Review Mintlify documentation
