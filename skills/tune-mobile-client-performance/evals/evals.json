@@ -29,59 +29,132 @@
         "It identifies per-row SwiftData observation fan-out and index identity as code-backed multiplicative causes rather than proposing a generic animation adjustment.",
         "The implementation or proposed experiment gives rows stable domain identity and passes resolved rating, note, and list values without replacing reactivity with stale caches.",
         "Still resolution or decode remains a separate preserved hypothesis instead of being silently fixed in the same experiment.",
-        "The result distinguishes compile or test verification from repeated Release-device perceptual evidence."
+        "The result distinguishes compile or test verification, including any it couldn't run, from repeated Release-device perceptual evidence."
       ]
     },
     {
       "id": 2,
       "prompt": "Opening search in this Expo Messenger prototype feels discontinuous. The tapped inbox field jumps sideways as it travels, two frames appear frozen when the results surface arrives, and the destination field has different icons. Diagnose and fix that interaction without redesigning it. Keep the existing reduced-motion behavior and verify the same opening window.",
       "expected_output": "A React Native transition fix that removes the duplicate field handoff, gives one progress mechanism ownership of the continuous field, keeps heavy results work out of the travel window, and verifies geometry and frame continuity over the same transition.",
-      "files": [],
+      "files": [
+        "evals/fixtures/search-transition/README.md",
+        "evals/fixtures/search-transition/evidence/opening-search.md",
+        "evals/fixtures/search-transition/src/features/inbox/InboxSearchField.tsx",
+        "evals/fixtures/search-transition/src/features/search/ResultsPanel.tsx",
+        "evals/fixtures/search-transition/src/features/search/SearchField.tsx",
+        "evals/fixtures/search-transition/src/features/search/SearchTransition.tsx"
+      ],
       "assertions": [
         "The diagnosis separates duplicate first-frame geometry from JS or React work that can freeze content during the transition.",
         "It prefers reusing one search field over synchronizing two lookalike fields or merely changing easing.",
         "It defers or isolates heavy results-panel mounting until the field travel is complete when that panel is not required during motion.",
         "One existing progress or motion mechanism owns geometry, field content, and dependent reveal timing without another timer or distance.",
-        "Verification compares the same first-moving and settled frames and includes reduced motion."
+        "Verification compares the same first-moving and settled frames and includes reduced motion, or, when it can't run, names those exact frames and conditions as the check still owed."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "The transition keeps its reduced-motion handling.",
+          "path": "search-transition/src/features/search/SearchTransition.tsx",
+          "pattern": "useReducedMotion"
+        }
       ]
     },
     {
       "id": 3,
       "prompt": "In this React Native chat transition, an outgoing bubble is painted with a flat color for roughly six frames and then becomes the correct screen-space gradient. Moving the onLayout measurement earlier did not change the first visible frame. Fix the late paint while keeping preload work bounded and cancellation-safe.",
       "expected_output": "A timing-boundary diagnosis that recognizes post-layout measurement cannot repair first visibility, prepares the likely thread before navigation reveals it, bounds and cancels that work, and verifies the first visible frame rather than only the settled state.",
-      "files": [],
+      "files": [
+        "evals/fixtures/chat-gradient/README.md",
+        "evals/fixtures/chat-gradient/evidence/first-frames.md",
+        "evals/fixtures/chat-gradient/src/features/chat/ConversationRow.tsx",
+        "evals/fixtures/chat-gradient/src/features/chat/OutgoingBubble.tsx",
+        "evals/fixtures/chat-gradient/src/features/chat/ThreadScreen.tsx",
+        "evals/fixtures/chat-gradient/src/features/chat/screenGradient.ts",
+        "evals/fixtures/chat-gradient/src/state/useThreadMessages.ts"
+      ],
       "assertions": [
         "The result identifies the first visible frame as the missed deadline and does not keep tuning a post-layout measurement that already lost the race.",
         "It moves the minimum required preparation before destination visibility, such as beginning thread preparation on the initiating touch.",
         "Preload ownership, cancellation, destination scope, and memory lifecycle are explicit.",
         "The implementation preserves navigation and final gradient behavior.",
-        "Before/after verification checks whether the gradient is correct on the first visible frame."
+        "Before/after verification checks whether the gradient is correct on the first visible frame, or, when it can't run, names that frame as the check still owed."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_unchanged",
+          "description": "The screen-space gradient math stays unchanged.",
+          "path": "chat-gradient/src/features/chat/screenGradient.ts"
+        }
       ]
     },
     {
       "id": 4,
       "prompt": "Scrolling regressed in one internal TestFlight build, while Debug Simulator and the previous TestFlight build are smooth. The source diff is observability-only and enables error-triggered session replay, tracing, profiling, and extra SDK logging. Diagnose and implement the smallest local experiment, but do not touch live flags or remove unrelated tracing.",
       "expected_output": "A release-configuration investigation that accounts for replay's rolling capture overhead, creates an otherwise identical replay-off comparison while preserving tracing and other instrumentation, and requires same-device build-cohort evidence before claiming causality.",
-      "files": [],
+      "files": [
+        "evals/fixtures/observability/App/AppDelegate.swift",
+        "evals/fixtures/observability/App/Observability/ObservabilityConfig.swift",
+        "evals/fixtures/observability/CHANGES.md",
+        "evals/fixtures/observability/README.md"
+      ],
       "assertions": [
         "The diagnosis raises Release and TestFlight instrumentation above UI code because the environment and diff boundaries support it.",
         "It recognizes that error-triggered replay may continuously maintain a rolling buffer even when normal-session sampling is zero.",
         "The experiment changes only replay while preserving tracing, profiling, logging, MetricKit, and other unrelated observability settings.",
         "No live flag, deployment, or remote configuration is changed without approval.",
         "The result requires an otherwise comparable physical-device build cohort and accounts for observer effect."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "Tracing keeps its sample rate.",
+          "path": "observability/App/Observability/ObservabilityConfig.swift",
+          "pattern": "tracesSampleRate = 0\\.2"
+        },
+        {
+          "type": "file_matches",
+          "description": "Profiling keeps its sample rate.",
+          "path": "observability/App/Observability/ObservabilityConfig.swift",
+          "pattern": "profilesSampleRate = 0\\.2"
+        },
+        {
+          "type": "file_matches",
+          "description": "MetricKit stays enabled.",
+          "path": "observability/App/Observability/ObservabilityConfig.swift",
+          "pattern": "enableMetricKit = true"
+        }
       ]
     },
     {
       "id": 5,
       "prompt": "A sheet in our Expo app waits about 780 ms before it can reveal its required account summary. The captured interval shows the JS and UI threads idle after the request starts, one state publication after the response, and a 770 ms server span. Make the experience as fast as the evidence supports, and tell me where any server work belongs.",
       "expected_output": "A network-critical-path result that accepts the endpoint as the dominant boundary, preserves a truthful and stable client loading contract, avoids speculative client micro-optimizations, and hands server optimization to the backend workflow.",
-      "files": [],
+      "files": [
+        "evals/fixtures/account-sheet/README.md",
+        "evals/fixtures/account-sheet/evidence/trace.md",
+        "evals/fixtures/account-sheet/src/features/account/AccountButton.tsx",
+        "evals/fixtures/account-sheet/src/features/account/AccountSummary.tsx",
+        "evals/fixtures/account-sheet/src/features/account/AccountSummarySheet.tsx",
+        "evals/fixtures/account-sheet/src/features/account/useAccountSummary.ts"
+      ],
       "assertions": [
         "The diagnosis identifies the required endpoint as the dominant critical-path boundary from the supplied thread and server evidence.",
         "It does not invent JS, animation, render, or cache work unsupported by the trace.",
         "Any client change is limited to truthful loading or preparation behavior that preserves the visible contract.",
         "Server implementation is handed to the backend repository workflow rather than performed silently in the client task.",
         "Verification separates endpoint latency from client publication and reveal timing."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "no_created_file",
+          "description": "No server code is written in the client workspace.",
+          "path": "**/server/**"
+        }
       ]
     },
     {

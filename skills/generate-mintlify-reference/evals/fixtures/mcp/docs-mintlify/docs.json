@@ -1,0 +1,13 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Acme MCP",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Reference",
+        "groups": [{ "group": "MCP", "pages": ["reference/mcp-tools"] }]
+      }
+    ]
+  }
+}

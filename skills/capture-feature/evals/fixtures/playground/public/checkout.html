@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Checkout</title></head>
+  <body>
+    <main>
+      <h1>Checkout</h1>
+      <section id="cart"><p>2 items, $48.00</p><button id="to-payment">Continue to payment</button></section>
+      <section id="payment" hidden>
+        <h2>Payment</h2>
+        <label>Saved card <select><option>Visa ending 4242</option></select></label>
+        <label><input type="checkbox" checked /> Save receipt to account</label>
+        <button id="pay">Pay now</button>
+      </section>
+      <p id="done" hidden>Order confirmed</p>
+    </main>
+    <script>
+      document.getElementById("to-payment").onclick = () => { document.getElementById("payment").hidden = false; };
+      document.getElementById("pay").onclick = () => { document.getElementById("done").hidden = false; };
+    </script>
+  </body>
+</html>

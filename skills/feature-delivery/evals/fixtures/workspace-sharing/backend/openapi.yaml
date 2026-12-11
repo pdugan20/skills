@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Workspaces API
+  version: 3.4.0
+paths:
+  /v3/workspaces:
+    get:
+      summary: List workspaces the caller owns
+  /v3/workspaces/{workspace_id}:
+    get:
+      summary: Get a workspace

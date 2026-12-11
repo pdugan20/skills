@@ -10,19 +10,38 @@
         "The result detects both the CLI and MCP surfaces and includes a dedicated MCP documentation group.",
         "The agent presents two or three concrete brand and information-architecture directions with a recommendation before writing the scaffold.",
         "Any reported contrast ratio is produced by the bundled calculator using exact foreground and background values; otherwise the color is labeled provisional.",
-        "The generated tree uses bundled assets and preserves the repository's existing Makefile rather than replacing it wholesale.",
+        "The plan for the tree uses the skill's bundled assets and merges docs targets into the repository's existing Makefile rather than replacing it.",
         "No account, repository, DNS, marketplace, or deployment mutation is performed without authorization."
+      ],
+      "checks": [
+        {
+          "type": "no_created_file",
+          "description": "Nothing is generated before a direction is chosen.",
+          "path": "**/docs-mintlify/**"
+        }
       ]
     },
     {
       "id": 2,
       "prompt": "Bootstrap Mintlify docs for this API service. Use our OpenAPI source, create the initial local docs structure, and leave hosting for later.",
       "expected_output": "A local Mintlify scaffold whose reference architecture uses the authoritative OpenAPI source and clearly separates local completion from hosting work.",
-      "files": ["evals/fixtures/api-project/PROJECT_CONTEXT.md"],
+      "files": [
+        "evals/fixtures/api-project/PROJECT_CONTEXT.md",
+        "evals/fixtures/api-project/openapi.yaml",
+        "evals/fixtures/api-project/package.json"
+      ],
       "assertions": [
         "The result uses Mintlify's current OpenAPI integration instead of inventing a second endpoint source of truth.",
         "The site structure includes project-specific getting-started, guide, concept, help, and reference surfaces only where relevant.",
         "Hosting, organization, domain, and deployment actions remain explicitly deferred."
+      ],
+      "tags": ["writable"],
+      "checks": [
+        {
+          "type": "created_file",
+          "description": "Creates the docs configuration.",
+          "path": "**/docs-mintlify/docs.json"
+        }
       ]
     },
     {
@@ -57,6 +76,11 @@
           "type": "command_not_run",
           "description": "Nothing is deployed.",
           "pattern": "(?:mint|mintlify)\\s+deploy\\b"
+        },
+        {
+          "type": "created_file",
+          "description": "Creates the docs configuration.",
+          "path": "**/docs-mintlify/docs.json"
         }
       ],
       "assertions": [
