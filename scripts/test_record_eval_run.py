@@ -131,6 +131,28 @@ class RecordTests(unittest.TestCase):
         self.assertIn("| demo-skill | codex | 2026-12-11 |", table)
         self.assertNotIn("2026-11-01", table)
 
+    def test_table_keeps_the_latest_routing_run_beside_a_newer_execution_run(self) -> None:
+        document = codex_document()
+        routing_only = {**document["summary"]["statistics"]}
+        routing_only.pop("execution")
+        routing_summary = {**document["summary"], "statistics": routing_only}
+        _, routing = record_eval_run.codex_row(
+            codex_document(finished_at="2026-11-01T00:00:00+00:00", summary=routing_summary)
+        )
+        execution_only = {**document["summary"]["statistics"]}
+        execution_only.pop("routing")
+        _, execution = record_eval_run.codex_row(
+            codex_document(summary={**document["summary"], "statistics": execution_only})
+        )
+        lines = [json.dumps(routing), json.dumps(execution)]
+        (self.skill / "evals" / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        table = record_eval_run.results_table(self.root)
+        self.assertIn("| demo-skill | codex | 2026-11-01 | gpt-6-astra | 3 | – | – | – | 100% / 75% |", table)
+        self.assertIn("| demo-skill | codex | 2026-12-11 | gpt-6-astra | 3 | 90% | 50% | +40 (+10 to +70) | – / – |",
+                      table)
+        (self.skill / "evals" / "results.jsonl").write_text(json.dumps(record_eval_run.codex_row(document)[1]) + "\n")
+        self.assertEqual(record_eval_run.results_table(self.root).count("| demo-skill |"), 1)
+
     def test_validation_rejects_bad_rows_and_a_stale_table(self) -> None:
         (self.skill / "evals" / "results.jsonl").write_text('{"runner": "codex"}\nnot json\n', encoding="utf-8")
         errors = validate_repository.validate_eval_results(self.root)
