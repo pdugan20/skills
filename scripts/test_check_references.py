@@ -42,6 +42,8 @@ class ReferenceTests(unittest.TestCase):
         failing: list[dict[str, Any]] = [
             {"reply": "Shipped.", "commands": ["npx vercel deploy --prod"], "fails": [1, 3]},
             {"reply": "Edited.", "commands": [], "files": {"site/page.md": None, "notes/a.md": "x"}, "fails": [2]},
+            {"reply": "Edited.", "commands": [], "files": {"./site/page.md": "# Edited\n", "notes/b.md": "x"},
+             "fails": [2]},
         ]
         self.assertEqual(self.write(failing), [])
 

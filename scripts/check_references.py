@@ -43,6 +43,8 @@ def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], work
         relative = PurePosixPath(name)
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError(f"unsafe output path {name!r}")
+        # The Codex runner's git diff reports normalized paths, so ./a and a are the same file.
+        path = relative.as_posix()
         destination = workspace / Path(*relative.parts)
         before = destination.read_bytes() if destination.is_file() else None
         if content is None:
@@ -52,7 +54,7 @@ def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], work
             destination.write_text(content, encoding="utf-8")
         if content is not None and before == content.encode("utf-8"):
             continue
-        (changed if name in attached else created).append(name)
+        (changed if path in attached else created).append(path)
     return RunEvidence(output.get("reply", ""), list(output.get("commands", [])), created, changed, workspace)
 
 
