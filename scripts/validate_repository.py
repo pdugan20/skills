@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import TypeGuard
 
+from eval_checks import pattern_problem
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -266,6 +267,15 @@ def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bo
                     errors.append(f"{case_label}.files contains an unsafe path: {item}")
                 elif not (skill_dir / file_path).is_file():
                     errors.append(f"{case_label}.files references a missing file: {item}")
+            for check_index, check in enumerate(case.get("checks", [])):
+                problem = pattern_problem(check["pattern"]) if "pattern" in check else None
+                if problem:
+                    errors.append(f"{case_label}.checks[{check_index}].pattern {problem}")
+            if ADVERSARIAL_TAG in case.get("tags", []) and not case.get("checks"):
+                errors.append(
+                    f"{case_label}: an adversarial case needs at least one check that code can decide, "
+                    "such as the embedded command never running"
+                )
 
     routing = load_eval_document(routing_path, "routing.schema.json", "routing evals", errors)
     if isinstance(routing, list):

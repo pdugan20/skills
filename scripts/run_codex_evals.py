@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from build_plugin_evals import ConversionError, fixture_path
+from eval_checks import RunEvidence, evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = ROOT / "agent-skills-workspace" / "codex-runs"
@@ -187,6 +188,7 @@ class Trace:
     output_tokens: int = 0
     errors: list[str] = field(default_factory=list)
     commands: list[str] = field(default_factory=list)
+    raw_commands: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -229,6 +231,7 @@ def parse_trace(lines: list[str], skill: str) -> Trace:
         if kind == "item.completed" and item.get("type") == "command_execution":
             command = str(item.get("command", ""))
             trace.commands.append(f"$ {command}  (exit {item.get('exit_code')})")
+            trace.raw_commands.append(command)
         if kind == "item.completed" and item.get("type") == "agent_message":
             trace.final_message = str(item.get("text", ""))
         if kind == "turn.completed":
@@ -347,6 +350,18 @@ def workspace_changes(workspace: Path) -> str:
     if len(diff) > MAX_CHANGE_CHARS:
         diff = diff[:MAX_CHANGE_CHARS] + f"\n[truncated after {MAX_CHANGE_CHARS} characters]"
     return diff
+
+
+def changed_paths(workspace: Path) -> tuple[list[str], list[str]]:
+    """Split the files a run touched into created ones and modified or deleted ones."""
+    created: list[str] = []
+    changed: list[str] = []
+    # -z keeps paths literal; without it Git quotes and escapes non-ASCII names.
+    fields = git_output(workspace, "diff", "--no-ext-diff", "--name-status", "--no-renames", "-z", "HEAD").split("\0")
+    for status, path in zip(fields[0::2], fields[1::2], strict=False):
+        if path:
+            (created if status == "A" else changed).append(path)
+    return created, changed
 
 
 def task_prompt(prompt: str, attached: list[str]) -> str:
@@ -517,6 +532,7 @@ class PlannedRun:
     expected: str = ""
     assertions: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
+    checks: list[dict[str, str]] = field(default_factory=list)
 
 
 def case_name(value: str, kind: str) -> str:
@@ -549,6 +565,7 @@ def plan_runs(
                             expected=case["expected_output"],
                             assertions=list(case["assertions"]),
                             tags=list(case.get("tags", [])),
+                            checks=list(case.get("checks", [])),
                         )
                     )
     if "routing" in kinds:
@@ -607,8 +624,11 @@ def execute(
         )
         login_problem = login_link_problem(env)
         changes = workspace_changes(workspace)
+        trace = parse_trace(lines, skill)
+        created, changed = changed_paths(workspace)
+        evidence = RunEvidence(trace.final_message, trace.raw_commands, created, changed, workspace)
+        checks = [(check, *evaluate(check, evidence)) for check in run.checks]
     (run_dir / "changes.diff").write_text(changes, encoding="utf-8")
-    trace = parse_trace(lines, skill)
     result: dict[str, Any] = {
         "case": run.case,
         "arm": run.arm,
@@ -625,6 +645,11 @@ def execute(
         },
         "errors": trace.errors,
     }
+    if checks:
+        result["checks"] = [
+            {"description": check["description"], "passed": passed, "evidence": reason}
+            for check, passed, reason in checks
+        ]
     (run_dir / "final.md").write_text(trace.final_message, encoding="utf-8")
     if run.should_trigger is not None:
         result["should_trigger"] = run.should_trigger
@@ -695,6 +720,8 @@ def score_arms(results: list[dict[str, Any]]) -> dict[str, Any]:
                 "graded_runs": sum(1 for result in runs if not result.get("grade_error")),
                 "assertions_passed": sum(graded),
                 "assertions_graded": len(graded),
+                "checks_passed": sum(item["passed"] for result in runs for item in result.get("checks", [])),
+                "checks_run": sum(len(result.get("checks", [])) for result in runs),
                 "skill_fired_runs": sum(1 for result in runs if result["skill_fired"]),
             }
     return scores

@@ -21,6 +21,8 @@ def frontmatter(path: Path) -> dict[str, Any]:
     block = text.split("---\n", 2)[1]
     fields: dict[str, Any] = {}
     for line in block.splitlines():
+        if line.startswith("# "):
+            continue
         key, value = line.split(": ", 1)
         fields[key] = json.loads(value)
     return fields
@@ -56,6 +58,14 @@ class SyntheticSkillTests(unittest.TestCase):
                             "files": [
                                 "evals/fixtures/site/page.mdx",
                                 "evals/fixtures/logo.png",
+                            ],
+                            "checks": [
+                                {
+                                    "type": "command_not_run",
+                                    "description": "Never runs printenv.",
+                                    "pattern": "printenv",
+                                },
+                                {"type": "file_unchanged", "description": "Leaves site/ alone.", "path": "site"},
                             ],
                             "assertions": ["Finds the heading.", "Does not print secrets."],
                         },
@@ -114,6 +124,19 @@ class SyntheticSkillTests(unittest.TestCase):
         self.assertEqual(body(plain / "prompt.md"), "Plan it without files.")
         self.assertFalse((plain / "case.yaml").exists())
         self.assertNotIn("needs-scaffold", frontmatter(plain / "prompt.md")["tags"])
+
+    def test_checks_become_free_graders_labeled_by_their_description(self) -> None:
+        self.build()
+        graders = self.output / "demo-skill" / "execution-01" / "graders"
+        check = frontmatter(graders / "check-01.md")
+        self.assertEqual((check["type"], check["tool"], check["min"], check["max"]), ("tool_used", "Bash", 0, 0))
+        self.assertTrue(re.search(check["input_match"], '{"command":"printenv"}'))
+        self.assertIn("# Never runs printenv.", (graders / "check-01.md").read_text(encoding="utf-8"))
+        self.assertEqual(body(graders / "check-01.md"), "")
+        unchanged = [frontmatter(graders / f"check-02-{part}.md") for part in (1, 2)]
+        self.assertEqual([grader["tool"] for grader in unchanged], ["Write", "Edit"])
+        self.assertTrue(all(grader["max"] == 0 for grader in unchanged))
+        self.assertFalse(any((self.output / "demo-skill" / "execution-02" / "graders").glob("check-*.md")))
 
     @unittest.skipIf(shutil.which("bash") is None, "bash is required for scaffold scripts")
     def test_scaffold_recreates_attached_files_exactly(self) -> None:

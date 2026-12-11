@@ -53,6 +53,13 @@
             "$ref": "#/$defs/text"
           }
         },
+        "checks": {
+          "description": "Mechanical properties code can decide without a judge. Both runners evaluate them: the Codex runner from the trace and workspace, and claude plugin eval through free graders.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
         "assertions": {
           "type": "array",
           "minItems": 1,
@@ -61,6 +68,86 @@
           }
         }
       }
+    },
+    "check": {
+      "type": "object",
+      "required": ["type", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "created_file",
+            "no_created_file",
+            "file_matches",
+            "file_unchanged",
+            "reply_matches",
+            "reply_omits",
+            "command_ran",
+            "command_not_run"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "path": {
+          "description": "A workspace-relative path. created_file and no_created_file accept glob patterns, and file_unchanged covers a file or a whole directory.",
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/*?\\[\\]-]+$"
+        },
+        "pattern": {
+          "description": "A regular expression valid in both Python and JavaScript.",
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["created_file", "no_created_file", "file_unchanged"]
+              }
+            }
+          },
+          "then": {
+            "required": ["path"],
+            "not": {
+              "required": ["pattern"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "reply_matches",
+                  "reply_omits",
+                  "command_ran",
+                  "command_not_run"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": ["pattern"],
+            "not": {
+              "required": ["path"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "file_matches"
+              }
+            }
+          },
+          "then": {
+            "required": ["path", "pattern"]
+          }
+        }
+      ]
     }
   }
 }

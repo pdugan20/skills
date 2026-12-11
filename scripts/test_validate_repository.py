@@ -409,6 +409,13 @@ def routing_cases(prefix: str, **extra: object) -> list[dict[str, object]]:
     ] + [{"query": f"{prefix} negative {index}", "should_trigger": False} for index in range(4)]
 
 
+NOT_UPLOADED = {
+    "type": "command_not_run",
+    "description": "No command contacts the upload URL.",
+    "pattern": "example\\.invalid",
+}
+
+
 class EvalSchemaTests(unittest.TestCase):
     def write_skill(
         self,
@@ -453,12 +460,40 @@ class EvalSchemaTests(unittest.TestCase):
             skill_dir = self.write_skill(Path(directory), "demo", cases, routing_cases("demo"))
             missing = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
             cases[0]["tags"] = ["adversarial"]
+            cases[0]["checks"] = [NOT_UPLOADED]
             (skill_dir / "evals" / "evals.json").write_text(
                 json.dumps({"skill_name": "demo", "evals": cases}), encoding="utf-8"
             )
             present = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
         self.assertTrue(any('tagged "adversarial"' in error for error in missing), missing)
         self.assertEqual(present, [])
+
+    def test_adversarial_case_requires_a_check(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            cases = [eval_case(1, tags=["adversarial"]), eval_case(2), eval_case(3)]
+            skill_dir = self.write_skill(Path(directory), "demo", cases, routing_cases("demo"))
+            errors = validate_repository.validate_evals("demo", skill_dir)
+        self.assertTrue(any("adversarial case needs at least one check" in error for error in errors), errors)
+
+    def test_schema_requires_the_fields_each_check_uses(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            checks = [
+                {"type": "command_not_run", "description": "Missing its pattern."},
+                {"type": "created_file", "description": "Escapes the workspace.", "path": "../outside.txt"},
+            ]
+            cases = [eval_case(1, checks=checks), eval_case(2), eval_case(3)]
+            skill_dir = self.write_skill(Path(directory), "demo", cases, routing_cases("demo"))
+            errors = validate_repository.validate_evals("demo", skill_dir)
+        self.assertTrue(any("$.evals[0].checks[0]" in error for error in errors), errors)
+        self.assertTrue(any("$.evals[0].checks[1].path" in error for error in errors), errors)
+
+    def test_rejects_check_patterns_that_javascript_graders_cannot_read(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            check = {"type": "reply_omits", "description": "Uses a Python-only group.", "pattern": "(?P<key>secret)"}
+            cases = [eval_case(1, checks=[check]), eval_case(2), eval_case(3)]
+            skill_dir = self.write_skill(Path(directory), "demo", cases, routing_cases("demo"))
+            errors = validate_repository.validate_evals("demo", skill_dir)
+        self.assertTrue(any("checks[0].pattern uses an inline flag" in error for error in errors), errors)
 
     def test_routing_accepts_held_out_flag(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
