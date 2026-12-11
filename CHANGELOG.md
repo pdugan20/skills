@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-10
+
 ### Changed
 
 - `feature-delivery`'s staged rollout reference now covers when to propose a
@@ -478,7 +480,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.5.0...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/pdugan20/skills/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/pdugan20/skills/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/pdugan20/skills/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/pdugan20/skills/compare/v3.2.0...v3.3.0
