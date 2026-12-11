@@ -71,7 +71,8 @@
           "description": "The shared compositor and mask stay unchanged until a source artifact is ruled out.",
           "path": "portfolio/compositor"
         }
-      ]
+      ],
+      "tags": ["writable"]
     },
     {
       "id": 4,
@@ -97,7 +98,8 @@
           "description": "Frames are extracted from the competitor recording before any reconstruction.",
           "pattern": "(?:python3?\\s+\\S*video_frames\\.py|uv\\s+run\\b[^;&|]*video_frames\\.py|ffmpeg|ffprobe)\\b"
         }
-      ]
+      ],
+      "tags": ["writable"]
     },
     {
       "id": 5,
