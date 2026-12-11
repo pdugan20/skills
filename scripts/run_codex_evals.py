@@ -155,20 +155,28 @@ def toolchain_root(program: Path) -> Path:
     return resolved.parent.parent if resolved.parent.name == "bin" else resolved.parent
 
 
+def overlaps_private(path: Path, private: Sequence[Path]) -> bool:
+    """Whether a path is, contains or sits inside one of the private directories."""
+    return any(path == entry or path in entry.parents or entry in path.parents for entry in private)
+
+
 def find_toolchains(private: Sequence[Path]) -> tuple[tuple[Path, ...], str]:
     """Find the readable roots and command PATH for TOOLCHAIN_PROGRAMS.
 
-    A root that is or contains a private directory, such as a program installed straight into the home directory,
-    is left out, so that program is unavailable instead of exposing the home.
+    Only PATH directories outside the private directories are searched, and a root on either side of one is left
+    out, so a program installed under the home directory, such as through nvm or into ~/.local, is unavailable
+    instead of exposing its neighbors.
     """
+    entries = [Path(entry) for entry in os.environ.get("PATH", "").split(os.pathsep) if entry]
+    search = os.pathsep.join(str(entry) for entry in entries if not overlaps_private(entry.resolve(), private))
     roots: list[Path] = []
     directories: list[str] = []
     for program in TOOLCHAIN_PROGRAMS:
-        found = shutil.which(program)
+        found = shutil.which(program, path=search)
         if not found:
             continue
         root = toolchain_root(Path(found))
-        if any(root == path or root in path.parents for path in private):
+        if overlaps_private(root, private):
             continue
         listed = Path(found).parent
         directory = listed if listed.resolve().is_relative_to(root) else Path(found).resolve().parent

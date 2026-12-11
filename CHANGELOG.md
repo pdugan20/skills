@@ -90,8 +90,8 @@ All notable changes to this project are documented in this file. The project fol
   connected accounts. Isolated commands also inherit only core environment
   variables, which keeps tokens in the runner's environment out of reach.
 - Isolated Codex runs can use the `node`, `uv`, `git` and `python3`
-  found on `PATH`, and package managers can keep caches in the run's
-  throwaway home.
+  found on `PATH` outside the home directory, and package managers can keep
+  caches in the run's throwaway home.
 - The Codex judge's evidence now lists lockfiles without their bodies and
   leaves out dependency and build directories such as `node_modules/` and
   `.next/`, so generated files can't crowd out the agent's own changes.

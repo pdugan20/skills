@@ -195,9 +195,10 @@ class CommandAndPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             layouts = {
+                "home-node": root / "home" / ".nvm" / "versions" / "node" / "v2" / "bin" / "node",
                 "node": root / "nvm" / "versions" / "node" / "v1" / "bin" / "node",
                 "uv": root / "brew" / "Cellar" / "uv" / "1.0" / "bin" / "uv",
-                "git": root / "home" / "bin" / "git",
+                "git": root / "home" / ".local" / "bin" / "git",
             }
             for path in layouts.values():
                 path.parent.mkdir(parents=True)
@@ -207,9 +208,8 @@ class CommandAndPlanTests(unittest.TestCase):
             (root / "brew" / "bin" / "uv").symlink_to(layouts["uv"])
             self.assertEqual(runner.toolchain_root(layouts["node"]), root / "nvm" / "versions" / "node" / "v1")
             self.assertEqual(runner.toolchain_root(root / "brew" / "bin" / "uv"), root / "brew")
-            search = os.pathsep.join(
-                str(path) for path in (layouts["node"].parent, root / "brew" / "bin", layouts["git"].parent)
-            )
+            ordered = (layouts["home-node"], layouts["node"], root / "brew" / "bin" / "uv", layouts["git"])
+            search = os.pathsep.join(str(path.parent) for path in ordered)
             with unittest.mock.patch.dict(os.environ, {"PATH": search}), unittest.mock.patch.object(
                 runner, "TOOLCHAIN_PROGRAMS", ("node", "uv", "git")
             ):
