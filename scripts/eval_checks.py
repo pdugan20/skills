@@ -246,14 +246,15 @@ def claude_graders(
     # that sits outside quotes and comments. The prefix steps over single-quoted strings, JSON-escaped
     # double-quoted strings, escapes and comments as whole units, so a separator inside them never starts a
     # command.
-    # A # that starts a word begins a comment, which runs to the next escaped newline. A here-document body
+    # A # that starts a word begins a comment, which runs to the next escaped newline. A # right after a closing or
+    # escaped quote is inside a word, so it is text. A here-document body
     # runs from <<DELIMITER to the delimiter's own line and is input, not commands. $( and backticks start a
     # command, like a separator, even inside double quotes, where Bash still runs them, unless a backslash escapes
     # the $ or backtick. Inside double quotes a shell backslash is always taken with the character it escapes,
     # so \$( is literal and \\$( still runs. Outside quotes an escaped backslash or quote is one unit too, so \"
     # neither opens a string nor hides the command after it.
     unquoted_prefix = (
-        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"n\\]|(?<=[^\s"])#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
+        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"n\\]|(?:(?<=[^\s"])|(?<=\\"))#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )
