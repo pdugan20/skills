@@ -649,6 +649,7 @@ def execute(
         },
         "errors": trace.errors,
         "seconds": agent_seconds,
+        "agent_failed": exit_code != 0 or not trace.final_message,
     }
     if checks:
         result["checks"] = [
@@ -661,7 +662,7 @@ def execute(
         result["routing_pass"] = trace.skill_fired == run.should_trigger and exit_code == 0
     judge_trace: Trace | None = None
     if run.assertions:
-        if exit_code != 0 or not trace.final_message:
+        if result["agent_failed"]:
             grade = Grade([], [], f"agent run failed with exit {exit_code}")
         else:
             with scratch_dir("codex-eval-judge-", isolation) as scratch:
@@ -735,10 +736,17 @@ def score_arms(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def run_score(result: dict[str, Any]) -> float | None:
-    """Share of a run's judged assertions and code-run checks that passed, or None when nothing was graded."""
+    """Share of a run's judged assertions and code-run checks that passed.
+
+    A failed agent run scores 0. A run whose judge could not grade it is unscored (None) so that
+    passing checks alone never stand in for the required outcomes the judge would have graded.
+    """
+    if result.get("agent_failed"):
+        return 0.0
+    if result.get("grade_error"):
+        return None
     items = [item["passed"] for item in result.get("checks", [])]
-    if not result.get("grade_error"):
-        items += [item["passed"] for item in result.get("assertions", [])]
+    items += [item["passed"] for item in result.get("assertions", [])]
     return sum(items) / len(items) if items else None
 
 
@@ -794,9 +802,11 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     summary["tokens"] = tokens
     measured = [result for result in results if FLOOR_TAG not in result.get("tags", [])]
     summary["statistics"] = summarize_cases(case_results(measured))
+    # Codex reports cached input as a subset of input, so a run's total is input plus output.
     summary["tokens_by_arm"] = {
-        arm: sum(value for result in results if result["arm"] == arm
-                 for key in ("tokens", "judge_tokens") for value in result.get(key, {}).values())
+        arm: sum(usage.get("input", 0) + usage.get("output", 0)
+                 for result in results if result["arm"] == arm
+                 for usage in (result.get("tokens", {}), result.get("judge_tokens", {})))
         for arm in sorted({result["arm"] for result in results})
     }
     summary["seconds"] = {

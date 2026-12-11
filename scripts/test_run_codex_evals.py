@@ -345,6 +345,25 @@ class CommandAndPlanTests(unittest.TestCase):
         self.assertEqual(summary["floors"]["without-skill"]["assertions_passed"], 4)
         self.assertNotIn("with-skill", summary["floors"])
 
+    def test_failed_runs_score_zero_and_ungraded_runs_stay_unscored(self) -> None:
+        passing_checks = [{"passed": True}]
+        failed_agent = {"agent_failed": True, "grade_error": "agent run failed with exit 1",
+                        "assertions": [{"passed": None}], "checks": passing_checks}
+        judge_failed = {"agent_failed": False, "grade_error": "judge failed with exit 1",
+                        "assertions": [{"passed": None}], "checks": passing_checks}
+        check_only_failure = {"agent_failed": True, "checks": passing_checks}
+        self.assertEqual(runner.run_score(failed_agent), 0.0)
+        self.assertIsNone(runner.run_score(judge_failed))
+        self.assertEqual(runner.run_score(check_only_failure), 0.0)
+
+    def test_arm_token_totals_count_cached_input_once(self) -> None:
+        results = [
+            {"case": "execution-01", "arm": "with-skill", "attempt": 1, "skill_fired": True,
+             "tokens": {"input": 100, "cached_input": 80, "output": 10},
+             "judge_tokens": {"input": 20, "cached_input": 5, "output": 2}},
+        ]
+        self.assertEqual(runner.summarize(results)["tokens_by_arm"], {"with-skill": 132})
+
 
 class BatchTests(unittest.TestCase):
     def test_fatal_error_cancels_queued_runs_but_reports_every_executed_run(self) -> None:
