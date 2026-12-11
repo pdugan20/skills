@@ -13,6 +13,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -27,6 +28,10 @@ REQUIRED_FIELDS = (
     "evals_json_sha256", "routing_json_sha256", "trials", "isolated", "partial", "statistics",
 )
 OPTIONAL_FIELDS = ("tokens", "seconds", "cost_usd")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+TEXT_FIELDS = ("runner_version", "model", "judge_model")
+CHECKSUM_FIELDS = ("skill_md_sha256", "evals_json_sha256", "routing_json_sha256")
+INTERVALS = ("with_skill", "without_skill", "difference")
 
 
 def sha256(path: Path) -> str:
@@ -96,6 +101,7 @@ def rows(skill_dir: Path) -> list[dict[str, Any]]:
 
 
 def row_problems(row: Mapping[str, Any]) -> list[str]:
+    """Name what is missing, unknown, or malformed in a recorded row."""
     missing = [name for name in REQUIRED_FIELDS if row.get(name) is None]
     unknown = sorted(set(row) - set(REQUIRED_FIELDS) - set(OPTIONAL_FIELDS))
     problems = [f"missing {', '.join(missing)}"] if missing else []
@@ -103,6 +109,54 @@ def row_problems(row: Mapping[str, Any]) -> list[str]:
         problems.append(f"unknown fields {', '.join(unknown)}")
     if row.get("runner") not in (None, "codex", "claude"):
         problems.append("runner must be codex or claude")
+    if row.get("date") is not None and not valid_date(row["date"]):
+        problems.append("date must be YYYY-MM-DD")
+    problems += [f"{name} must be text" for name in TEXT_FIELDS
+                 if row.get(name) is not None and not (isinstance(row[name], str) and row[name].strip())]
+    problems += [f"{name} must be a SHA-256 hex digest" for name in CHECKSUM_FIELDS
+                 if row.get(name) is not None and not (isinstance(row[name], str) and SHA256.fullmatch(row[name]))]
+    trials = row.get("trials")
+    if trials is not None and (isinstance(trials, bool) or not isinstance(trials, int) or trials < 1):
+        problems.append("trials must be a whole number of at least 1")
+    problems += [f"{name} must be true or false" for name in ("isolated", "partial")
+                 if row.get(name) is not None and not isinstance(row[name], bool)]
+    if row.get("statistics") is not None:
+        problems += statistics_problems(row["statistics"])
+    if row.get("cost_usd") is not None and not is_number(row["cost_usd"]):
+        problems.append("cost_usd must be a number")
+    return problems
+
+
+def valid_date(value: object) -> bool:
+    try:
+        return isinstance(value, str) and datetime.date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def statistics_problems(statistics: object) -> list[str]:
+    """Check the shape eval_stats.summarize_cases produces: execution intervals, routing rates, or both."""
+    if not isinstance(statistics, dict) or not statistics or set(statistics) - {"execution", "routing"}:
+        return ["statistics must hold execution, routing, or both"]
+    problems: list[str] = []
+    execution = statistics.get("execution")
+    if execution is not None:
+        for name in INTERVALS:
+            interval = execution.get(name) if isinstance(execution, dict) else None
+            if not isinstance(interval, dict) or not all(
+                interval.get(key) is None or is_number(interval[key]) for key in ("mean", "low", "high")
+            ):
+                problems.append(f"statistics.execution.{name} must be an interval with numeric mean, low, and high")
+    routing = statistics.get("routing")
+    if routing is not None and not (
+        isinstance(routing, dict)
+        and all(routing.get(key) is None or is_number(routing[key]) for key in ("precision", "recall"))
+    ):
+        problems.append("statistics.routing must have numeric precision and recall")
     return problems
 
 
@@ -137,8 +191,10 @@ def results_table(root: Path = ROOT) -> str:
     for skill_dir in sorted(path.parent for path in (root / "skills").glob("*/SKILL.md")):
         current = sha256(skill_dir / "SKILL.md")
         latest: dict[str, dict[str, Any]] = {}
+        # The newest date wins, and a later line breaks a tie, so backfilled older runs never hide newer ones.
         for row in rows(skill_dir):
-            latest[row["runner"]] = row
+            if row["runner"] not in latest or row["date"] >= latest[row["runner"]]["date"]:
+                latest[row["runner"]] = row
         if not latest:
             lines.append(f"| {skill_dir.name} | – | – | – | – | – | – | – | – | no recorded run |")
             continue

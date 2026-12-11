@@ -70,13 +70,27 @@ class RecordTests(unittest.TestCase):
         row["notes"] = "x"
         self.assertEqual(record_eval_run.row_problems(row), ["missing judge_model", "unknown fields notes"])
 
+    def test_row_problems_reject_malformed_values(self) -> None:
+        _, row = record_eval_run.codex_row(codex_document())
+        row.update(trials=-1, isolated="false", skill_md_sha256="abc", statistics={}, date="2026-13-01")
+        self.assertEqual(record_eval_run.row_problems(row), [
+            "date must be YYYY-MM-DD",
+            "skill_md_sha256 must be a SHA-256 hex digest",
+            "trials must be a whole number of at least 1",
+            "isolated must be true or false",
+            "statistics must hold execution, routing, or both",
+        ])
+        row = record_eval_run.codex_row(codex_document())[1]
+        row["statistics"] = {"execution": {"with_skill": {"mean": "high"}}, "routing": {"precision": "1"}}
+        self.assertEqual(len(record_eval_run.row_problems(row)), 4)
+
     def test_claude_row_requires_one_skill(self) -> None:
         evals = self.skill / "evals"
         (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [{"id": 1}]}))
         (evals / "routing.json").write_text(json.dumps([{"query": "q", "should_trigger": True}]))
         runs: list[dict[str, Any]] = [{}, {}, {}]
-        manifest = {"skills": {"demo-skill": {"skill_md_sha256": "a", "evals_json_sha256": "b",
-                                              "routing_json_sha256": "c"}}}
+        manifest = {"skills": {"demo-skill": {"skill_md_sha256": "a" * 64, "evals_json_sha256": "b" * 64,
+                                              "routing_json_sha256": "c" * 64}}}
         document: dict[str, Any] = {"claudeVersion": "2.1.339", "costUsd": 1.25, "durationSeconds": 90, "cases": [
             {"name": "demo-skill-execution-01", "aggregates": {"score": 1.0, "delta": 0.5},
              "arms": {"with": runs, "without": runs}}]}
@@ -97,6 +111,15 @@ class RecordTests(unittest.TestCase):
         table = record_eval_run.results_table(self.root)
         self.assertIn("| demo-skill | codex | 2026-12-11 | gpt-6-astra | 3 | 90% | 50% | +40 (+10 to +70) | "
                       "100% / 75% | older SKILL.md |", table)
+
+    def test_table_shows_the_newest_run_even_when_an_older_one_is_recorded_later(self) -> None:
+        _, newer = record_eval_run.codex_row(codex_document())
+        _, older = record_eval_run.codex_row(codex_document(finished_at="2026-11-01T00:00:00+00:00", runs_per_case=5))
+        lines = [json.dumps(newer), json.dumps(older)]
+        (self.skill / "evals" / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        table = record_eval_run.results_table(self.root)
+        self.assertIn("| demo-skill | codex | 2026-12-11 |", table)
+        self.assertNotIn("2026-11-01", table)
 
     def test_validation_rejects_bad_rows_and_a_stale_table(self) -> None:
         (self.skill / "evals" / "results.jsonl").write_text('{"runner": "codex"}\nnot json\n', encoding="utf-8")
