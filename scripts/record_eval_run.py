@@ -38,15 +38,21 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def codex_row(document: Mapping[str, Any], run_date: str | None = None) -> tuple[str, dict[str, Any]]:
+def codex_row(
+    document: Mapping[str, Any], run_date: str | None = None, planned_runs: int | None = None
+) -> tuple[str, dict[str, Any]]:
     """Turn a run_codex_evals.py results.json into a row.
 
-    Reports written before run_codex_evals.py recorded finished_at need the day they ran as run_date.
+    Reports written before run_codex_evals.py recorded finished_at and planned_runs need the day they
+    ran and how many agent runs were planned, so an interrupted run is never recorded as complete.
     """
     summary = document["summary"]
     finished = str(document.get("finished_at") or run_date or "")
     if not valid_date(finished[:10]):
         raise ValueError("the report has no finished_at; pass --date with the day it ran")
+    planned = document.get("planned_runs", planned_runs)
+    if not isinstance(planned, int) or "completed_runs" not in document:
+        raise ValueError("the report has no planned_runs; pass --planned-runs with the agent runs it planned")
     row = {
         "date": finished[:10],
         "runner": "codex",
@@ -58,7 +64,7 @@ def codex_row(document: Mapping[str, Any], run_date: str | None = None) -> tuple
         "routing_json_sha256": document["evals_sha256"]["routing.json"],
         "trials": document["runs_per_case"],
         "isolated": document["isolated"],
-        "partial": document.get("completed_runs", 0) < document.get("planned_runs", 0),
+        "partial": document["completed_runs"] < planned,
         "statistics": summary["statistics"],
         "tokens": summary.get("tokens_by_arm"),
         "seconds": summary.get("seconds"),
@@ -235,12 +241,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", help="agent model of a Claude run")
     parser.add_argument("--judge-model", help="judge model of a Claude run")
     parser.add_argument("--date", help="the day an older Codex report ran, as YYYY-MM-DD, when it has no finished_at")
+    parser.add_argument("--planned-runs", type=int, help="agent runs an older Codex report planned, when it has none")
     args = parser.parse_args(argv)
 
     recorded: tuple[str, dict[str, Any]] | None = None
     if args.codex:
         try:
-            recorded = codex_row(json.loads(args.codex.read_text(encoding="utf-8")), args.date)
+            recorded = codex_row(json.loads(args.codex.read_text(encoding="utf-8")), args.date, args.planned_runs)
         except ValueError as error:
             print(f"ERROR: cannot record {args.codex}: {error}", file=sys.stderr)
             return 1

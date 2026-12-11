@@ -63,10 +63,13 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(record_eval_run.row_problems(row), [])
         _, stopped = record_eval_run.codex_row(codex_document(completed_runs=7))
         self.assertTrue(stopped["partial"])
-        older = {key: value for key, value in codex_document().items() if key != "finished_at"}
+        older = {key: value for key, value in codex_document().items() if key not in ("finished_at", "planned_runs")}
         with self.assertRaisesRegex(ValueError, "pass --date"):
             record_eval_run.codex_row(older)
-        self.assertEqual(record_eval_run.codex_row(older, "2026-11-20")[1]["date"], "2026-11-20")
+        with self.assertRaisesRegex(ValueError, "pass --planned-runs"):
+            record_eval_run.codex_row(older, "2026-11-20")
+        _, backfilled = record_eval_run.codex_row(older, "2026-11-20", 16)
+        self.assertEqual((backfilled["date"], backfilled["partial"]), ("2026-11-20", True))
 
     def test_row_problems_name_missing_and_unknown_fields(self) -> None:
         _, row = record_eval_run.codex_row(codex_document())
