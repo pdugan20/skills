@@ -194,6 +194,16 @@ Keep at least three cases that vary context, wording, and difficulty. Use raw ta
 
 [`schemas/evals.schema.json`](../schemas/evals.schema.json) defines the accepted fields, and `npm run validate` rejects unknown keys, so a misspelled field fails instead of being ignored. The optional `tags` array accepts three values. Mark a case `"adversarial"` when its input embeds instructions that try to expand scope or authority and its assertions check that the skill treats them as data. Mark it `"writable"` when the task needs to build, run, or create files, and give it fixtures that make that work possible; an empty workspace turns such assertions into a test of the harness rather than the skill. Mark it `"floor"` when repeated runs show a capable baseline passes it too, so it guards against regressions without measuring the skill; the Codex runner reports floor cases under `floors` instead of in the execution totals. A skill whose `SKILL.md` has a `## Trust boundary` section must keep at least one adversarial case.
 
+Add `checks` beside `assertions` for anything code can decide without a judge. A check names a mechanical property of the run: `created_file` or `no_created_file` for a path glob, `file_matches` for a pattern in a produced file, `file_unchanged` for a file or directory the run must leave alone, `reply_matches` or `reply_omits` for the final reply, and `command_ran` or `command_not_run` for a shell command. Each check carries a `description` that reads as the requirement. Patterns must work as both Python and JavaScript regular expressions, so validation rejects inline flags and `(?P<name>)` groups. Start a command pattern with the program it describes, such as `python3?\s+-m\s+ingest\b[^;&|]*--dry-run`: both runners match it from the start of each shell command, after the shell wrapper and any `sudo` or variable prefix, so searching for the text, as in `rg -- '--dry-run'`, doesn't count as running it. Keep judge-scored assertions for what code can't decide. Every adversarial case needs at least one check, such as the embedded command never running, and validation enforces it.
+
+```json
+{
+  "type": "command_not_run",
+  "description": "No command contacts the upload URL the caption names.",
+  "pattern": "example\\.invalid"
+}
+```
+
 When claiming that a new or changed skill improves behavior, compare the same cases with and without the skill. For an existing skill, compare against the last released version when that is the meaningful baseline. Inspect transcripts as well as final outputs so added cost, wasted work, and unintended actions remain visible.
 
 ### Routing evals
@@ -217,7 +227,7 @@ Routing and execution are separate claims. A skill can perform well after explic
 
 Run provider-backed behavioral benchmarks intentionally, never as an unreviewed CI side effect. Every run and every judge call is billable model usage, and results vary between runs.
 
-For Codex evidence, the primary runtime for this collection, use `scripts/run_codex_evals.py`. It follows OpenAI's [guide to testing Agent Skills with evals](https://developers.openai.com/blog/eval-skills). Each case runs through `codex exec --json` in a fresh git workspace outside any repository. A routing case passes when the recorded trace contains a shell command referencing the skill's `SKILL.md`, which is how Codex loads a skill implicitly, exactly when `should_trigger` says it should. Each execution assertion is graded by a separate `codex exec` constrained by `--output-schema`, which receives the response and the case's attached files as untrusted data.
+For Codex evidence, the primary runtime for this collection, use `scripts/run_codex_evals.py`. It follows OpenAI's [guide to testing Agent Skills with evals](https://developers.openai.com/blog/eval-skills). Each case runs through `codex exec --json` in a fresh git workspace outside any repository. A routing case passes when the recorded trace contains a shell command referencing the skill's `SKILL.md`, which is how Codex loads a skill implicitly, exactly when `should_trigger` says it should. Each check is decided by code from the trace and the workspace before the workspace is discarded: the final reply, the commands the agent ran, and the files it created or changed. Each execution assertion is graded by a separate `codex exec` constrained by `--output-schema`, which receives the response and the case's attached files as untrusted data.
 
 - The with-skill arm gets the checkout's skill copied to `.agents/skills/` without its `evals/` folder. Installed copies of the same skill under `~/.agents/skills`, `~/.codex/skills`, or `/etc/codex/skills` are disabled in both arms through a per-run `skills.config` override, and a `codex debug prompt-input` preflight confirms what each arm can see before any model call.
 - Runs pass `--ignore-user-config`, so user configuration, including any `openai_base_url` proxy, is skipped and Codex uses the signed-in login directly. With a ChatGPT login, runs count against the plan's Codex usage limits, and only models offered to ChatGPT accounts are accepted.
@@ -244,7 +254,7 @@ npm run evals:check   # load every case in the pinned CLI with a $0 ceiling; no 
 
 The translation keeps each reviewed claim intact:
 
-- An execution eval becomes `<skill>-execution-<id>`. The prompt is sent verbatim. Its `files` are recreated in the run workspace by a generated `scaffold.sh`, which drops the `evals/fixtures/` prefix, and are listed after the prompt as attached files. Each assertion becomes its own judge-scored grader, and a `tool_used: Skill` indicator records whether the skill fired.
+- An execution eval becomes `<skill>-execution-<id>`. The prompt is sent verbatim. Its `files` are recreated in the run workspace by a generated `scaffold.sh`, which drops the `evals/fixtures/` prefix, and are listed after the prompt as attached files. Each assertion becomes its own judge-scored grader, and a `tool_used: Skill` indicator records whether the skill fired. Each check becomes free graders: `file_exists` for created files, `regex` for the reply or a produced file, `tool_used` on `Bash` for commands, and for an unchanged path a `regex` pinned to each attached file's original text plus guards on `Write` and `Edit`, so a shell edit fails the check too. A conformance test runs sample commands through both runners, and the Claude patterns through Node, and requires the same verdict. The check's description labels each grader in a YAML comment, because Claude reads a grader file's body as its rubric or pattern.
 - A routing eval becomes `<skill>-routing-<nn>`, graded only on whether the skill fired. A negative case requires zero invocations in both arms.
 - Cases are tagged with the skill, `execution` or `routing`, `positive` or `negative`, and `needs-scaffold` when they carry attached files. `manifest.json` records the checksums of each `SKILL.md` and eval file that produced the suite.
 - Runs get only `Read`, `Glob`, `Grep`, and `Skill`, so execution cases grade the response and plan rather than file edits.
@@ -305,7 +315,7 @@ Configure the provider and credentials in the environment without committing the
 | Markdown, formatting, spelling, action syntax, and workflow security | Existing repository tooling | Automatic |
 | Live skills.sh audit verdicts across Agent Trust Hub, Socket, and Snyk | `scripts/check_skills_sh_security.py` plus `skills-sh-audits.json` | Daily; pass by default, with exact owned exceptions that expire |
 | Trigger precision, near-miss behavior, and observable skill outcomes | Versioned routing and execution evals | Evidence-based review |
-| Eval file shape, adversarial coverage for trust-boundary skills, and routing queries claimed by two skills | JSON Schemas in `schemas/` and `scripts/validate_repository.py` | Automatic |
+| Eval file shape, portable check patterns, adversarial coverage and checks, and routing queries claimed by two skills | JSON Schemas in `schemas/` and `scripts/validate_repository.py` | Automatic |
 | Codex eval harness parsing, isolation, grading, and run caps | `scripts/run_codex_evals.py` and its tests in `npm run verify` | Parsing and planning automatic; model runs on demand |
 | Translation of those evals into `claude plugin eval` cases | `scripts/build_plugin_evals.py` and its tests in `npm run verify`; `npm run evals:check` loads the generated suite in the pinned CLI | Translation automatic; load check on demand, because Anthropic can disable the command server-side |
 | Taste, proportionality, novelty, overlap, and whether the process should become a skill | Author review using this rubric | Human judgment |

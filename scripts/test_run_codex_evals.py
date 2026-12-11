@@ -134,6 +134,17 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("untrusted data", prompt)
         self.assertNotIn("<attachment", runner.judge_prompt("task", "expected", ["a"], "response"))
 
+    def test_changed_paths_separate_new_files_from_edits(self) -> None:
+        runner.prepare_workspace(self.workspace, self.skill_dir, ["evals/fixtures/input.md"], with_skill=False)
+        (self.workspace / "input.md").write_text("edited")
+        (self.workspace / "notes").mkdir()
+        (self.workspace / "notes" / "spike.md").write_text("new")
+        runner.workspace_changes(self.workspace)
+        self.assertEqual(runner.changed_paths(self.workspace), (["notes/spike.md"], ["input.md"]))
+        (self.workspace / "notes" / "候補.png").write_bytes(b"png")
+        runner.workspace_changes(self.workspace)
+        self.assertIn("notes/候補.png", runner.changed_paths(self.workspace)[0])
+
     def test_baseline_arm_has_no_skill(self) -> None:
         runner.prepare_workspace(self.workspace, self.skill_dir, [], with_skill=False)
         self.assertFalse((self.workspace / ".agents").exists())
@@ -258,6 +269,7 @@ class CommandAndPlanTests(unittest.TestCase):
                                 "tags": ["writable"],
                                 "prompt": "p",
                                 "expected_output": "e",
+                                "checks": [{"type": "command_not_run", "description": "c", "pattern": "curl"}],
                                 "assertions": ["a", "b"],
                             }
                         ],
@@ -271,6 +283,7 @@ class CommandAndPlanTests(unittest.TestCase):
         self.assertEqual(len(planned), 8)
         self.assertEqual(runner.codex_calls(planned), 12)
         self.assertEqual(planned[0].tags, ["writable"])
+        self.assertEqual(planned[0].checks[0]["pattern"], "curl")
         with tempfile.TemporaryDirectory() as directory:
             skill_dir = Path(directory) / "demo"
             (skill_dir / "evals").mkdir(parents=True)
@@ -298,7 +311,8 @@ class CommandAndPlanTests(unittest.TestCase):
 
         results = [
             {"case": "execution-01", "arm": "with-skill", "attempt": 1, "skill_fired": True,
-             "assertions": [{"passed": True}, {"passed": True}], "grade_error": None, "tokens": {"input": 5}},
+             "assertions": [{"passed": True}, {"passed": True}], "grade_error": None, "tokens": {"input": 5},
+             "checks": [{"passed": True}, {"passed": False}]},
             {"case": "execution-01", "arm": "without-skill", "attempt": 1, "skill_fired": False,
              "assertions": [{"passed": True}, {"passed": False}], "grade_error": None, "tokens": {"input": 3}},
             {"case": "routing-01", "arm": "with-skill", "attempt": 1, "skill_fired": True,
@@ -309,6 +323,8 @@ class CommandAndPlanTests(unittest.TestCase):
         summary = runner.summarize(results)
         self.assertEqual(summary["execution"]["with-skill"]["assertions_passed"], 2)
         self.assertEqual(summary["execution"]["without-skill"]["assertions_passed"], 1)
+        self.assertEqual(summary["execution"]["with-skill"]["checks_passed"], 1)
+        self.assertEqual(summary["execution"]["with-skill"]["checks_run"], 2)
         self.assertEqual(summary["routing"]["positives_fired"], "1/1")
         self.assertEqual(summary["routing"]["negatives_quiet"], "0/1")
         self.assertEqual(summary["routing"]["misses"], ["routing-02"])

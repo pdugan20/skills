@@ -19,8 +19,11 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+
+from eval_checks import claude_graders
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "agent-skills-workspace" / "plugin-evals"
@@ -36,7 +39,7 @@ LOADED_CASES_RE = re.compile(r"Ablation: \d+ arms? × (\d+) cases?")
 LOAD_FAILURE_RE = re.compile(r"(\d+) case file\(s\) failed to load")
 
 Scalar = str | int | bool
-FieldValue = Scalar | list[str]
+FieldValue = Scalar | list[str] | dict[str, str]
 
 
 class ConversionError(Exception):
@@ -62,11 +65,15 @@ def yaml_scalar(value: Scalar) -> str:
 def yaml_value(value: FieldValue) -> str:
     if isinstance(value, list):
         return "[" + ", ".join(yaml_scalar(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{key}: {yaml_scalar(item)}" for key, item in value.items()) + "}"
     return yaml_scalar(value)
 
 
-def markdown_with_frontmatter(fields: dict[str, FieldValue], body: str = "") -> str:
-    lines = ["---", *(f"{key}: {yaml_value(value)}" for key, value in fields.items()), "---"]
+def markdown_with_frontmatter(fields: Mapping[str, FieldValue], body: str = "", comment: str = "") -> str:
+    """Render grader or prompt frontmatter. A comment line labels graders whose body would be read as a rubric."""
+    heading = [f"# {' '.join(comment.split())}"] if comment else []
+    lines = ["---", *heading, *(f"{key}: {yaml_value(value)}" for key, value in fields.items()), "---"]
     text = "\n".join(lines) + "\n"
     if body:
         text += "\n" + body.rstrip("\n") + "\n"
@@ -219,6 +226,20 @@ def generate_execution_cases(
                 case_dir / "graders" / f"assertion-{index:02d}.md",
                 markdown_with_frontmatter({"type": "llm"}, assertion_rubric(assertion)),
             )
+        fixtures = {}
+        for source, target in files:
+            try:
+                fixtures[target.as_posix()] = source.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+        for index, check in enumerate(case.get("checks", []), start=1):
+            graders = claude_graders(check, fixtures)
+            for part, grader in enumerate(graders, start=1):
+                suffix = f"-{part}" if len(graders) > 1 else ""
+                write(
+                    case_dir / "graders" / f"check-{index:02d}{suffix}.md",
+                    markdown_with_frontmatter(grader, comment=check["description"]),
+                )
         write(
             case_dir / "graders" / "skill-fired.md",
             markdown_with_frontmatter(

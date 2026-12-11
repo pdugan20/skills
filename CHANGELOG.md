@@ -13,6 +13,12 @@ All notable changes to this project are documented in this file. The project fol
   sessions cover a missed screen-recording diagnosis and over-eager loads of
   `feature-delivery`, `feature-spike`, `bootstrap-repository`,
   `tune-mobile-client-performance` and `analyze-ui-video`.
+- Execution evals accept `checks` beside `assertions`: mechanical properties
+  such as a file the run created or left alone, text in the reply or a produced
+  file, or a command it ran. The Codex runner decides them from the trace and
+  workspace, and the `claude plugin eval` translation turns them into free
+  graders, so a judge model grades only what code can't. Every adversarial case
+  now carries at least one check, and validation requires one.
 
 ### Changed
 
