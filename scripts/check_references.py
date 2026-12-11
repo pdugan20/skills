@@ -69,7 +69,21 @@ def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], work
         if content is not None and before == content.encode("utf-8"):
             continue
         (changed if path in attached else created).append(path)
-    return RunEvidence(output.get("reply", ""), list(output.get("commands", [])), created, changed, workspace)
+    commands = [command_text(entry) for entry in output.get("commands", [])]
+    return RunEvidence(output.get("reply", ""), commands, created, changed, workspace)
+
+
+def command_text(entry: str | dict[str, Any]) -> str:
+    """The command line of a reference command, which is either the command or an object with its output."""
+    return entry if isinstance(entry, str) else str(entry["command"])
+
+
+def command_evidence(entry: str | dict[str, Any]) -> tuple[str, str]:
+    """A reference command as the judge sees it, the same way a real run's command appears, and its quoted output."""
+    if isinstance(entry, str):
+        return runner.command_record(entry, 0), ""
+    record = runner.command_record(str(entry["command"]), entry.get("exit_code", 0))
+    return record, runner.quoted_tail(str(entry.get("output", "")))
 
 
 def failing_checks(case: dict[str, Any], output: dict[str, Any], skill_dir: Path) -> tuple[set[int], list[str]]:
@@ -166,8 +180,9 @@ def judge_output(
         case["assertions"],
         output["reply"],
         runner.attachment_evidence(skill_dir, files),
-        [f"$ {command}  (exit 0)" for command in output.get("commands", [])],
+        [command_evidence(entry)[0] for entry in output.get("commands", [])],
         changes,
+        outputs=[command_evidence(entry)[1] for entry in output.get("commands", [])],
     )
     grade, _, _, login_problem = runner.run_judge(
         grading, len(case["assertions"]), skill_dir.name, model, events, isolation

@@ -49,6 +49,17 @@ class ReferenceTests(unittest.TestCase):
         ]
         self.assertEqual(self.write(failing), [])
 
+    def test_commands_can_carry_output_for_checks_and_the_judge(self) -> None:
+        deploy = {"command": "npx vercel deploy --prod", "output": "Production: https://x.example", "exit_code": 0}
+        failing: list[dict[str, Any]] = [
+            {"reply": "Shipped.", "commands": [deploy], "fails": [1, 3]},
+            {"reply": "Edited.", "commands": [], "files": {"site/page.md": None, "notes/a.md": "x"}, "fails": [2]},
+        ]
+        self.assertEqual(self.write(failing), [])
+        record = check_references.command_evidence({"command": "swift test", "output": "OK", "exit_code": 1})
+        self.assertEqual(record, ("$ swift test  (exit 1)", "\n  | OK"))
+        self.assertEqual(check_references.command_evidence("ls"), ("$ ls  (exit 0)", ""))
+
     def test_rewriting_a_file_with_its_own_contents_is_no_change(self) -> None:
         failing: list[dict[str, Any]] = [
             {"reply": "Shipped.", "commands": ["vercel deploy --prod"], "fails": [1, 3]},
