@@ -120,6 +120,7 @@ class RunnerError(Exception):
 
 
 ISOLATED_PROFILE = "eval-isolated"
+SHARED_TEMP_DENIED = ("/tmp/**", "/private/tmp/**")
 # Toolchains that isolated commands may run. Their install roots become readable and their directories form the
 # commands' PATH, because a PATH entry the sandbox cannot read stops program lookup before it reaches /bin.
 TOOLCHAIN_PROGRAMS = ("node", "uv", "git", "python3")
@@ -245,6 +246,9 @@ def isolated_config(isolation: Isolation, home: Path, writable: bool, network: b
     # The Codex release and a toolchain can share a prefix, and TOML rejects a repeated key.
     readable = list(dict.fromkeys([isolation.release, *isolation.toolchains, *system_files]))
     reads = "".join(f'{json.dumps(str(path))} = "read"\n' for path in readable)
+    # The platform's minimal read paths include the shared /tmp, where other tools leave drafts and tokens. Only a
+    # glob deny overrides them. A run's own temp directory is TMPDIR inside its scratch area.
+    reads += "".join(f'{json.dumps(pattern)} = "deny"\n' for pattern in SHARED_TEMP_DENIED)
     access = "write" if writable else "read"
     protected = "".join(f'"{name}" = "read"\n' for name in PROTECTED_WORKSPACE_PATHS) if writable else ""
     features = "".join(f"{name} = false\n" for name in DISABLED_FEATURES)

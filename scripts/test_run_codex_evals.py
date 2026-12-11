@@ -596,6 +596,9 @@ class JudgeContextTests(unittest.TestCase):
         self.assertEqual(network["domains"], {domain: "allow" for domain in runner.NETWORK_DOMAINS})
         self.assertNotIn("*", network["domains"])
         offline = tomllib.loads(runner.isolated_config(ISOLATION, Path("/h"), writable=True))
+        for profile in (config, offline):
+            files = profile["permissions"][runner.ISOLATED_PROFILE]["filesystem"]
+            self.assertEqual((files["/tmp/**"], files["/private/tmp/**"]), ("deny", "deny"))
         self.assertNotIn("network", offline["permissions"][runner.ISOLATED_PROFILE])
         self.assertNotIn("network_proxy", offline["features"])
 
