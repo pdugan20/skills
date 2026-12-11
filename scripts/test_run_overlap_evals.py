@@ -85,10 +85,14 @@ class ScoringTests(unittest.TestCase):
             return {"date": date, "runner": "codex", "runner_version": "codex-cli 1", "model": "m",
                     "isolated": True, "trials": 1, "overlaps_sha256": "a" * 64, "results": results}
 
+        # The original ran a second trial of alpha; the one-trial rerun must not relabel that evidence.
+        second_alpha = {**overlaps.outcome(alpha, ["alpha"], 0), "attempt": 2}
+        first = [*first, second_alpha]
         rerun = [overlaps.outcome(beta, ["beta"], 0)]
         row = overlaps.report_row([document(first, "2026-12-10"), document(rerun, "2026-12-11")], GROUPS)
         combined = row["groups"]["pair"]
-        self.assertEqual((row["date"], combined["runs"], combined["failed_runs"]), ("2026-12-11", 3, 0))
+        self.assertEqual((row["date"], row["trials"]), ("2026-12-11", 2))
+        self.assertEqual((combined["runs"], combined["failed_runs"]), (4, 0))
         self.assertEqual(combined["matrix"]["beta"]["beta"], 1)
         with self.assertRaisesRegex(ValueError, "same model"):
             overlaps.report_row([document(first, "x"), {**document(rerun, "y"), "model": "other"}], GROUPS)
@@ -104,12 +108,15 @@ class ClaudeResultTests(unittest.TestCase):
             "startedAt": "2026-12-11T08:00:00Z",
             "suite": {},
             "cases": [
-                {"name": "overlap-pair-01", "arms": {"with": [
+                {"name": "overlap-pair-01", "promptMarkdown": "do alpha work",
+                 "graders": [{"name": "loads-alpha"}, {"name": "skips-beta"}], "arms": {"with": [
                     run(("loads-alpha", True), ("skips-beta", True)),
                     run(("loads-alpha", False), ("skips-beta", False)),
                     run(error="timed out"),
                 ]}},
-                {"name": "overlap-pair-03", "arms": {"with": [run(("skips-alpha", False), ("skips-beta", True))]}},
+                {"name": "overlap-pair-03", "promptMarkdown": "unrelated",
+                 "graders": [{"name": "skips-alpha"}, {"name": "skips-beta"}],
+                 "arms": {"with": [run(("skips-alpha", False), ("skips-beta", True))]}},
                 {"name": "feature-spike-routing-01", "arms": {"with": [run(("skill-fired", True))]}},
             ],
         }
@@ -123,6 +130,14 @@ class ClaudeResultTests(unittest.TestCase):
         self.assertEqual(row["groups"]["pair"]["matrix"]["none"]["alpha"], 1)
         with self.assertRaisesRegex(ValueError, "no overlap cases"):
             overlaps.report_row([{"cases": []}], GROUPS)
+
+    def test_refuses_a_result_from_a_different_suite(self) -> None:
+        # The suite since moved beta's request into case 1, so the result's alpha graders no longer fit it.
+        reordered = [{**GROUPS[0], "cases": [GROUPS[0]["cases"][1], GROUPS[0]["cases"][0], GROUPS[0]["cases"][2]]}]
+        case = {"name": "overlap-pair-01", "promptMarkdown": "do alpha work",
+                "graders": [{"name": "loads-alpha"}, {"name": "skips-beta"}], "arms": {"with": []}}
+        with self.assertRaisesRegex(ValueError, "doesn't match evals/overlaps.json"):
+            overlaps.claude_results({"cases": [case]}, reordered)
 
 
 class GenerationTests(unittest.TestCase):

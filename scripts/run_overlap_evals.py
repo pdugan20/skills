@@ -166,7 +166,8 @@ def claude_results(document: dict[str, Any], groups: list[dict[str, Any]]) -> li
 
     Each case grades every group skill: loads-<skill> passes when the expected skill fired, and
     skips-<skill> fails when another one did, so the graders together say which skills loaded.
-    A run that errored or ended before grading counts as a failed run.
+    A run that errored or ended before grading counts as a failed run. Each case's prompt and graders
+    must match today's evals/overlaps.json, so a result from an older suite is refused rather than misread.
     """
     runs = {
         case_name(group["name"], number): OverlapRun(
@@ -181,6 +182,10 @@ def claude_results(document: dict[str, Any], groups: list[dict[str, Any]]) -> li
         planned = runs.get(str(case.get("name")))
         if planned is None:
             continue
+        expected = {f"loads-{skill}" if skill == planned.expected else f"skips-{skill}" for skill in planned.skills}
+        graders_match = {grader.get("name") for grader in case.get("graders", [])} == expected
+        if not graders_match or planned.query not in str(case.get("promptMarkdown", "")):
+            raise ValueError(f"{case['name']} doesn't match evals/overlaps.json; report it with the suite it ran")
         for attempt, run in enumerate(case.get("arms", {}).get("with", []), start=1):
             graders = {grader["name"]: grader["passed"] for grader in run.get("graders", [])}
             loaded = [
@@ -259,7 +264,9 @@ def combine_codex(documents: list[dict[str, Any]], groups: list[dict[str, Any]])
                 latest[key] = result
     newest = max(documents, key=lambda document: document["date"])
     return {
-        **{key: newest[key] for key in ("date", "runner", "runner_version", "model", "isolated", "trials")},
+        **{key: newest[key] for key in ("date", "runner", "runner_version", "model", "isolated")},
+        # A rerun of failed cases can have fewer trials than the run it completes.
+        "trials": max(result["attempt"] for result in latest.values()),
         "overlaps_sha256": newest["overlaps_sha256"],
         "groups": summarize(list(latest.values()), groups),
     }
