@@ -94,6 +94,14 @@ class ReferenceTests(unittest.TestCase):
         self.assertIn("$ cat site/page.md  (exit 0)", prompts[0])
         self.assertIn("+Notes", prompts[0])
 
+    def test_judge_refuses_output_paths_outside_the_workspace(self) -> None:
+        case = json.loads((self.skill / "evals" / "evals.json").read_text())["evals"][0]
+        escaping = {**self.passing, "files": {"../escape.md": "x"}}
+        events = Path(self.temp.name) / "e.jsonl"
+        with patch.object(runner, "run_judge") as judge, self.assertRaisesRegex(ValueError, "unsafe output path"):
+            check_references.judge_passing_output(self.skill, case, escaping, "judge-x", events, None)
+        judge.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

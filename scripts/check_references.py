@@ -32,6 +32,14 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMAND_CHECKS = {"command_ran", "command_not_run"}
 
 
+def output_path(name: str) -> PurePosixPath:
+    """A reference output's file path, refused when it could reach outside the workspace."""
+    relative = PurePosixPath(name)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"unsafe output path {name!r}")
+    return relative
+
+
 def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], workspace: Path) -> RunEvidence:
     """Recreate the case's attached files, then write, change or delete what the output says it did.
 
@@ -47,9 +55,7 @@ def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], work
     created: list[str] = []
     changed: list[str] = []
     for name, content in output.get("files", {}).items():
-        relative = PurePosixPath(name)
-        if relative.is_absolute() or ".." in relative.parts:
-            raise ValueError(f"unsafe output path {name!r}")
+        relative = output_path(name)
         # The Codex runner's git diff reports normalized paths, so ./a and a are the same file.
         path = relative.as_posix()
         destination = workspace / Path(*relative.parts)
@@ -136,7 +142,7 @@ def judge_passing_output(
         # The runner's own setup and diff, so the judge sees exactly what it would after a real run.
         attached = runner.prepare_workspace(workspace, skill_dir, files, False)
         for name, content in output.get("files", {}).items():
-            destination = workspace / Path(*PurePosixPath(name).parts)
+            destination = workspace / Path(*output_path(name).parts)
             if content is None:
                 destination.unlink()
             else:
