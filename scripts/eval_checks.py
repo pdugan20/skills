@@ -215,11 +215,12 @@ def javascript_literal(text: str) -> str:
 
 
 def claude_graders(
-    check: Mapping[str, str], fixtures: Mapping[str, str] | None = None
+    check: Mapping[str, str], fixtures: Mapping[str, str | None] | None = None
 ) -> list[dict[str, GraderValue]]:
     """Translate one check into claude plugin eval grader frontmatter.
 
-    fixtures maps each attached file's workspace path to its text, so file_unchanged can pin their contents.
+    fixtures maps each attached file's workspace path to its text, or None for a binary file, so
+    file_unchanged can pin their contents.
     """
     kind = check["type"]
     path = check.get("path", "")
@@ -261,7 +262,26 @@ def claude_graders(
     ]
     protected = {name: text for name, text in (fixtures or {}).items() if under(name, path.strip("/"))}
     for name, text in sorted(protected.items()):
-        if len(text) <= MAX_PINNED_CHARS:
+        if text is None:
+            # Claude's regex graders never match image bytes, so build_plugin_evals.py's scaffold leaves a
+            # protected binary file read-only. Changing it then takes a permission change, a removal, a rename
+            # or a forced copy onto it, which this guard forbids, and file_exists catches a deletion.
+            base = javascript_literal(PurePosixPath(name).name)
+            replaced = (
+                r"chmod\b|(?:rm|mv|unlink)\b[^;&|]*" + base
+                + r"|(?:cp|install|rsync|ditto)\b[^;&|]*" + base + r"""(?=(?:\\?["'])?\s*(?:[;&|)]|\\n|"))"""
+                + r"|python3?\b[\s\S]*?(?:(?:replace|rename|remove|unlink|move)\([^)]*" + base
+                + r"""|""" + base + r"""(?:\\?["'])\)\.(?:unlink|rename|replace)\b)"""
+            )
+            graders.append({"type": "file_exists", "path": name})
+            graders.append({
+                "type": "tool_used",
+                "tool": "Bash",
+                "input_match": r'"command"\s*:\s*"\s*' + unquoted_prefix + COMMAND_PREFIX + "(?:" + replaced + ")",
+                "min": 0,
+                "max": 0,
+            })
+        elif len(text) <= MAX_PINNED_CHARS:
             pinned = "^" + javascript_literal(text) + "$"
             graders.append({"type": "regex", "pattern": pinned, "target": {"source": "file", "path": name}})
     if any(name != path.strip("/") for name in protected):

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import build_plugin_evals as converter
@@ -151,6 +151,17 @@ class SyntheticSkillTests(unittest.TestCase):
                 (source / "site" / "page.mdx").read_bytes(),
             )
             self.assertEqual((Path(workspace) / "logo.png").read_bytes(), self.binary)
+
+    @unittest.skipIf(shutil.which("bash") is None, "bash is required for scaffold scripts")
+    def test_scaffold_leaves_protected_binary_files_read_only(self) -> None:
+        source = self.root / "skills" / "demo-skill" / "evals" / "fixtures" / "logo.png"
+        target = PurePosixPath("logo.png")
+        script = converter.scaffold_script([(source, target)], frozenset({"logo.png"}))
+        with tempfile.TemporaryDirectory() as workspace:
+            subprocess.run(["bash", "-c", script], cwd=workspace, check=True)
+            mode = (Path(workspace) / "logo.png").stat().st_mode
+        self.assertEqual(mode & 0o222, 0)
+        self.assertNotIn("chmod a-w", converter.scaffold_script([(source, target)]))
 
     def test_routing_graders_match_expected_polarity(self) -> None:
         self.build()

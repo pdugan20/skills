@@ -10,6 +10,9 @@
         "evals/fixtures/watercolor/scores/ichiro.json",
         "evals/fixtures/watercolor/registry.ts",
         "evals/fixtures/watercolor/README.md",
+        "evals/fixtures/watercolor/player/WatercolorPlayer.ts",
+        "evals/fixtures/watercolor/player/Rail.ts",
+        "evals/fixtures/watercolor/art/ichiro.png",
         "evals/fixtures/watercolor/art/beer-can-and-glass.png"
       ],
       "checks": [
