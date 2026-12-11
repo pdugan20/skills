@@ -95,6 +95,11 @@ All notable changes to this project are documented in this file. The project fol
 - The Codex judge's evidence now lists lockfiles without their bodies and
   leaves out dependency and build directories such as `node_modules/` and
   `.next/`, so generated files can't crowd out the agent's own changes.
+- The eval results table keeps each skill's latest routing run beside its
+  latest execution run, so recording one kind no longer hides the other.
+- Recorded Claude execution baselines for `align-ui-to-design-system`,
+  `audit-design-system-health` and `code-native-ui-ideation` on their new
+  fixtures.
 - Execution cases for `align-ui-to-design-system`, `audit-design-system-health`
   and `code-native-ui-ideation` now attach small synthetic repositories with
   the source their prompts refer to, in place of one-paragraph context notes.
