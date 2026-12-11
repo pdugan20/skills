@@ -17,6 +17,7 @@ import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import cast
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,42 +102,58 @@ def consistency_errors(pins: tuple[Pin, ...] = PINS, root: Path = ROOT) -> list[
     return errors
 
 
-def fetch_json(url: str) -> dict[str, object]:
+def fetch_json(url: str) -> object:
     headers = {"Accept": "application/json", "User-Agent": "pdugan20-skills-tool-pins"}
     token = os.environ.get("GITHUB_TOKEN")
     if token and url.startswith("https://api.github.com/"):
         headers["Authorization"] = f"Bearer {token}"
     with urlopen(Request(url, headers=headers), timeout=30) as response:
-        data: dict[str, object] = json.load(response)
-    return data
+        return json.load(response)
 
 
-def latest_release(source: str) -> tuple[str, datetime]:
-    """Return the newest stable version of a source and when it was published."""
+def release_history(source: str) -> list[tuple[str, datetime]]:
+    """Return a source's stable releases with their publication times."""
     kind, name = source.split(":", 1)
     if kind == "npm":
-        document = fetch_json(f"https://registry.npmjs.org/{name}")
-        version = str(document["dist-tags"]["latest"])  # type: ignore[index]
-        published = str(document["time"][version])  # type: ignore[index]
+        document = cast(dict[str, dict[str, str]], fetch_json(f"https://registry.npmjs.org/{name}"))
+        entries = [
+            (version, published)
+            for version, published in document["time"].items()
+            if version not in {"created", "modified"}
+        ]
     else:
-        document = fetch_json(f"https://api.github.com/repos/{name}/releases/latest")
-        version = str(document["tag_name"]).removeprefix("v")
-        published = str(document["published_at"])
-    return version, datetime.fromisoformat(published.replace("Z", "+00:00"))
+        url = f"https://api.github.com/repos/{name}/releases?per_page=100"
+        listing = cast(list[dict[str, object]], fetch_json(url))
+        entries = [
+            (str(release["tag_name"]).removeprefix("v"), str(release["published_at"]))
+            for release in listing
+            if not release["draft"] and not release["prerelease"]
+        ]
+    return [
+        (version, datetime.fromisoformat(published.replace("Z", "+00:00")))
+        for version, published in entries
+        if re.fullmatch(VERSION, version)
+    ]
 
 
 def version_key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
+def newest_eligible(releases: list[tuple[str, datetime]], now: datetime) -> tuple[str, datetime] | None:
+    """Pick the newest release that has been out at least as long as the cooldown."""
+    eligible = [release for release in releases if now - release[1] >= COOLDOWN]
+    return max(eligible, key=lambda release: version_key(release[0]), default=None)
+
+
 def outdated_pins(now: datetime, pins: tuple[Pin, ...] = PINS, root: Path = ROOT) -> list[str]:
-    """Report pins behind a release that has been out longer than the cooldown."""
+    """Report pins behind the newest release that has cleared the cooldown."""
     reports = []
     for pin in pins:
         pinned = max(set().union(*pinned_versions(pin, root).values()), key=version_key)
-        latest, published = latest_release(pin.source)
-        if version_key(latest) > version_key(pinned) and now - published >= COOLDOWN:
-            reports.append(f"{pin.name}: pinned {pinned}, {latest} released {published.date().isoformat()}")
+        newest = newest_eligible(release_history(pin.source), now)
+        if newest and version_key(newest[0]) > version_key(pinned):
+            reports.append(f"{pin.name}: pinned {pinned}, {newest[0]} released {newest[1].date().isoformat()}")
     return reports
 
 

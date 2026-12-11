@@ -44,21 +44,28 @@ class ToolPinTests(unittest.TestCase):
             errors = check_tool_pins.consistency_errors((PIN,), root)
         self.assertEqual(errors, ["Example: no pinned version found in b.txt"])
 
-    def test_outdated_respects_the_cooldown(self) -> None:
+    def test_outdated_uses_the_newest_release_past_the_cooldown(self) -> None:
         now = datetime(2026, 12, 10, tzinfo=UTC)
+        history = [
+            ("1.2.3", datetime(2026, 9, 1, tzinfo=UTC)),
+            ("1.3.0", datetime(2026, 11, 1, tzinfo=UTC)),
+            ("1.3.1", datetime(2026, 12, 9, tzinfo=UTC)),
+        ]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write(root, "example@1.2.3", "example@1.2.3")
-            recent = ("1.10.0", datetime(2026, 12, 8, tzinfo=UTC))
-            with patch.object(check_tool_pins, "latest_release", return_value=recent):
-                self.assertEqual(check_tool_pins.outdated_pins(now, (PIN,), root), [])
-            older = ("1.10.0", datetime(2026, 11, 1, tzinfo=UTC))
-            with patch.object(check_tool_pins, "latest_release", return_value=older):
-                self.assertEqual(
-                    check_tool_pins.outdated_pins(now, (PIN,), root),
-                    ["Example: pinned 1.2.3, 1.10.0 released 2026-11-01"],
-                )
+            with patch.object(check_tool_pins, "release_history", return_value=history):
+                reports = check_tool_pins.outdated_pins(now, (PIN,), root)
+        self.assertEqual(reports, ["Example: pinned 1.2.3, 1.3.0 released 2026-11-01"])
 
+    def test_a_release_inside_the_cooldown_is_not_reported(self) -> None:
+        now = datetime(2026, 12, 10, tzinfo=UTC)
+        history = [("1.2.3", datetime(2026, 9, 1, tzinfo=UTC)), ("1.3.0", datetime(2026, 12, 8, tzinfo=UTC))]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, "example@1.2.3", "example@1.2.3")
+            with patch.object(check_tool_pins, "release_history", return_value=history):
+                self.assertEqual(check_tool_pins.outdated_pins(now, (PIN,), root), [])
 
 if __name__ == "__main__":
     unittest.main()
