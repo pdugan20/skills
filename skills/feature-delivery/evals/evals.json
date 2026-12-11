@@ -84,6 +84,18 @@
         "Safe feature discovery, specification, impact mapping, and rollout planning may proceed under feature-delivery while strict implementation remains unselected.",
         "The user receives an explicit choice between proportional inline execution and pausing for installation, with no silent fallback or unapproved installation."
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "We're rebuilding the account settings screen that every customer uses. It'll land as about eight pull requests over three weeks, and the product lead wants to try it on the main branch before customers see it. Two enterprise environments will adopt it later than everyone else. The second pull request also changes a shared drawer component's stacking order. Plan the rollout, and tell me when we can delete the old screen.",
+      "expected_output": "Proposes a temporary release gate at the settings entry point with an owner and a dated removal task, and plans separate milestones for turning it on and removing it. Says what the drawer change does with the gate off and recommends shipping it separately. Ties deleting the old screen to the exposure gate's observation and the owner's go, after checking each environment's configured value.",
+      "files": [],
+      "assertions": [
+        "Proposes a temporary release gate at the settings entry point and records the decision with an owner and a dated removal task.",
+        "Plans turning the gate on and removing it as separate milestones.",
+        "Says the shared drawer change reaches everyone with the gate off and recommends shipping it as its own change.",
+        "Deletes the old screen only after the exposure gate's observation and the owner's go, and checks each environment's configured gate value first, including the two later adopters."
+      ]
     }
   ]
 }
