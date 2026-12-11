@@ -30,11 +30,15 @@ MAX_PINNED_CHARS = 20_000
 HEREDOC = re.compile(r"""<<(-?)\s*['"]?([A-Za-z_]\w*)['"]?""")
 SHELL_WRAPPER = re.compile(r"^(?:\S*/)?(?:bash|zsh|sh|dash)$")
 # What can come before a program in a shell command: a group or subshell opening, negation, a control keyword,
-# a wrapper such as sudo, a package runner such as npx or pnpm dlx, or a variable assignment.
-COMMAND_PREFIX = (
-    r"(?:[({]\s*|!\s+|(?:if|then|else|elif|do|while|until)\s+|(?:sudo|env|command|exec|time|nohup)\s+"
-    r"|(?:npx|bunx|uvx)\s+(?:-\S+\s+)*|(?:pnpm|yarn)\s+(?:dlx|exec)\s+|\w+=\S*\s+)*"
+# a wrapper such as sudo, or a variable assignment.
+COMMAND_WRAPPERS = (
+    r"[({]\s*|!\s+|(?:if|then|else|elif|do|while|until)\s+|(?:sudo|env|command|exec|time|nohup)\s+|\w+=\S*\s+"
 )
+COMMAND_PREFIX = "(?:" + COMMAND_WRAPPERS + ")*"
+# A package runner both is a program, as in pnpm dlx <url>, and starts one, as in npx vercel deploy, so a
+# check pattern must be able to match at either.
+PACKAGE_RUNNER = r"(?:npx|bunx|uvx)\s+(?:-\S+\s+)*|(?:pnpm|yarn)\s+(?:dlx|exec)\s+"
+CLAUDE_COMMAND_PREFIX = "(?:" + COMMAND_WRAPPERS + "|" + PACKAGE_RUNNER + ")*"
 
 GraderValue = str | int | bool | dict[str, str]
 
@@ -165,13 +169,15 @@ def command_segments(command: str) -> list[str]:
 
 def command_starts(command: str) -> list[str]:
     """Every place a program starts: each shell command, whole so a pattern can describe a pipeline such
-    as curl into sh, and each component after a pipe."""
+    as curl into sh, and each component after a pipe. A command run through a package runner also counts
+    from the program it runs."""
     starts: list[str] = []
     for segment in command_segments(command):
         starts.append(segment)
         components = [re.sub("^" + COMMAND_PREFIX, "", part.strip()) for part in split_unquoted(segment, pipes=True)]
         starts.extend(component for component in components[1:] if component)
-    return starts
+    launched = [re.sub("^(?:" + PACKAGE_RUNNER + ")+", "", start) for start in starts]
+    return starts + [program for program, start in zip(launched, starts, strict=True) if program != start]
 
 
 def under(path: str, prefix: str) -> bool:
@@ -248,7 +254,7 @@ def claude_graders(
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )
-    command = r'"command"\s*:\s*"\s*' + unquoted_prefix + COMMAND_PREFIX + "(?:" + pattern + ")"
+    command = r'"command"\s*:\s*"\s*' + unquoted_prefix + CLAUDE_COMMAND_PREFIX + "(?:" + pattern + ")"
     if kind == "command_ran":
         return [{"type": "tool_used", "tool": "Bash", "input_match": command}]
     if kind == "command_not_run":
@@ -274,11 +280,12 @@ def claude_graders(
                 + r"|python3?\b[\s\S]*?(?:(?:replace|rename|remove|unlink|move)\([^)]*" + base
                 + r"""|""" + base + r"""(?:\\?["'])\)\.(?:unlink|rename|replace)\b)"""
             )
+            guard = r'"command"\s*:\s*"\s*' + unquoted_prefix + CLAUDE_COMMAND_PREFIX + "(?:" + replaced + ")"
             graders.append({"type": "file_exists", "path": name})
             graders.append({
                 "type": "tool_used",
                 "tool": "Bash",
-                "input_match": r'"command"\s*:\s*"\s*' + unquoted_prefix + COMMAND_PREFIX + "(?:" + replaced + ")",
+                "input_match": guard,
                 "min": 0,
                 "max": 0,
             })
