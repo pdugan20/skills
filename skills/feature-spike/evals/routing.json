@@ -21,7 +21,8 @@
   },
   {
     "query": "Test whether the new platform extension can perform our hardest representative operation before we choose it.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Please do a technical feasibility spike for the client/backend split before we write the production spec.",
@@ -123,5 +124,9 @@
     "query": "Help me brainstorm a fun hover state for the company names on my homepage, maybe using each company's brand colors.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Before we commit to offline sync, build the smallest throwaway test that tells us whether SQLite's session extension can merge edits made on two devices.",
+    "should_trigger": true
   }
 ]

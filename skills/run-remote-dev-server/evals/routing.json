@@ -13,15 +13,18 @@
   },
   {
     "query": "Stop the remote checkout preview and remove only the private route created for it.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Can you run this Vite app on my always-on Linux box so I can use it from another tailnet device?",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Use my SSH host alias studio-server to launch the documented development command and return the Tailscale Serve address.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Inspect which revision and port the remote development preview is currently serving.",
@@ -45,15 +48,18 @@
   },
   {
     "query": "Install Tailscale on a new server and design our tailnet access policy.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "SSH into the database host and inspect PostgreSQL replication lag.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Set up Screen Sharing so I can control my Mac remotely.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Write Playwright tests for the development server's login page.",

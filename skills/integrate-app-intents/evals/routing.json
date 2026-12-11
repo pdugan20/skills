@@ -13,19 +13,23 @@
   },
   {
     "query": "Upgrade these @AssistantIntent declarations to the current App Schema API.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Add AppIntentsTesting coverage for our entity query and Spotlight index.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Expose this action through AppShortcutsProvider with natural Siri phrases.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Build an interactive SnippetIntent result that can open the selected episode.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Annotate these visible rows with App Entity identifiers so Siri understands 'this one'.",
@@ -57,15 +61,18 @@
   },
   {
     "query": "Profile why this SwiftUI animation drops frames on device.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Implement the backend endpoint that marks an episode watched.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Add a Home Screen quick action using UIApplicationShortcutItem only.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Review our whole iOS project for modern Swift concurrency practices.",

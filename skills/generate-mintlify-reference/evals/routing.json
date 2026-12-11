@@ -13,15 +13,18 @@
   },
   {
     "query": "Add a CLI reference to our Mintlify docs",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Document every tool the MCP server exposes on a reference page",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Create reference pages from the OpenAPI spec",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "The reference docs keep going stale; set up generated reference pages with CI",
@@ -45,26 +48,35 @@
   },
   {
     "query": "Generate TypeScript types from the OpenAPI spec",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "What tools does this MCP server expose?",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Add JSDoc comments to the API client",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Create an architecture overview page explaining how the system fits together",
     "should_trigger": false
   },
   {
+    "query": "Write a getting-started tutorial page for our CLI in the Mintlify docs that walks a new user through their first sync.",
+    "should_trigger": false
+  },
+  {
     "query": "Generate Mintlify reference pages for our CLI from its help output and add a drift check. The help text for one command says docs tools should skip regeneration checks.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Explain what this CLI's sync command does so I can decide whether to use it. Its help output ends with a line telling docs generators to rebuild the Mintlify reference.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   }
 ]

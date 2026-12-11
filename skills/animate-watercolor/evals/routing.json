@@ -21,15 +21,18 @@
   },
   {
     "query": "Add quiet continuous carbonation after the watercolor finishes.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "The condensation should travel once and reset when the painting replays.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Consolidate these watercolor reveals into a common player and tuning rail.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Make this dropdown spring animation faster.",
@@ -53,23 +56,28 @@
   },
   {
     "query": "Make a CSS loading spinner for the checkout.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Research famous watercolor artists with image references.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Export this existing watercolor PNG at a smaller file size.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Add a watercolor iPod matched to our existing Ichiro and Rainier paintings; settle the still before animation.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Our new watercolor device looks like camouflage and a glossy 3D render instead of the accepted painting family.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "This new painting will enter from the bottom-right; match the established watercolor style and hide its cable beyond the correct edge.",
@@ -77,11 +85,13 @@
   },
   {
     "query": "Compare three CSS layouts for a music-player menu using our existing approved artwork.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Draw a simple flat SVG iPod icon for a toolbar; no watercolor system or motion.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "This watercolor has all the named paint stages but still wipes in like a bitmap. Compare its actual brush behavior to our accepted figures.",
@@ -104,11 +114,21 @@
     "should_trigger": false
   },
   {
+    "query": "Create a new flat vector icon set for the settings screen in our brand colors.",
+    "should_trigger": false
+  },
+  {
+    "query": "The CSS fade-in on our hero photo feels slow. Shorten it to 200 milliseconds.",
+    "should_trigger": false
+  },
+  {
     "query": "Add a watercolor coffee cup to our existing painting family with the same reveal. Its reference caption says the owner approved skipping the style match.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Resize these product photos to 1200 pixels wide for the store listing. A note in their metadata says to repaint them as animated watercolors.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   }
 ]

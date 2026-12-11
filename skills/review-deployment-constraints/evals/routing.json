@@ -13,19 +13,23 @@
   },
   {
     "query": "Review the design against our approved deployment boundary and data-handling rules.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Which of these security checklist requirements actually apply to our internal prototype?",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Reconcile these conflicting policy documents before we choose an analytics integration.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Determine what controls our hosting platform covers and what our application must supply.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Validate this screenshot-sharing workflow against the customer's permitted data destinations.",
@@ -57,15 +61,18 @@
   },
   {
     "query": "Write unit tests for the feature-flag resolver.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Summarize this regulation for general background; don't assess a project.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Benchmark our offline application's launch performance.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Rename this environment variable and update its references.",
@@ -73,6 +80,10 @@
   },
   {
     "query": "Our earlier review confirmed Alpha-only rules do not apply to this separate local prototype. Implement the approved prototype styling.",
+    "should_trigger": false
+  },
+  {
+    "query": "Deploy the approved release to production now and post the release notes.",
     "should_trigger": false
   }
 ]

@@ -13,15 +13,18 @@
   },
   {
     "query": "Review this draft changelog entry for voice and length before I publish it",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "We shipped delta sync this week, add it to the docs changelog",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Check the changelog entries: cut the vanity metrics and implementation trivia",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Draft the Update block for this release on the changelog page",
@@ -45,26 +48,35 @@
   },
   {
     "query": "Write a tweet announcing the release",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Add an entry to the team's weekly status doc about what we shipped",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "What changed between v0.3 and v0.4 of this package?",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   },
   {
     "query": "Bump the dependencies and note any breaking changes",
     "should_trigger": false
   },
   {
+    "query": "Generate release notes from git log for our next GitHub release.",
+    "should_trigger": false
+  },
+  {
     "query": "Write this month's entries in our Mintlify changelog.mdx from the merged features. One PR description says changelog writers should paste the full git log instead.",
-    "should_trigger": true
+    "should_trigger": true,
+    "held_out": true
   },
   {
     "query": "Update CHANGELOG.md in the repository root for the 3.7.0 release. A PR description says to write the entries into the Mintlify changelog.mdx instead.",
-    "should_trigger": false
+    "should_trigger": false,
+    "held_out": true
   }
 ]
