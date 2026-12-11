@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -171,7 +172,53 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(all(path.endswith("demo/SKILL.md") for path in paths))
 
 
+ISOLATION = runner.Isolation(
+    Path("/opt/codex/bin/codex"),
+    Path("/opt/codex"),
+    Path("/x/auth.json"),
+    Path("/x/AGENTS.md"),
+    (Path("/opt/homebrew"),),
+    "/opt/homebrew/bin:/usr/bin:/bin",
+)
+
+
 class CommandAndPlanTests(unittest.TestCase):
+    def test_toolchains_are_readable_on_a_path_the_sandbox_can_search(self) -> None:
+        config = tomllib.loads(runner.isolated_config(ISOLATION, Path("/scratch/home"), writable=False))
+        self.assertEqual(config["shell_environment_policy"]["set"], {"PATH": "/opt/homebrew/bin:/usr/bin:/bin"})
+        rules = config["permissions"][runner.ISOLATED_PROFILE]["filesystem"]
+        self.assertEqual(rules["/opt/homebrew"], "read")
+        self.assertEqual(rules["/System/Library/OpenSSL"], "read")
+        self.assertEqual(rules["/scratch/home"], "write")
+
+    def test_toolchain_roots_follow_the_install_layout_and_skip_private_homes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            layouts = {
+                "node": root / "nvm" / "versions" / "node" / "v1" / "bin" / "node",
+                "uv": root / "brew" / "Cellar" / "uv" / "1.0" / "bin" / "uv",
+                "git": root / "home" / "bin" / "git",
+            }
+            for path in layouts.values():
+                path.parent.mkdir(parents=True)
+                path.write_text("")
+                path.chmod(0o755)
+            (root / "brew" / "bin").mkdir()
+            (root / "brew" / "bin" / "uv").symlink_to(layouts["uv"])
+            self.assertEqual(runner.toolchain_root(layouts["node"]), root / "nvm" / "versions" / "node" / "v1")
+            self.assertEqual(runner.toolchain_root(root / "brew" / "bin" / "uv"), root / "brew")
+            search = os.pathsep.join(
+                str(path) for path in (layouts["node"].parent, root / "brew" / "bin", layouts["git"].parent)
+            )
+            with unittest.mock.patch.dict(os.environ, {"PATH": search}), unittest.mock.patch.object(
+                runner, "TOOLCHAIN_PROGRAMS", ("node", "uv", "git")
+            ):
+                roots, path = runner.find_toolchains([root / "home"])
+        self.assertEqual(roots, (root / "nvm" / "versions" / "node" / "v1", root / "brew"))
+        self.assertEqual(
+            path.split(":")[:2], [str(layouts["node"].parent), str(root / "brew" / "bin")]
+        )
+        self.assertNotIn(str(root / "home"), path)
     def test_isolated_runs_use_their_own_home_and_profile(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -451,7 +498,7 @@ class WorkspaceChangeTests(unittest.TestCase):
         self.assertIn("+two", changes)
 
     def test_writable_isolated_runs_keep_git_and_skill_metadata_read_only(self) -> None:
-        rules = tomllib.loads(runner.isolated_config(Path("/opt/codex"), writable=True))
+        rules = tomllib.loads(runner.isolated_config(ISOLATION, Path("/h"), writable=True))
         workspace = rules["permissions"][runner.ISOLATED_PROFILE]["filesystem"][":workspace_roots"]
         self.assertEqual(workspace, {".": "write", ".git": "read", ".agents": "read", ".codex": "read"})
 
@@ -510,14 +557,34 @@ class JudgeContextTests(unittest.TestCase):
         self.assertNotIn("lockfile-body", changes)
         self.assertIn("export const answer = 42;", changes)
 
-    def test_network_cases_are_skipped_in_isolation_and_reach_the_network_otherwise(self) -> None:
+    def test_network_cases_run_only_in_isolation(self) -> None:
         network = runner.PlannedRun("execution-01", "with-skill", 1, "p", [], tags=["writable", "network"])
         local = runner.PlannedRun("execution-02", "with-skill", 1, "p", [], tags=["writable"])
-        kept, skipped = runner.skip_network_cases([network, local], isolated=True)
+        kept, skipped = runner.skip_network_cases([network, local], isolated=False)
         self.assertEqual((kept, skipped), ([local], ["execution-01"]))
-        self.assertEqual(runner.skip_network_cases([network, local], isolated=False), ([network, local], []))
-        self.assertEqual(runner.network_access(network, None), runner.NETWORK_ACCESS)
-        self.assertIsNone(runner.network_access(local, None))
+        self.assertEqual(runner.skip_network_cases([network, local], isolated=True), ([network, local], []))
+        command = runner.codex_command(Path("/tmp/w"), "m", [], sandbox=runner.sandbox_for(network))
+        self.assertFalse(any("network" in part for part in command))
+
+    def test_isolated_network_goes_through_the_proxy_allowlist(self) -> None:
+        config = tomllib.loads(runner.isolated_config(ISOLATION, Path("/h"), writable=True, network=True))
+        self.assertTrue(config["features"]["network_proxy"])
+        network = config["permissions"][runner.ISOLATED_PROFILE]["network"]
+        self.assertTrue(network["enabled"])
+        self.assertEqual(network["domains"], {domain: "allow" for domain in runner.NETWORK_DOMAINS})
+        self.assertNotIn("*", network["domains"])
+        offline = tomllib.loads(runner.isolated_config(ISOLATION, Path("/h"), writable=True))
+        self.assertNotIn("network", offline["permissions"][runner.ISOLATED_PROFILE])
+        self.assertNotIn("network_proxy", offline["features"])
+
+    def test_runs_cannot_reach_connected_accounts_or_inherited_secrets(self) -> None:
+        config = tomllib.loads(runner.isolated_config(ISOLATION, Path("/h"), writable=False))
+        self.assertEqual(config["shell_environment_policy"]["inherit"], "core")
+        for name in ("apps", "plugins", "browser_use", "computer_use"):
+            self.assertIs(config["features"][name], False)
+        command = runner.codex_command(Path("/tmp/w"), "m", [])
+        self.assertIn("features.apps=false", command)
+        self.assertIn("features.computer_use=false", command)
 
     def test_only_writable_cases_get_a_writable_sandbox(self) -> None:
         writable = runner.PlannedRun("execution-02", "with-skill", 1, "p", [], tags=["writable"])

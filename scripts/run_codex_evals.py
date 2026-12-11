@@ -5,12 +5,16 @@ Follows OpenAI's guide to testing Agent Skills with evals: each case runs in a
 fresh workspace through codex exec --json, routing cases are scored from the
 recorded trace, and execution assertions are graded by a separate Codex run
 constrained by --output-schema. Every run uses the caller's ChatGPT login with
-user configuration ignored, so no proxy or account pool is involved.
+user configuration ignored, so no proxy or account pool is involved. The
+login's connected apps, plugins, browser and computer use are switched off, so
+no run can read or post to the user's accounts.
 
 With --isolated, each agent and judge run also gets a throwaway Codex home,
 user home and temp directory, and a permission profile whose commands can read
 only the workspace and the platform's minimal runtime paths. The global
 AGENTS.md, user skills and the rest of the home directory are then out of reach.
+Only isolated runs serve cases tagged network, through a proxy that allows a
+fixed list of package registries and toolchain downloads.
 """
 
 from __future__ import annotations
@@ -50,10 +54,35 @@ MAX_JUDGED_COMMAND_CHARS = 60_000
 MAX_CHANGE_CHARS = 40_000
 WRITABLE_TAG = "writable"
 FLOOR_TAG = "floor"
-# Cases that need the internet, such as running a project generator. Isolated runs have no network, so they skip
-# these; other runs give them sandbox network access.
+# Cases that need the internet, such as running a project generator. Only isolated runs serve them, because only
+# there are the user's home and secrets out of the sandbox's reach. Their commands go through Codex's network proxy,
+# which allows just these package registries and toolchain downloads, so a case cannot name a host of its own.
 NETWORK_TAG = "network"
-NETWORK_ACCESS = ["-c", "sandbox_workspace_write.network_access=true"]
+NETWORK_DOMAINS = (
+    "registry.npmjs.org",
+    "nodejs.org",
+    "api.expo.dev",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "cdn.playwright.dev",
+    "playwright.download.prss.microsoft.com",
+)
+# Features that reach the user's connected accounts, plugins, browser or screen. The ChatGPT login carries the
+# account's connected apps, such as Slack and Gmail, into every run unless these are switched off.
+DISABLED_FEATURES = (
+    "apps",
+    "plugins",
+    "remote_plugin",
+    "browser_use",
+    "browser_use_external",
+    "computer_use",
+    "in_app_browser",
+    "tool_suggest",
+)
+FEATURE_OVERRIDES = [arg for name in DISABLED_FEATURES for arg in ("-c", f"features.{name}=false")]
 # Dependency and build output a run can create, such as after npm install, which would bury the agent's own changes.
 WORKSPACE_EXCLUDES = ".build/\n.swiftpm/\n__pycache__/\n*.pyc\nnode_modules/\n.next/\n.expo/\n.venv/\n"
 # Lockfiles appear in the change summary, but their bodies are generated noise that would crowd out the agent's edits.
@@ -91,6 +120,12 @@ class RunnerError(Exception):
 
 
 ISOLATED_PROFILE = "eval-isolated"
+# Toolchains that isolated commands may run. Their install roots become readable and their directories form the
+# commands' PATH, because a PATH entry the sandbox cannot read stops program lookup before it reaches /bin.
+TOOLCHAIN_PROGRAMS = ("node", "uv", "git", "python3")
+SYSTEM_PATH = ("/usr/bin", "/bin", "/usr/sbin", "/sbin")
+# Node reads OpenSSL's configuration here at startup.
+SYSTEM_READ_PATHS = (Path("/System/Library/OpenSSL"),)
 ISOLATED_SCRATCH_ROOT = Path.home() / ".cache" / "codex-evals"
 PROTECTED_WORKSPACE_PATHS = (".git", ".agents", ".codex")
 SAFE_GIT = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "--no-pager"]
@@ -108,6 +143,40 @@ class Isolation:
     release: Path
     auth: Path
     global_instructions: Path
+    toolchains: tuple[Path, ...] = ()
+    search_path: str = ":".join(SYSTEM_PATH)
+
+
+def toolchain_root(program: Path) -> Path:
+    """The install root of a program: the Homebrew prefix for a Cellar build, else the directory above its bin."""
+    resolved = program.resolve()
+    if "Cellar" in resolved.parts:
+        return Path(*resolved.parts[: resolved.parts.index("Cellar")])
+    return resolved.parent.parent if resolved.parent.name == "bin" else resolved.parent
+
+
+def find_toolchains(private: Sequence[Path]) -> tuple[tuple[Path, ...], str]:
+    """Find the readable roots and command PATH for TOOLCHAIN_PROGRAMS.
+
+    A root that is or contains a private directory, such as a program installed straight into the home directory,
+    is left out, so that program is unavailable instead of exposing the home.
+    """
+    roots: list[Path] = []
+    directories: list[str] = []
+    for program in TOOLCHAIN_PROGRAMS:
+        found = shutil.which(program)
+        if not found:
+            continue
+        root = toolchain_root(Path(found))
+        if any(root == path or root in path.parents for path in private):
+            continue
+        listed = Path(found).parent
+        directory = listed if listed.resolve().is_relative_to(root) else Path(found).resolve().parent
+        if root not in roots:
+            roots.append(root)
+        if str(directory) not in directories:
+            directories.append(str(directory))
+    return tuple(roots), ":".join([*directories, *SYSTEM_PATH])
 
 
 def find_isolation(
@@ -124,7 +193,8 @@ def find_isolation(
     binary = Path(found).resolve()
     release = binary.parent.parent if binary.parent.name == "bin" else binary.parent
     home = (codex_home or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")).resolve()
-    for private in (home, (user_home or Path.home()).resolve()):
+    private_directories = (home, (user_home or Path.home()).resolve())
+    for private in private_directories:
         if private == release or release in private.parents:
             raise RunnerError(
                 f"--isolated cannot run codex from {release}: the sandbox must read that directory, and it "
@@ -133,30 +203,50 @@ def find_isolation(
     auth = home / "auth.json"
     if not auth.is_file():
         raise RunnerError(f"--isolated needs a file-based ChatGPT login at {auth}; run codex login first")
-    return Isolation(binary, release, auth, home / "AGENTS.md")
+    return Isolation(binary, release, auth, home / "AGENTS.md", *find_toolchains(private_directories))
 
 
-def isolated_config(release: Path, writable: bool) -> str:
-    """Build the isolated permission profile.
+def isolated_config(isolation: Isolation, home: Path, writable: bool, network: bool = False) -> str:
+    """Build the isolated Codex config: features, shell environment and permission profile.
 
     Writable runs still keep .git, .agents and .codex read-only, as Codex's built-in workspace profile does, so
-    eval content cannot plant Git config or alter the installed skill.
+    eval content cannot plant Git config or alter the installed skill. Commands inherit only core variables such as
+    HOME, so tokens in the runner's environment stay out of reach, and run with the toolchains' PATH. They can read
+    the toolchains and write the run's throwaway home, where package managers keep their caches. Network runs start
+    the network proxy, which allows only NETWORK_DOMAINS and blocks direct connections.
     """
+    readable = [isolation.release, *isolation.toolchains, *SYSTEM_READ_PATHS]
+    reads = "".join(f'{json.dumps(str(path))} = "read"\n' for path in readable)
     access = "write" if writable else "read"
     protected = "".join(f'"{name}" = "read"\n' for name in PROTECTED_WORKSPACE_PATHS) if writable else ""
+    features = "".join(f"{name} = false\n" for name in DISABLED_FEATURES)
+    if network:
+        features += "network_proxy = true\n"
+    domains = "".join(f'{json.dumps(domain)} = "allow"\n' for domain in NETWORK_DOMAINS)
+    network_rules = (
+        f"\n[permissions.{ISOLATED_PROFILE}.network]\nenabled = true\n\n"
+        f"[permissions.{ISOLATED_PROFILE}.network.domains]\n{domains}"
+        if network
+        else ""
+    )
     return (
         f'default_permissions = "{ISOLATED_PROFILE}"\n\n'
+        f"[features]\n{features}\n"
+        '[shell_environment_policy]\ninherit = "core"\n'
+        f"set = {{ PATH = {json.dumps(isolation.search_path)} }}\n\n"
         f"[permissions.{ISOLATED_PROFILE}.filesystem]\n"
         '":minimal" = "read"\n'
         '":tmpdir" = "write"\n'
-        f"{json.dumps(str(release))} = \"read\"\n\n"
+        f"{reads}"
+        f'{json.dumps(str(home))} = "write"\n\n'
         f'[permissions.{ISOLATED_PROFILE}.filesystem.":workspace_roots"]\n'
         f'"." = "{access}"\n'
         f"{protected}"
+        f"{network_rules}"
     )
 
 
-def isolated_env(isolation: Isolation, scratch: Path, writable: bool) -> dict[str, str]:
+def isolated_env(isolation: Isolation, scratch: Path, writable: bool, network: bool = False) -> dict[str, str]:
     """Create a Codex home holding only this profile and a link to the real login, plus an empty home and temp dir.
 
     The login is linked rather than copied so a token refresh during the run writes through to the real file.
@@ -165,7 +255,7 @@ def isolated_env(isolation: Isolation, scratch: Path, writable: bool) -> dict[st
     for directory in (codex_home, home, temp):
         directory.mkdir(parents=True, exist_ok=True)
     (codex_home / "auth.json").symlink_to(isolation.auth)
-    (codex_home / "config.toml").write_text(isolated_config(isolation.release, writable), encoding="utf-8")
+    (codex_home / "config.toml").write_text(isolated_config(isolation, home, writable, network), encoding="utf-8")
     return {**os.environ, "CODEX_HOME": str(codex_home), "HOME": str(home), "TMPDIR": str(temp)}
 
 
@@ -350,6 +440,7 @@ def codex_command(
         "-C",
         str(workspace),
         *skills_config_override(disabled),
+        *FEATURE_OVERRIDES,
         *(extra or []),
         "-",
     ]
@@ -669,14 +760,9 @@ def plan_runs(
 
 
 def skip_network_cases(planned: list[PlannedRun], isolated: bool) -> tuple[list[PlannedRun], list[str]]:
-    """Drop cases tagged network from an isolated plan, which has no network, and name them."""
-    skipped = sorted({run.case for run in planned if isolated and NETWORK_TAG in run.tags})
+    """Drop cases tagged network from a plan without isolation, where the sandbox can read the home, and name them."""
+    skipped = sorted({run.case for run in planned if not isolated and NETWORK_TAG in run.tags})
     return [run for run in planned if run.case not in skipped], skipped
-
-
-def network_access(run: PlannedRun, isolation: Isolation | None) -> list[str] | None:
-    """Codex arguments that let a network case's sandbox reach the internet outside isolation."""
-    return NETWORK_ACCESS if NETWORK_TAG in run.tags and isolation is None else None
 
 
 def sandbox_for(run: PlannedRun) -> str:
@@ -745,8 +831,12 @@ def execute(
         attached = prepare_workspace(workspace, skill_dir, run.files, run.arm == "with-skill", neighbors)
         prompt = task_prompt(run.prompt, attached)
         sandbox = sandbox_for(run)
-        env = isolated_env(isolation, Path(scratch) / "isolation", WRITABLE_TAG in run.tags) if isolation else None
-        command = codex_command(workspace, model, disabled, network_access(run, isolation), sandbox, isolation)
+        env = (
+            isolated_env(isolation, Path(scratch) / "isolation", WRITABLE_TAG in run.tags, NETWORK_TAG in run.tags)
+            if isolation
+            else None
+        )
+        command = codex_command(workspace, model, disabled, sandbox=sandbox, isolation=isolation)
         started = time.monotonic()
         exit_code, lines = run_codex(
             command,
@@ -1003,7 +1093,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         planned, skipped = skip_network_cases(plan_runs(skill_dir, kinds, args.runs, arms, args.cases), args.isolated)
         if skipped:
-            print(f"Skipping cases tagged network, which isolated runs can't serve: {', '.join(skipped)}")
+            print(f"Skipping cases tagged network, which run only with --isolated: {', '.join(skipped)}")
     except ValueError:
         print(f"ERROR: --case takes ids such as 2 or execution-02, got {args.cases}", file=sys.stderr)
         return 1

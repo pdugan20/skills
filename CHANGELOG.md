@@ -7,9 +7,10 @@ All notable changes to this project are documented in this file. The project fol
 ### Added
 
 - Execution cases can be tagged `network` when they can only be done with
-  the internet, such as running a project generator. Isolated Codex runs skip
-  them and record them under `skipped_cases`, and other runs give their
-  sandbox network access.
+  the internet, such as running a project generator. The Codex runner serves
+  them only with `--isolated`, through Codex's network proxy and a fixed list
+  of package registries and toolchain downloads, and other runs skip them and
+  record them under `skipped_cases`.
 - Every execution case now has a reference output, and every case with
   fixtures a failing one. Failing outputs for cases without checks name the
   assertions the judge should fail, and `--judge` grades them too. The 93
@@ -84,6 +85,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- Codex eval runs switch off the login's connected apps, plugins, browser use
+  and computer use, so a case can't read or post to Slack, Gmail or other
+  connected accounts. Isolated commands also inherit only core environment
+  variables, which keeps tokens in the runner's environment out of reach.
+- Isolated Codex runs can use the `node`, `uv`, `git` and `python3`
+  found on `PATH`, and package managers can keep caches in the run's
+  throwaway home.
 - The Codex judge's evidence now lists lockfiles without their bodies and
   leaves out dependency and build directories such as `node_modules/` and
   `.next/`, so generated files can't crowd out the agent's own changes.
