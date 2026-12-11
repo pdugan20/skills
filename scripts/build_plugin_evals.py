@@ -19,7 +19,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -31,6 +31,8 @@ MARKER = ".generated-plugin-evals"
 PRESERVED_ENTRIES = {MARKER, "results"}
 FIXTURE_PREFIX = PurePosixPath("evals/fixtures")
 OVERLAPS = Path("evals") / "overlaps.json"
+NEIGHBORS = Path("evals") / "neighbors.json"
+NEIGHBOR_PLUGIN = "neighbor-skills"
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
 READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"]
@@ -151,8 +153,28 @@ def write(path: Path, text: str, executable: bool = False) -> None:
         path.chmod(0o755)
 
 
-def plugin_reference(case_dir: Path, plugin_root: Path) -> list[str]:
-    return [Path(os.path.relpath(plugin_root, case_dir)).as_posix()]
+def plugin_reference(case_dir: Path, plugin_root: Path, extra: Sequence[Path] = ()) -> list[str]:
+    return [Path(os.path.relpath(plugin, case_dir)).as_posix() for plugin in (plugin_root, *extra)]
+
+
+def write_neighbor_plugin(output: Path, snapshot: Path) -> Path:
+    """Write a plugin of stub skills for the neighbors in the snapshot, for routing beside them in Claude."""
+    plugin = output / NEIGHBOR_PLUGIN
+    write(
+        plugin / ".claude-plugin" / "plugin.json",
+        json.dumps({"name": NEIGHBOR_PLUGIN, "version": "0.0.0",
+                    "description": "Stubs of the public skills installed beside this collection."}, indent=2) + "\n",
+    )
+    names: set[str] = set()
+    for neighbor in json.loads(snapshot.read_text(encoding="utf-8"))["skills"]:
+        # Claude skill names are lowercase and hyphenated, so a plugin prefix becomes part of the name.
+        name = re.sub(r"[^a-z0-9]+", "-", neighbor["name"].lower()).strip("-")
+        if name in names:
+            raise ConversionError(f"{NEIGHBORS}: two neighbors become the Claude skill name {name}")
+        names.add(name)
+        stub = f"---\nname: {name}\ndescription: {json.dumps(neighbor['description'])}\n---\n\nNeighbor stub.\n"
+        write(plugin / "skills" / name / "SKILL.md", stub)
+    return plugin
 
 
 def assertion_rubric(assertion: str) -> str:
@@ -274,7 +296,7 @@ def generate_execution_cases(
 
 
 def generate_routing_cases(
-    skill: str, skill_dir: Path, skill_out: Path, plugin_root: Path
+    skill: str, skill_dir: Path, skill_out: Path, plugin_root: Path, neighbors: Sequence[Path] = ()
 ) -> int:
     routing = load_json(skill_dir / "evals" / "routing.json")
     if not isinstance(routing, list):
@@ -296,7 +318,7 @@ def generate_routing_cases(
             "name": f"{skill}-routing-{index:02d}",
             "description": f"Routing eval: {skill} {expectation} trigger.",
             "tags": [skill, "routing", polarity, *(["held-out"] if case.get("held_out") is True else [])],
-            "plugins": plugin_reference(case_dir, plugin_root),
+            "plugins": plugin_reference(case_dir, plugin_root, neighbors),
             "allowed_tools": READ_ONLY_TOOLS,
             **ROUTING_LIMITS,
         }
@@ -317,7 +339,9 @@ def generate_routing_cases(
     return len(routing)
 
 
-def generate_overlap_cases(output: Path, plugin_root: Path, known: list[str]) -> int:
+def generate_overlap_cases(
+    output: Path, plugin_root: Path, known: list[str], neighbors: Sequence[Path] = ()
+) -> int:
     """Write one case per overlap query, graded on which of its group's skills fired.
 
     The expected skill gets a loads-<skill> grader and every other group skill a skips-<skill>
@@ -339,7 +363,7 @@ def generate_overlap_cases(output: Path, plugin_root: Path, known: list[str]) ->
                 "name": name,
                 "description": f"Overlap routing eval: {expected or 'no ' + group['name'] + ' skill'} should load.",
                 "tags": ["overlap", group["name"], *(["held-out"] if case.get("held_out") is True else [])],
-                "plugins": plugin_reference(case_dir, plugin_root),
+                "plugins": plugin_reference(case_dir, plugin_root, neighbors),
                 "allowed_tools": READ_ONLY_TOOLS,
                 **ROUTING_LIMITS,
             }
@@ -400,6 +424,7 @@ def build(
     root: Path = ROOT,
     skills: list[str] | None = None,
     kinds: tuple[str, ...] = ("execution", "routing"),
+    neighbors: bool = False,
 ) -> list[GeneratedSkill]:
     skills_root = root / "skills"
     known = available_skills(skills_root)
@@ -412,6 +437,8 @@ def build(
             raise ConversionError(f"skill name {name!r} cannot be matched safely")
 
     prepare_output(output)
+    # Routing and overlap cases can also load stubs of the skills installed beside this collection.
+    neighbor_plugins = [write_neighbor_plugin(output, root / NEIGHBORS)] if neighbors else []
     generated: list[GeneratedSkill] = []
     sources: dict[str, dict[str, object]] = {}
     for name in selected:
@@ -423,7 +450,7 @@ def build(
             else 0
         )
         routing = (
-            generate_routing_cases(name, skill_dir, skill_out, root)
+            generate_routing_cases(name, skill_dir, skill_out, root, neighbor_plugins)
             if "routing" in kinds
             else 0
         )
@@ -449,7 +476,9 @@ def build(
     # The overlap suite covers the whole collection, so only a full routing build includes it.
     if "routing" in kinds and not skills and (root / OVERLAPS).is_file():
         manifest["overlaps_sha256"] = sha256(root / OVERLAPS)
-        manifest["overlap_cases"] = generate_overlap_cases(output, root, known)
+        manifest["overlap_cases"] = generate_overlap_cases(output, root, known, neighbor_plugins)
+    if neighbors:
+        manifest["neighbors_sha256"] = sha256(root / NEIGHBORS)
     write(
         output / "manifest.json",
         json.dumps(manifest, indent=2) + "\n",
@@ -536,11 +565,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="also load every generated case in the pinned Claude CLI with a $0 cost ceiling",
     )
+    parser.add_argument(
+        "--neighbors",
+        action="store_true",
+        help="load stubs of the skills in evals/neighbors.json beside routing and overlap cases",
+    )
     args = parser.parse_args(argv)
     kinds = ("execution", "routing") if args.kind == "all" else (args.kind,)
     output = args.output.resolve()
     try:
-        generated = build(output, skills=args.skills, kinds=kinds)
+        generated = build(output, skills=args.skills, kinds=kinds, neighbors=args.neighbors)
     except ConversionError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

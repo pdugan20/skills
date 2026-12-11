@@ -63,6 +63,10 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(record_eval_run.row_problems(row), [])
         _, stopped = record_eval_run.codex_row(codex_document(completed_runs=7))
         self.assertTrue(stopped["partial"])
+        _, crowded = record_eval_run.codex_row(codex_document(
+            neighbors={"skills": 119, "sha256": "d" * 64}, description_shown={"chars": 104, "of": 480}))
+        self.assertEqual((crowded["neighbors"]["skills"], crowded["description_shown"]["chars"]), (119, 104))
+        self.assertEqual(record_eval_run.row_problems(crowded), [])
         older = {key: value for key, value in codex_document().items() if key not in ("finished_at", "planned_runs")}
         with self.assertRaisesRegex(ValueError, "pass --date"):
             record_eval_run.codex_row(older)

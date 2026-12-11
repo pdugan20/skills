@@ -68,6 +68,9 @@ MIN_ROUTING_EVALS_PER_CLASS = 8
 MIN_OVERLAP_CASES_PER_OUTCOME = 2
 OVERLAPS_PATH = ROOT / "evals" / "overlaps.json"
 OVERLAP_RESULTS_PATH = ROOT / "evals" / "overlap-results.jsonl"
+NEIGHBORS_PATH = ROOT / "evals" / "neighbors.json"
+# Organization and personal skills must never reach the public neighbor snapshot.
+PRIVATE_NEIGHBOR_PREFIXES = ("rune-", "maplibre-", "patrick-skills:")
 OVERLAP_RESULT_FIELDS = (
     "date", "runner", "runner_version", "model", "isolated", "trials", "overlaps_sha256", "groups",
 )
@@ -405,6 +408,34 @@ def validate_overlap_results(path: Path) -> list[str]:
     return errors
 
 
+def validate_neighbors(path: Path, skill_names: Iterable[str]) -> list[str]:
+    """Check the neighbor snapshot holds only named, described public skills outside this collection."""
+    if not path.is_file():
+        return []
+    label = display_path(path)
+    try:
+        snapshot = load_json(path)
+    except (json.JSONDecodeError, OSError) as error:
+        return [f"{label}: invalid JSON ({error})"]
+    neighbors = snapshot.get("skills") if isinstance(snapshot, dict) else None
+    if not isinstance(neighbors, list) or not neighbors:
+        return [f"{label}: needs a non-empty skills list"]
+    errors: list[str] = []
+    own = set(skill_names)
+    seen: set[str] = set()
+    for index, neighbor in enumerate(neighbors):
+        name = neighbor.get("name") if isinstance(neighbor, dict) else None
+        if not is_nonempty_string(name) or not is_nonempty_string(neighbor.get("description")):
+            errors.append(f"{label}: skills[{index}] needs a name and a description")
+            continue
+        if name in seen:
+            errors.append(f"{label}: {name} is listed twice")
+        seen.add(name)
+        if name.split(":")[-1] in own or name.startswith(PRIVATE_NEIGHBOR_PREFIXES) or ":rune-" in name:
+            errors.append(f"{label}: {name} is this collection's or a private skill")
+    return errors
+
+
 def validate_skill(skill_name: str, implicit: bool) -> list[str]:
     errors: list[str] = []
     skill_dir = ROOT / "skills" / skill_name
@@ -730,6 +761,7 @@ def validate(release_tag: str | None = None) -> list[str]:
     errors.extend(validate_overlap_groups(OVERLAPS_PATH, EXPECTED_SKILLS))
     errors.extend(validate_overlap_results(OVERLAP_RESULTS_PATH))
     errors.extend(validate_eval_results())
+    errors.extend(validate_neighbors(NEIGHBORS_PATH, EXPECTED_SKILLS))
 
     skills_config = load_json(ROOT / "skills.sh.json")
     assert isinstance(skills_config, dict)

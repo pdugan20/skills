@@ -27,7 +27,9 @@ REQUIRED_FIELDS = (
     "date", "runner", "runner_version", "model", "judge_model", "skill_md_sha256",
     "evals_json_sha256", "routing_json_sha256", "trials", "isolated", "partial", "statistics",
 )
-OPTIONAL_FIELDS = ("tokens", "seconds", "cost_usd")
+# neighbors and description_shown say whether a Codex run routed among the snapshot's neighbors and how much
+# of the skill's description its prompt showed.
+OPTIONAL_FIELDS = ("tokens", "seconds", "cost_usd", "neighbors", "description_shown")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 TEXT_FIELDS = ("runner_version", "model", "judge_model")
 CHECKSUM_FIELDS = ("skill_md_sha256", "evals_json_sha256", "routing_json_sha256")
@@ -69,6 +71,8 @@ def codex_row(
         "tokens": summary.get("tokens_by_arm"),
         "seconds": summary.get("seconds"),
         "cost_usd": None,
+        "neighbors": document.get("neighbors"),
+        "description_shown": document.get("description_shown"),
     }
     return str(document["skill"]), row
 

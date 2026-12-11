@@ -347,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
             with scratch_dir("codex-overlap-preflight-", isolation) as scratch:
                 workspace = Path(scratch) / "workspace"
                 prepare_workspace(workspace, collection[0], [], True, collection[1:])
-                preflight(workspace, skill, disabled, True, isolation)
+                preflight(workspace, skill, disabled, True, isolation, args.model)
     except (RunnerError, ConversionError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
