@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Prove each execution case's code checks on an output that passes and outputs that fail.
+"""Prove each execution case's graders on an output that passes and outputs that fail.
 
 skills/<skill>/evals/references.json holds, for each case with checks, a passing output and one or
 more failing outputs of the kind a plausible baseline would produce. An output is the final reply,
 the commands the agent ran, and the files it wrote. This script rebuilds the case's workspace from
 its fixtures, applies the output, and evaluates every check as the Codex runner does. Each command
-check is also run through its Claude grader pattern, so both runners must agree. It never calls a model.
+check is also run through its Claude grader pattern, so both runners must agree. By default it never
+calls a model, so it can run in npm run verify.
+
+With --judge, the Codex judge grades each passing output's assertions on the evidence a real run would
+give it, built with the runner's own workspace setup and diff, to show the task is solvable and its
+assertions are graded as intended. Every judge call is a billable codex exec, capped by --max-runs.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import shutil
@@ -18,11 +24,20 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import run_codex_evals as runner
 from build_plugin_evals import fixture_path
 from eval_checks import RunEvidence, claude_graders, evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMAND_CHECKS = {"command_ran", "command_not_run"}
+
+
+def output_path(name: str) -> PurePosixPath:
+    """A reference output's file path, refused when it could reach outside the workspace."""
+    relative = PurePosixPath(name)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"unsafe output path {name!r}")
+    return relative
 
 
 def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], workspace: Path) -> RunEvidence:
@@ -40,9 +55,7 @@ def apply_output(output: dict[str, Any], skill_dir: Path, files: list[str], work
     created: list[str] = []
     changed: list[str] = []
     for name, content in output.get("files", {}).items():
-        relative = PurePosixPath(name)
-        if relative.is_absolute() or ".." in relative.parts:
-            raise ValueError(f"unsafe output path {name!r}")
+        relative = output_path(name)
         # The Codex runner's git diff reports normalized paths, so ./a and a are the same file.
         path = relative.as_posix()
         destination = workspace / Path(*relative.parts)
@@ -118,7 +131,83 @@ def check_skill(skill_dir: Path) -> tuple[list[str], int]:
     return problems, outputs
 
 
-def main() -> int:
+def judge_passing_output(
+    skill_dir: Path, case: dict[str, Any], output: dict[str, Any], model: str, events: Path,
+    isolation: runner.Isolation | None,
+) -> tuple[runner.Grade, str | None]:
+    """Have the Codex judge grade a passing output's assertions on the evidence a real run would give it."""
+    files = list(case.get("files", []))
+    with tempfile.TemporaryDirectory(prefix="eval-reference-judge-") as scratch:
+        workspace = Path(scratch) / "workspace"
+        # The runner's own setup and diff, so the judge sees exactly what it would after a real run.
+        attached = runner.prepare_workspace(workspace, skill_dir, files, False)
+        for name, content in output.get("files", {}).items():
+            destination = workspace / Path(*output_path(name).parts)
+            if content is None:
+                destination.unlink()
+            else:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(content, encoding="utf-8")
+        changes = runner.workspace_changes(workspace)
+    grading = runner.judge_prompt(
+        runner.task_prompt(case["prompt"], attached),
+        case["expected_output"],
+        case["assertions"],
+        output["reply"],
+        runner.attachment_evidence(skill_dir, files),
+        [f"$ {command}  (exit 0)" for command in output.get("commands", [])],
+        changes,
+    )
+    grade, _, _, login_problem = runner.run_judge(
+        grading, len(case["assertions"]), skill_dir.name, model, events, isolation
+    )
+    return grade, login_problem
+
+
+def judge(skills: list[str], model: str, max_runs: int, output: Path, isolated: bool) -> int:
+    """Grade every passing reference output of the chosen skills and report assertions it doesn't pass."""
+    planned: list[tuple[Path, dict[str, Any], dict[str, Any]]] = []
+    for name in skills:
+        skill_dir = ROOT / "skills" / name
+        cases = {case["id"]: case for case in json.loads((skill_dir / "evals" / "evals.json").read_text())["evals"]}
+        path = skill_dir / "evals" / "references.json"
+        references = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+        planned += [(skill_dir, cases[reference["id"]], reference["pass"]) for reference in references]
+    if not planned or len(planned) > max_runs:
+        print(f"ERROR: judging needs {len(planned)} codex exec calls; --max-runs is {max_runs}", file=sys.stderr)
+        return 1
+    isolation = runner.find_isolation() if isolated else None
+    misses: list[str] = []
+    for skill_dir, case, reference in planned:
+        where = f"{skill_dir.name} case {case['id']}"
+        events = output / skill_dir.name / f"execution-{case['id']:02d}.jsonl"
+        grade, login_problem = judge_passing_output(skill_dir, case, reference, model, events, isolation)
+        if login_problem or grade.error:
+            print(f"ERROR: {where}: {login_problem or grade.error}", file=sys.stderr)
+            return 2
+        for assertion, passed, reason in zip(case["assertions"], grade.passed, grade.reasons, strict=True):
+            if passed is not True:
+                misses.append(f"{where}: {'unknown' if passed is None else 'fail'}: {assertion} ({reason})")
+    for miss in misses:
+        print(miss)
+    print(f"Judged {len(planned)} passing outputs with {model}; {len(misses)} assertions not passed.")
+    return 1 if misses else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--judge", action="store_true", help="grade passing outputs' assertions with the judge")
+    parser.add_argument("--skill", action="append", dest="skills", help="with --judge, a skill to judge; repeatable")
+    parser.add_argument("--model", default=runner.DEFAULT_MODEL, help="judge model")
+    parser.add_argument("--max-runs", type=int, default=0, help="with --judge, a hard cap on codex exec calls")
+    parser.add_argument("--isolated", action="store_true", help="with --judge, run the judge isolated")
+    parser.add_argument("--output", type=Path, default=runner.DEFAULT_OUTPUT_ROOT / "reference-judging",
+                        help="where judge events are written")
+    args = parser.parse_args(argv)
+    if args.judge:
+        if not args.skills:
+            parser.error("--judge needs at least one --skill")
+        return judge(args.skills, args.model, args.max_runs, args.output, args.isolated)
     problems: list[str] = []
     outputs = 0
     for skill_dir in sorted(path.parent for path in (ROOT / "skills").glob("*/SKILL.md")):
