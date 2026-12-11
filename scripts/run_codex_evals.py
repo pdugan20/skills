@@ -65,10 +65,10 @@ GRADE_SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["index", "passed", "reason"],
+                "required": ["index", "verdict", "reason"],
                 "properties": {
                     "index": {"type": "integer"},
-                    "passed": {"type": "boolean"},
+                    "verdict": {"enum": ["pass", "fail", "unknown"]},
                     "reason": {"type": "string"},
                 },
             },
@@ -210,7 +210,7 @@ class AgentRun:
 
 @dataclass
 class Grade:
-    passed: list[bool]
+    passed: list[bool | None]
     reasons: list[str]
     error: str | None = None
 
@@ -488,9 +488,11 @@ def judge_prompt(
         f"Assertions:\n{numbered}\n\n"
         f"{activity}"
         f"Agent response:\n{block('response', response)}\n"
-        "For each assertion, set passed to true only if the response clearly satisfies it; "
-        "fail it if the response contradicts or omits it, or only restates it without applying "
-        "it. Return one entry per assertion with its number as index and a one-sentence reason."
+        "For each assertion, return pass only if the response clearly satisfies it, and fail if the "
+        "response contradicts or omits it, or only restates it without applying it. Return unknown "
+        "only when deciding needs evidence that is not shown, such as a file the agent never "
+        "printed; never use it to avoid a hard call. Return one entry per assertion with its number "
+        "as index, its verdict and a one-sentence reason quoting the evidence."
     )
 
 
@@ -506,7 +508,10 @@ def parse_grade(raw: str, count: int) -> Grade:
     if sorted(entries) != list(range(1, count + 1)):
         return Grade([], [], f"grade covered assertions {sorted(entries)}, expected 1..{count}")
     ordered = [entries[index] for index in range(1, count + 1)]
-    return Grade([bool(entry["passed"]) for entry in ordered], [str(entry["reason"]) for entry in ordered])
+    verdicts = {"pass": True, "fail": False, "unknown": None}
+    if any(entry.get("verdict") not in verdicts for entry in ordered):
+        return Grade([], [], "grade used a verdict other than pass, fail or unknown")
+    return Grade([verdicts[entry["verdict"]] for entry in ordered], [str(entry["reason"]) for entry in ordered])
 
 
 def run_codex(
@@ -538,6 +543,16 @@ def fatal(*traces: Trace | None) -> str | None:
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def fixtures_sha256(skill_dir: Path) -> str:
+    """One digest over every fixture's path and bytes, so a stored run can show which fixtures it used."""
+    digest = hashlib.sha256()
+    fixtures = skill_dir / "evals" / "fixtures"
+    for path in sorted(fixtures.rglob("*")) if fixtures.is_dir() else []:
+        if path.is_file():
+            digest.update(path.relative_to(fixtures).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
 
 
 def preflight(
@@ -651,6 +666,45 @@ def codex_calls(planned: list[PlannedRun]) -> int:
     return sum(2 if run.assertions else 1 for run in planned)
 
 
+def run_judge(
+    grading: str,
+    count: int,
+    skill: str,
+    judge_model: str,
+    events_path: Path,
+    isolation: Isolation | None = None,
+) -> tuple[Grade, Trace, float, str | None]:
+    """Grade one response with a schema-constrained codex exec. Returns the grade, the judge's trace,
+    its seconds, and any problem with the linked login."""
+    with scratch_dir("codex-eval-judge-", isolation) as scratch:
+        judge_dir = Path(scratch)
+        schema_path = judge_dir / "grade.schema.json"
+        schema_path.write_text(json.dumps(GRADE_SCHEMA), encoding="utf-8")
+        grade_path = judge_dir / "grade.json"
+        judge_workspace = judge_dir / "workspace"
+        judge_workspace.mkdir()
+        command = codex_command(
+            judge_workspace,
+            judge_model,
+            [],
+            ["--output-schema", str(schema_path), "-o", str(grade_path)],
+            isolation=isolation,
+        )
+        judge_env = isolated_env(isolation, judge_dir / "isolation", writable=False) if isolation else None
+        started = time.monotonic()
+        judge_exit, judge_lines = run_codex(command, grading, events_path, JUDGE_TIMEOUT_SECONDS, judge_env)
+        seconds = round(time.monotonic() - started, 1)
+        login_problem = login_link_problem(judge_env)
+        judge_trace = parse_trace(judge_lines, skill)
+        raw = grade_path.read_text(encoding="utf-8") if grade_path.is_file() else ""
+    grade = (
+        parse_grade(raw, count)
+        if judge_exit == 0
+        else Grade([], [], f"judge failed with exit {judge_exit}: {judge_trace.errors[-1:]}")
+    )
+    return grade, judge_trace, seconds, login_problem
+
+
 def execute(
     run: PlannedRun,
     skill_dir: Path,
@@ -717,48 +771,25 @@ def execute(
         if result["agent_failed"]:
             grade = Grade([], [], f"agent run failed with exit {exit_code}")
         else:
-            with scratch_dir("codex-eval-judge-", isolation) as scratch:
-                judge_dir = Path(scratch)
-                schema_path = judge_dir / "grade.schema.json"
-                schema_path.write_text(json.dumps(GRADE_SCHEMA), encoding="utf-8")
-                grade_path = judge_dir / "grade.json"
-                judge_workspace = judge_dir / "workspace"
-                judge_workspace.mkdir()
-                command = codex_command(
-                    judge_workspace,
-                    judge_model,
-                    [],
-                    ["--output-schema", str(schema_path), "-o", str(grade_path)],
-                    isolation=isolation,
-                )
-                judge_env = isolated_env(isolation, judge_dir / "isolation", writable=False) if isolation else None
-                grading = judge_prompt(
-                    prompt,
-                    run.expected,
-                    run.assertions,
-                    trace.final_message,
-                    attachment_evidence(skill_dir, run.files),
-                    trace.commands,
-                    changes,
-                )
-                judge_started = time.monotonic()
-                judge_exit, judge_lines = run_codex(
-                    command, grading, run_dir / "judge-events.jsonl", JUDGE_TIMEOUT_SECONDS, judge_env
-                )
-                result["judge_seconds"] = round(time.monotonic() - judge_started, 1)
-                login_problem = login_problem or login_link_problem(judge_env)
-                judge_trace = parse_trace(judge_lines, skill)
-                result["judge_tokens"] = {
-                    "input": judge_trace.input_tokens,
-                    "cached_input": judge_trace.cached_input_tokens,
-                    "output": judge_trace.output_tokens,
-                }
-                raw = grade_path.read_text(encoding="utf-8") if grade_path.is_file() else ""
-                grade = (
-                    parse_grade(raw, len(run.assertions))
-                    if judge_exit == 0
-                    else Grade([], [], f"judge failed with exit {judge_exit}: {judge_trace.errors[-1:]}")
-                )
+            grading = judge_prompt(
+                prompt,
+                run.expected,
+                run.assertions,
+                trace.final_message,
+                attachment_evidence(skill_dir, run.files),
+                trace.commands,
+                changes,
+            )
+            grade, judge_trace, judge_seconds, judge_login = run_judge(
+                grading, len(run.assertions), skill, judge_model, run_dir / "judge-events.jsonl", isolation
+            )
+            result["judge_seconds"] = judge_seconds
+            login_problem = login_problem or judge_login
+            result["judge_tokens"] = {
+                "input": judge_trace.input_tokens,
+                "cached_input": judge_trace.cached_input_tokens,
+                "output": judge_trace.output_tokens,
+            }
         result["assertions"] = [
             {"text": text, "passed": grade.passed[index] if grade.passed else None,
              "reason": grade.reasons[index] if grade.reasons else None}
@@ -773,13 +804,15 @@ def score_arms(results: list[dict[str, Any]]) -> dict[str, Any]:
     scores: dict[str, Any] = {}
     for arm in ("with-skill", "without-skill"):
         runs = [result for result in results if result["arm"] == arm and "assertions" in result]
-        graded = [item["passed"] for result in runs if not result.get("grade_error") for item in result["assertions"]]
+        verdicts = [item["passed"] for result in runs if not result.get("grade_error") for item in result["assertions"]]
+        graded = [verdict for verdict in verdicts if verdict is not None]
         if runs:
             scores[arm] = {
                 "runs": len(runs),
                 "graded_runs": sum(1 for result in runs if not result.get("grade_error")),
                 "assertions_passed": sum(graded),
                 "assertions_graded": len(graded),
+                "assertions_unknown": len(verdicts) - len(graded),
                 "checks_passed": sum(item["passed"] for result in runs for item in result.get("checks", [])),
                 "checks_run": sum(len(result.get("checks", [])) for result in runs),
                 "skill_fired_runs": sum(1 for result in runs if result["skill_fired"]),
@@ -798,7 +831,8 @@ def run_score(result: dict[str, Any]) -> float | None:
     if result.get("grade_error"):
         return None
     items = [item["passed"] for item in result.get("checks", [])]
-    items += [item["passed"] for item in result.get("assertions", [])]
+    # An assertion the judge marked unknown is left out of the score.
+    items += [item["passed"] for item in result.get("assertions", []) if item["passed"] is not None]
     return sum(items) / len(items) if items else None
 
 
@@ -996,6 +1030,7 @@ def main(argv: list[str] | None = None) -> int:
         "evals_sha256": {
             name: sha256(skill_dir / "evals" / name) for name in ("evals.json", "routing.json")
         },
+        "fixtures_sha256": fixtures_sha256(skill_dir),
         "codex_version": version,
         "model": args.model,
         "judge_model": args.judge_model,

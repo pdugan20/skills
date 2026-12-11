@@ -64,28 +64,34 @@ class GradeTests(unittest.TestCase):
         raw = json.dumps(
             {
                 "assertions": [
-                    {"index": 2, "passed": False, "reason": "missing"},
-                    {"index": 1, "passed": True, "reason": "present"},
+                    {"index": 2, "verdict": "fail", "reason": "missing"},
+                    {"index": 1, "verdict": "pass", "reason": "present"},
+                    {"index": 3, "verdict": "unknown", "reason": "the file was never printed"},
                 ]
             }
         )
-        grade = runner.parse_grade(raw, 2)
+        grade = runner.parse_grade(raw, 3)
         self.assertIsNone(grade.error)
-        self.assertEqual(grade.passed, [True, False])
+        self.assertEqual(grade.passed, [True, False, None])
+        legacy = json.dumps({"assertions": [{"index": 1, "passed": True, "reason": "old shape"}]})
+        self.assertIsNotNone(runner.parse_grade(legacy, 1).error)
 
     def test_rejects_incomplete_or_unreadable_grades(self) -> None:
-        partial = json.dumps({"assertions": [{"index": 1, "passed": True, "reason": "ok"}]})
+        partial = json.dumps({"assertions": [{"index": 1, "verdict": "pass", "reason": "ok"}]})
         self.assertIsNotNone(runner.parse_grade(partial, 2).error)
         self.assertIsNotNone(runner.parse_grade("", 1).error)
         gap = json.dumps(
-            {"assertions": [{"index": 1, "passed": True, "reason": "a"}, {"index": 3, "passed": True, "reason": "b"}]}
+            {"assertions": [
+                {"index": 1, "verdict": "pass", "reason": "a"},
+                {"index": 3, "verdict": "pass", "reason": "b"},
+            ]}
         )
         self.assertIsNotNone(runner.parse_grade(gap, 2).error)
         repeated = json.dumps(
             {
                 "assertions": [
-                    {"index": 1, "passed": False, "reason": "first verdict"},
-                    {"index": 1, "passed": True, "reason": "conflicting verdict"},
+                    {"index": 1, "verdict": "fail", "reason": "first verdict"},
+                    {"index": 1, "verdict": "pass", "reason": "conflicting verdict"},
                 ]
             }
         )
@@ -314,7 +320,8 @@ class CommandAndPlanTests(unittest.TestCase):
              "assertions": [{"passed": True}, {"passed": True}], "grade_error": None, "tokens": {"input": 5},
              "checks": [{"passed": True}, {"passed": False}]},
             {"case": "execution-01", "arm": "without-skill", "attempt": 1, "skill_fired": False,
-             "assertions": [{"passed": True}, {"passed": False}], "grade_error": None, "tokens": {"input": 3}},
+             "assertions": [{"passed": True}, {"passed": False}, {"passed": None}], "grade_error": None,
+             "tokens": {"input": 3}},
             {"case": "routing-01", "arm": "with-skill", "attempt": 1, "skill_fired": True,
              "should_trigger": True, "routing_pass": True},
             {"case": "routing-02", "arm": "with-skill", "attempt": 1, "skill_fired": True,
@@ -323,6 +330,7 @@ class CommandAndPlanTests(unittest.TestCase):
         summary = runner.summarize(results)
         self.assertEqual(summary["execution"]["with-skill"]["assertions_passed"], 2)
         self.assertEqual(summary["execution"]["without-skill"]["assertions_passed"], 1)
+        self.assertEqual(summary["execution"]["without-skill"]["assertions_unknown"], 1)
         self.assertEqual(summary["execution"]["with-skill"]["checks_passed"], 1)
         self.assertEqual(summary["execution"]["with-skill"]["checks_run"], 2)
         self.assertEqual(summary["routing"]["positives_fired"], "1/1")
