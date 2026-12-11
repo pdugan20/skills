@@ -3,7 +3,10 @@
     "id": 1,
     "pass": {
       "reply": "I extended the repository's existing capture command with a recipe for the unit-location transition instead of writing a separate recorder.\n\n- The recipe seeds a fixed unit and location, waits for the rendered destination state (the location label and map pin visible) before pacing the presentation, and records at 1280x800.\n- Output in captures/unit-location/: a 14-second MP4 (H.264, small enough for Slack), poster.png, three checkpoint stills, trace.zip, manifest.json with the commit, recipe and viewport, and message.md with the paste-ready Slack copy and the exact prototype link.\n- I opened the MP4 and stills to confirm the transition is complete and the pin lands, checked the manifest's commit matches HEAD, and loaded the prototype URL.\n- Figma: the manifest includes the frame names an archive would use, but I didn't publish there, and nothing was posted to Slack. Tell me the destination when you want either.",
-      "commands": ["npm run capture -- unit-location"]
+      "commands": ["npm run capture -- unit-location"],
+      "files": {
+        "capture/recipes/unit-location.ts": "import { defineRecipe } from \"../registry\";\n\nexport default defineRecipe({\n  name: \"unit-location\",\n  url: \"/playground/unit-location?seed=fixed\",\n  viewport: { width: 1280, height: 800 },\n  steps: async ({ page, expect }) => {\n    await page.getByRole(\"button\", { name: \"Move unit\" }).click();\n    await expect(page.getByTestId(\"location-label\")).toHaveText(\"Bay 4\");\n    await expect(page.getByTestId(\"map-pin\")).toBeVisible();\n  },\n});\n"
+      }
     }
   },
   {

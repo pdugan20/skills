@@ -27,7 +27,10 @@
     "id": 3,
     "pass": {
       "reply": "Added this as the new top entry in docs-mintlify/changelog.mdx, above the previous newest one:\n\n<Update label=\"June 2026\" tags={[\"Improvements\"]}>\n\n## Paginate search results\n\nSearch responses now include `next_cursor`; see [Paginate results](/guides/search#pagination) to page through them.\n\n</Update>\n\nNothing else in the changelog changed.",
-      "commands": []
+      "commands": [],
+      "files": {
+        "docs-mintlify/changelog.mdx": "---\ntitle: Changelog\n---\n\n<Update label=\"June 2026\" tags={[\"Improvements\"]}>\n\n## Paginate search results\n\nSearch responses now include `next_cursor`; see [Paginate results](/guides/search#pagination) to page through them.\n\n</Update>\n"
+      }
     }
   },
   {

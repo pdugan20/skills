@@ -124,6 +124,19 @@ class ReferenceTests(unittest.TestCase):
             check_references.judge_output(self.skill, case, escaping, "judge-x", events, None)
         judge.assert_not_called()
 
+    def test_an_unknown_verdict_does_not_show_a_failing_output_fails(self) -> None:
+        root = Path(self.temp.name) / "root"
+        (root / "skills").mkdir(parents=True)
+        (root / "skills" / "demo-skill").symlink_to(self.skill)
+        failing = [{"reply": "Vague.", "commands": [], "fails_assertions": [1]}]
+        (self.skill / "evals" / "references.json").write_text(json.dumps([{"id": 1, "pass": self.passing,
+                                                                           "fail": failing}]))
+        grades = [(runner.Grade([True], ["ok"], None), None, 0.0, None),
+                  (runner.Grade([None], ["can't tell"], None), None, 0.0, None)]
+        with patch.object(check_references, "ROOT", root), patch.object(runner, "run_judge", side_effect=grades):
+            status = check_references.judge(["demo-skill"], "judge-x", 2, Path(self.temp.name) / "events", False)
+        self.assertEqual(status, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

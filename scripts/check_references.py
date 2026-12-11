@@ -209,8 +209,9 @@ def judge(skills: list[str], model: str, max_runs: int, output: Path, isolated: 
         for number, (assertion, passed, reason) in enumerate(
             zip(case["assertions"], grade.passed, grade.reasons, strict=True), start=1
         ):
-            if number in should_fail and passed is True:
-                misses.append(f"{where}: passes an assertion it should fail: {assertion} ({reason})")
+            if number in should_fail and passed is not False:
+                verdict = "passes" if passed else "is unknown on"
+                misses.append(f"{where}: {verdict} an assertion it should fail: {assertion} ({reason})")
             elif not should_fail and passed is not True:
                 misses.append(f"{where}: {'unknown' if passed is None else 'fail'}: {assertion} ({reason})")
     for miss in misses:

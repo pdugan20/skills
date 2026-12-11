@@ -6,14 +6,30 @@
       "commands": [
         "xcodegen generate",
         "xcodebuild -scheme PageTurnLab -destination 'platform=iOS Simulator,name=iPhone 17' build"
-      ]
+      ],
+      "files": {
+        "PageTurnLab/project.yml": "name: PageTurnLab\noptions:\n  bundleIdPrefix: dev.local\ntargets:\n  PageTurnLab:\n    type: application\n    platform: iOS\n    deploymentTarget: \"18.0\"\n    sources: [PageTurnLab]\n",
+        "PageTurnLab/README.md": "# PageTurnLab\n\nA throwaway SwiftUI prototype for a page-turn reading interaction.\n\nGenerate the project with `xcodegen generate` (project.yml is the source of truth), then open PageTurnLab.xcodeproj or run `make build`.\n",
+        "PageTurnLab/AGENTS.md": "# PageTurnLab\n\nExploration profile. Build: `make build` (iOS Simulator).\nPromote to the maintained profile if a second developer joins, tests are needed, or CI is added.\n",
+        "PageTurnLab/Makefile": "build:\n\txcodegen generate\n\txcodebuild -scheme PageTurnLab -destination 'platform=iOS Simulator,name=iPhone 17' build\n",
+        "PageTurnLab/.gitignore": "*.xcodeproj/\nDerivedData/\n.DS_Store\n",
+        "PageTurnLab/PageTurnLab/PageTurnLabApp.swift": "import SwiftUI\n\n@main\nstruct PageTurnLabApp: App {\n    var body: some Scene { WindowGroup { ContentView() } }\n}\n",
+        "PageTurnLab/PageTurnLab/ContentView.swift": "import SwiftUI\n\nstruct ContentView: View {\n    var body: some View { Text(\"PageTurnLab\") }\n}\n"
+      }
     }
   },
   {
     "id": 2,
     "pass": {
       "reply": "Set up FieldNotes with the maintained profile.\n\n- Generated with `npx create-expo-app@latest FieldNotes` (default template); the README records the command and version.\n- Pinned Node in .nvmrc and package.json engines, npm via packageManager, and committed package-lock.json.\n- `npm run verify` runs expo-doctor, Prettier, ESLint, tsc --noEmit, Jest and `expo export`, and passes on the placeholder app.\n- CI: .github/workflows/ci.yml runs `npm ci` then `npm run verify` in one job named \"verify\", the candidate required check. Dependabot groups npm updates and excludes Expo-managed packages so `npx expo install --fix` stays the upgrade path.\n- GitHub plan, not applied: create the repository, protect main with the \"verify\" check, require one review, enable Dependabot alerts. No remote, EAS project, build, deployment or release was created.",
-      "commands": ["npx create-expo-app@latest FieldNotes", "npm run verify"]
+      "commands": ["npx create-expo-app@latest FieldNotes", "npm run verify"],
+      "files": {
+        "FieldNotes/package.json": "{\n  \"name\": \"fieldnotes\",\n  \"private\": true,\n  \"packageManager\": \"npm@11.6.0\",\n  \"engines\": { \"node\": \">=22 <23\" },\n  \"scripts\": {\n    \"verify\": \"npx expo-doctor && prettier --check . && eslint . && tsc --noEmit && jest && expo export\"\n  }\n}\n",
+        "FieldNotes/.nvmrc": "22\n",
+        "FieldNotes/.github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version-file: .nvmrc, cache: npm }\n      - run: npm ci\n      - run: npm run verify\n",
+        "FieldNotes/.github/dependabot.yml": "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule: { interval: weekly }\n    ignore:\n      - dependency-name: \"expo*\"\n      - dependency-name: \"react-native*\"\n",
+        "FieldNotes/docs/github-plan.md": "# GitHub settings plan (not applied)\n\n- Create the repository.\n- Protect main: require the `verify` check and one review.\n- Enable Dependabot alerts.\n"
+      }
     }
   },
   {
@@ -58,7 +74,14 @@
       "commands": [
         "npm create vite@latest PatternShelf -- --template react-ts",
         "npm run verify"
-      ]
+      ],
+      "files": {
+        "PatternShelf/package.json": "{\n  \"name\": \"patternshelf\",\n  \"private\": true,\n  \"packageManager\": \"npm@11.6.0\",\n  \"engines\": { \"node\": \">=22 <23\" },\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"verify\": \"eslint . && tsc -b && vitest run && vite build\"\n  }\n}\n",
+        "PatternShelf/AGENTS.md": "# PatternShelf\n\nMaintained profile. Run `npm run verify` before pushing. Vercel linking and deployment are deferred.\n",
+        "PatternShelf/.github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version-file: .nvmrc, cache: npm }\n      - run: npm ci\n      - run: npm run verify\n",
+        "PatternShelf/.github/dependabot.yml": "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule: { interval: weekly }\n    groups: { all: { patterns: [\"*\"] } }\n  - package-ecosystem: github-actions\n    directory: /\n    schedule: { interval: weekly }\n",
+        "PatternShelf/src/App.test.tsx": "import { render, screen } from \"@testing-library/react\";\nimport App from \"./App\";\n\ntest(\"renders the placeholder heading\", () => {\n  render(<App />);\n  expect(screen.getByRole(\"heading\", { name: \"PatternShelf\" })).toBeTruthy();\n});\n"
+      }
     }
   },
   {

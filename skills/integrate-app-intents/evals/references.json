@@ -3,7 +3,12 @@
     "id": 1,
     "pass": {
       "reply": "Implemented the smallest foundation:\n\n- EpisodeEntity: an AppEntity value snapshot with a stable id (the episode's persisted UUID), title and show name. It's built from the @Model inside the model actor and never carries the model itself across the intent boundary.\n- EpisodeQuery: resolves identifiers and suggestions through a @ModelActor reader, so fetching works in background and cold launches.\n- MarkEpisodeWatchedIntent: perform() calls the existing WatchRepository.markWatched(episodeID:), which keeps the Firestore sync and its validation. The intent writes nothing directly.\n- Dependencies come from AppDependencyManager registration at launch, so they're available when the intent runs without UI, and tests can inject fakes.\n- Tests: identifier round-trip from model to entity, the intent calls the repository with the right ID, repository errors surface as intent errors, and a missing episode or signed-out user returns a clear error. These are unit tests; Siri itself isn't verified by them.",
-      "commands": []
+      "commands": [],
+      "files": {
+        "Sources/Intents/EpisodeEntity.swift": "import AppIntents\n\nstruct EpisodeEntity: AppEntity {\n    static let typeDisplayRepresentation: TypeDisplayRepresentation = \"Episode\"\n    static let defaultQuery = EpisodeQuery()\n    let id: UUID\n    let title: String\n    let showName: String\n    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: \"\\(title)\", subtitle: \"\\(showName)\") }\n}\n",
+        "Sources/Intents/MarkEpisodeWatchedIntent.swift": "import AppIntents\n\nstruct MarkEpisodeWatchedIntent: AppIntent {\n    static let title: LocalizedStringResource = \"Mark Episode Watched\"\n    @Parameter(title: \"Episode\") var episode: EpisodeEntity\n    @Dependency var repository: WatchRepository\n\n    func perform() async throws -> some IntentResult {\n        try await repository.markWatched(episodeID: episode.id)\n        return .result()\n    }\n}\n",
+        "Tests/IntentsTests/MarkEpisodeWatchedIntentTests.swift": "import Testing\n@testable import App\n\n@Test func marksTheResolvedEpisodeThroughTheRepository() async throws {\n    let repository = FakeWatchRepository()\n    var intent = MarkEpisodeWatchedIntent()\n    intent.episode = EpisodeEntity(id: .fixture, title: \"Pilot\", showName: \"Show\")\n    intent.repository = repository\n    _ = try await intent.perform()\n    #expect(repository.marked == [.fixture])\n}\n"
+      }
     }
   },
   {

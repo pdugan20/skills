@@ -42,7 +42,10 @@
       "commands": [
         "npm run dev",
         "npx playwright test e2e/project-card.spec.ts"
-      ]
+      ],
+      "files": {
+        "components/ProjectCard.module.css": ".card {\n  display: grid;\n  gap: var(--space-5);\n  padding: var(--space-4);\n  border-radius: var(--radius-md);\n}\n\n.title {\n  /* Bespoke editorial display type, kept on purpose. */\n  font-family: var(--font-display-editorial);\n  font-size: clamp(1.75rem, 4vw, 2.5rem);\n}\n\n.meta {\n  color: var(--color-text-muted);\n}\n\n.card:focus-visible {\n  composes: focus-ring from \"../styles/focus.module.css\";\n}\n"
+      }
     },
     "fail": [
       {
@@ -58,7 +61,10 @@
       "reply": "Recorded the row's contract first: it's a destructive settings action (\"Delete watch history\") with default, pressed, loading (spinner replaces the chevron, row disabled), and disabled (no account) states, a confirmation dialog, and Dynamic Type support.\n\nPeer rows are evidence, not authority. They're navigation rows, so their chevron and neutral tint don't apply to a destructive action.\n\nFixes, within this row only:\n- The label used a literal red; it now uses the semantic destructive color.\n- The row's minimum height didn't grow with Dynamic Type; it now uses the shared row height that scales.\n- The loading state wasn't announced; it now has an accessibility value of \"Deleting\".\n\nKept: the destructive role, the confirmation dialog and the loading behavior. I checked each state in the preview catalog at default and accessibility XL text sizes, and in VoiceOver in the simulator.",
       "commands": [
         "xcodebuild -scheme App -destination 'platform=iOS Simulator,name=iPhone 17' build"
-      ]
+      ],
+      "files": {
+        "Sources/Settings/DeleteHistoryRow.swift": "import SwiftUI\n\nstruct DeleteHistoryRow: View {\n    let state: DeleteState\n    let action: () -> Void\n    @ScaledMetric(relativeTo: .body) private var minHeight = Theme.Row.minHeight\n\n    var body: some View {\n        Button(role: .destructive, action: action) {\n            HStack {\n                Text(\"Delete watch history\")\n                    .foregroundStyle(Theme.Colors.destructive)\n                Spacer()\n                if state == .loading { ProgressView() }\n            }\n            .frame(minHeight: minHeight)\n        }\n        .disabled(state != .ready)\n        .accessibilityValue(state == .loading ? Text(\"Deleting\") : Text(\"\"))\n    }\n}\n"
+      }
     },
     "fail": [
       {

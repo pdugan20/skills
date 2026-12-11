@@ -131,7 +131,10 @@
     "id": 13,
     "pass": {
       "reply": "Recorded in repair/notes.md:\n- The logo repair is provisional. The outside-mask comparison passing only shows nothing else changed; it isn't visual acceptance, and the edges still read as crunchy.\n- Why the dark-pixel lightening failed: selecting dark pixels picks up fragments of the shadow, not the bevel's continuous shape, so lightening them breaks the edge into steps. The bevel needs to be treated as one connected feature.\n- Recipe evidence for this sprite: the clean version's settings and what was rejected. These are notes, not something the tooling enforces.\n\nNow the shell edge: I'm working only in the new shell region and leaving the provisional lettering as it is. I'll select the shell's edge as one connected contour, including its bevel, before making changes.",
-      "commands": []
+      "commands": [],
+      "files": {
+        "repair/notes.md": "# Logo repair notes\n\n- Status: provisional. Outside-mask comparison passed; visual acceptance has not.\n- Dark-pixel lightening fragments the shadow and can't rebuild the bevel; treat the bevel as one connected feature.\n- Recipe evidence: clean version settings recorded below; rejected attempts listed with reasons.\n"
+      }
     }
   },
   {
