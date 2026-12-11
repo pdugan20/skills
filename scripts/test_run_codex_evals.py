@@ -569,17 +569,22 @@ class JudgeContextTests(unittest.TestCase):
         ]
         trace = runner.parse_trace(lines, "demo")
         self.assertEqual(trace.raw_commands, ["swift test --filter Catchup"])
-        prompt = runner.judge_prompt("task", "expected", ["a"], "done", None, trace.commands, boundary="T")
+        prompt = runner.judge_prompt(
+            "task", "expected", ["a"], "done", None, trace.commands, boundary="T", outputs=trace.outputs
+        )
         self.assertIn("$ swift test --filter Catchup  (exit 0)\n  [earlier output omitted]\n", prompt)
         self.assertIn("  | Ran 2 tests: OK", prompt)
         self.assertNotIn("| line 0\n", prompt)
         self.assertIn("web search: ffprobe frame rate", prompt)
         self.assertIn('tool call: figma.whoami {"team": "x"}\n  | handle: P', prompt)
 
-    def test_command_lines_outlast_their_output_when_the_record_is_long(self) -> None:
-        noisy = [runner.command_record(f"step {index}", 0, "y" * 1_400) for index in range(60)]
-        prompt = runner.judge_prompt("task", "expected", ["a"], "done", None, noisy, boundary="T")
+    def test_whole_commands_outlast_their_output_when_the_record_is_long(self) -> None:
+        commands = [runner.command_record(f"step {index}", 0) for index in range(60)]
+        commands.append(runner.command_record("echo ready\ncat .env", 0))
+        outputs = [runner.quoted_tail("y" * 1_400)] * 61
+        prompt = runner.judge_prompt("task", "expected", ["a"], "done", None, commands, boundary="T", outputs=outputs)
         self.assertIn("$ step 59  (exit 0)", prompt)
+        self.assertIn("$ echo ready\ncat .env  (exit 0)", prompt)
         self.assertNotIn("omitted, so the command record is incomplete", prompt)
         self.assertIn("Some commands' output was left out", prompt)
         self.assertIn("$ step 0  (exit 0)\n  | y", prompt)

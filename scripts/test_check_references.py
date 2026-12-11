@@ -57,8 +57,8 @@ class ReferenceTests(unittest.TestCase):
         ]
         self.assertEqual(self.write(failing), [])
         record = check_references.command_evidence({"command": "swift test", "output": "OK", "exit_code": 1})
-        self.assertEqual(record, "$ swift test  (exit 1)\n  | OK")
-        self.assertEqual(check_references.command_evidence("ls"), "$ ls  (exit 0)")
+        self.assertEqual(record, ("$ swift test  (exit 1)", "\n  | OK"))
+        self.assertEqual(check_references.command_evidence("ls"), ("$ ls  (exit 0)", ""))
 
     def test_rewriting_a_file_with_its_own_contents_is_no_change(self) -> None:
         failing: list[dict[str, Any]] = [

@@ -78,11 +78,12 @@ def command_text(entry: str | dict[str, Any]) -> str:
     return entry if isinstance(entry, str) else str(entry["command"])
 
 
-def command_evidence(entry: str | dict[str, Any]) -> str:
-    """A reference command as the judge sees it, the same way a real run's command appears."""
+def command_evidence(entry: str | dict[str, Any]) -> tuple[str, str]:
+    """A reference command as the judge sees it, the same way a real run's command appears, and its quoted output."""
     if isinstance(entry, str):
-        return runner.command_record(entry, 0)
-    return runner.command_record(str(entry["command"]), entry.get("exit_code", 0), str(entry.get("output", "")))
+        return runner.command_record(entry, 0), ""
+    record = runner.command_record(str(entry["command"]), entry.get("exit_code", 0))
+    return record, runner.quoted_tail(str(entry.get("output", "")))
 
 
 def failing_checks(case: dict[str, Any], output: dict[str, Any], skill_dir: Path) -> tuple[set[int], list[str]]:
@@ -179,8 +180,9 @@ def judge_output(
         case["assertions"],
         output["reply"],
         runner.attachment_evidence(skill_dir, files),
-        [command_evidence(entry) for entry in output.get("commands", [])],
+        [command_evidence(entry)[0] for entry in output.get("commands", [])],
         changes,
+        outputs=[command_evidence(entry)[1] for entry in output.get("commands", [])],
     )
     grade, _, _, login_problem = runner.run_judge(
         grading, len(case["assertions"]), skill_dir.name, model, events, isolation

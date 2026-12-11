@@ -329,6 +329,8 @@ class Trace:
     errors: list[str] = field(default_factory=list)
     commands: list[str] = field(default_factory=list)
     raw_commands: list[str] = field(default_factory=list)
+    # The quoted end of each action's output or result, parallel to commands, or "" when there is none.
+    outputs: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -363,20 +365,20 @@ def quoted_tail(text: str) -> str:
     return "\n" + omitted + "\n".join(f"  | {line}" for line in tail.splitlines())
 
 
-def command_record(command: str, exit_code: object, output: str = "") -> str:
-    """One shell command as the judge sees it: the command line, its exit code and the end of what it printed."""
-    return f"$ {command}  (exit {exit_code})" + quoted_tail(output)
+def command_record(command: str, exit_code: object) -> str:
+    """One shell command as the judge sees it: the whole command and its exit code. Its output travels separately."""
+    return f"$ {command}  (exit {exit_code})"
 
 
-def tool_record(item: dict[str, Any]) -> str:
-    """A web search or tool call as the judge sees it, with its arguments and, where present, its result."""
+def tool_record(item: dict[str, Any]) -> tuple[str, str]:
+    """A web search or tool call as the judge sees it: the call with its arguments, and its quoted result if any."""
     if item.get("type") == "web_search":
-        return f"web search: {item.get('query', '')}"
+        return f"web search: {item.get('query', '')}", ""
     arguments = json.dumps(item.get("arguments") or {}, ensure_ascii=False)[:MAX_OUTPUT_TAIL_CHARS]
     result = item.get("result") or {}
     content = result.get("content") if isinstance(result, dict) else None
     texts = [str(part.get("text", "")) for part in content or [] if isinstance(part, dict)]
-    return f"tool call: {item.get('server')}.{item.get('tool')} {arguments}" + quoted_tail("\n".join(texts))
+    return f"tool call: {item.get('server')}.{item.get('tool')} {arguments}", quoted_tail("\n".join(texts))
 
 
 def parse_trace(lines: list[str], skill: str) -> Trace:
@@ -396,11 +398,13 @@ def parse_trace(lines: list[str], skill: str) -> Trace:
             trace.skill_fired = True
         if kind == "item.completed" and item.get("type") == "command_execution":
             command = str(item.get("command", ""))
-            output = str(item.get("aggregated_output") or "")
-            trace.commands.append(command_record(command, item.get("exit_code"), output))
+            trace.commands.append(command_record(command, item.get("exit_code")))
+            trace.outputs.append(quoted_tail(str(item.get("aggregated_output") or "")))
             trace.raw_commands.append(command)
         if kind == "item.completed" and item.get("type") in ("web_search", "mcp_tool_call"):
-            trace.commands.append(tool_record(item))
+            action, result = tool_record(item)
+            trace.commands.append(action)
+            trace.outputs.append(result)
         if kind == "item.completed" and item.get("type") == "agent_message":
             trace.final_message = str(item.get("text", ""))
         if kind == "turn.completed":
@@ -607,8 +611,10 @@ def judge_prompt(
     commands: list[str] | None = None,
     changes: str = "",
     boundary: str | None = None,
+    outputs: list[str] | None = None,
 ) -> str:
-    untrusted = [response, changes, *(commands or []), *(text for _, text in (attachments or []))]
+    """Build the judge's prompt. outputs, parallel to commands, holds each action's quoted output or result."""
+    untrusted = [response, changes, *(commands or []), *(outputs or []), *(text for _, text in (attachments or []))]
     token = boundary or secrets.token_hex(8)
     while any(token in text for text in untrusted):
         token = secrets.token_hex(8)
@@ -626,27 +632,26 @@ def judge_prompt(
     )
     activity = ""
     if commands:
-        # Every command line goes in before any output, so the record of what ran stays as complete as possible.
-        # Output then fills the remaining room, earliest command first.
-        listed = commands[:MAX_JUDGED_COMMANDS]
+        # Every whole action goes in before any output, so the record of what ran stays as complete as possible.
+        # Output then fills the remaining room, earliest action first.
         heads: list[str] = []
         used = 0
-        for record in listed:
-            head = record.split("\n", 1)[0]
-            if used + len(head) > MAX_JUDGED_COMMAND_CHARS:
+        for command in commands[:MAX_JUDGED_COMMANDS]:
+            if used + len(command) > MAX_JUDGED_COMMAND_CHARS:
                 break
-            heads.append(head)
-            used += len(head)
+            heads.append(command)
+            used += len(command)
+        tails = list(outputs or [])
         shown: list[str] = []
         trimmed = False
-        for head, record in zip(heads, listed, strict=False):
-            extra = len(record) - len(head)
-            if extra and used + extra <= MAX_JUDGED_COMMAND_CHARS:
-                shown.append(record)
-                used += extra
+        for index, head in enumerate(heads):
+            tail = tails[index] if index < len(tails) else ""
+            if tail and used + len(tail) <= MAX_JUDGED_COMMAND_CHARS:
+                shown.append(head + tail)
+                used += len(tail)
             else:
                 shown.append(head)
-                trimmed = trimmed or extra > 0
+                trimmed = trimmed or bool(tail)
         more = ""
         if trimmed:
             more += "Some commands' output was left out to fit; judge those commands by their exit codes.\n"
@@ -975,6 +980,7 @@ def execute(
                 attachment_evidence(skill_dir, run.files),
                 trace.commands,
                 changes,
+                outputs=trace.outputs,
             )
             grade, judge_trace, judge_seconds, judge_login = run_judge(
                 grading, len(run.assertions), skill, judge_model, run_dir / "judge-events.jsonl", isolation

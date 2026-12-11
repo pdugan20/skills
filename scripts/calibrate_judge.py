@@ -63,13 +63,15 @@ def judge_evidence(run_dir: Path, skill: str, result: dict[str, Any], source: Pa
     stored = run_dir / "runs" / result["case"] / f"{result['arm']}-{result['attempt']}"
     files = list(definition.get("files", []))
     lines = (stored / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    trace = runner.parse_trace(lines, skill)
     attached = [fixture_path(skill_dir, item)[1].as_posix() for item in files]
     return {
         "task": runner.task_prompt(definition["prompt"], attached),
         "expected": definition["expected_output"],
         "response": (stored / "final.md").read_text(encoding="utf-8"),
         "attachments": runner.attachment_evidence(skill_dir, files),
-        "commands": runner.parse_trace(lines, skill).commands,
+        "commands": trace.commands,
+        "outputs": trace.outputs,
         "changes": (stored / "changes.diff").read_text(encoding="utf-8") if (stored / "changes.diff").is_file() else "",
     }
 
@@ -92,6 +94,7 @@ def export(run_dirs: list[Path], output: Path, source: Path = ROOT) -> int:
                     "response": evidence["response"],
                     "attachments": [{"path": path, "text": text} for path, text in evidence["attachments"]],
                     "commands": evidence["commands"],
+                    "outputs": evidence["outputs"],
                     "changes": evidence["changes"],
                     "label": None,
                     "note": "",
@@ -152,7 +155,9 @@ items.forEach((item, index) => {
   article.querySelector(".task").textContent = item.task;
   article.querySelector(".assertion").textContent = item.assertion;
   article.querySelector(".response").textContent = item.response;
-  article.querySelector(".commands").textContent = (item.commands || []).join("\\n") || "(none)";
+  const outputs = item.outputs || [];
+  article.querySelector(".commands").textContent =
+    (item.commands || []).map((command, index) => command + (outputs[index] || "")).join("\\n") || "(none)";
   article.querySelector(".changes").textContent = item.changes || "(none)";
   article.querySelector(".attachments").textContent =
     (item.attachments || []).map(file => "== " + file.path + "\\n" + file.text).join("\\n\\n") || "(none)";
@@ -207,6 +212,7 @@ def regrade(
             evidence["attachments"],
             evidence["commands"],
             evidence["changes"],
+            outputs=evidence["outputs"],
         )
         events = output.parent / "regrade-events" / result["case"] / f"{result['arm']}-{result['attempt']}.jsonl"
         grade, _, _, login_problem = runner.run_judge(grading, len(assertions), skill, judge_model, events, isolation)
