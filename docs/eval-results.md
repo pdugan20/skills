@@ -10,23 +10,41 @@ used the skill's current `SKILL.md`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | align-ui-to-design-system | claude | 2026-12-11 | claude-opus-5-5 | 3 | 98% | 95% | +3 (-3 to +8) | – / – | older SKILL.md |
 | align-ui-to-design-system | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
+| align-ui-to-design-system | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 79% / 100% | older SKILL.md |
 | analyze-ui-video | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | older SKILL.md |
+| analyze-ui-video | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 87% / 100% | older SKILL.md |
 | animate-watercolor | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 96% | older SKILL.md |
+| animate-watercolor | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 88% / 100% | older SKILL.md |
 | audit-design-system-health | claude | 2026-12-11 | claude-opus-5-5 | 3 | 99% | 97% | +3 (-0 to +6) | – / – | older SKILL.md |
 | audit-design-system-health | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
+| audit-design-system-health | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 73% / 100% | older SKILL.md |
 | bootstrap-repository | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 91% | older SKILL.md |
+| bootstrap-repository | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 89% / 100% | older SKILL.md |
 | capture-feature | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
+| capture-feature | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 69% / 100% | older SKILL.md |
 | code-native-ui-ideation | claude | 2026-12-11 | claude-opus-5-5 | 3 | 86% | 86% | -1 (-8 to +7) | – / – | older SKILL.md |
 | code-native-ui-ideation | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 95% | older SKILL.md |
+| code-native-ui-ideation | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 98% / 100% | older SKILL.md |
 | feature-delivery | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | older SKILL.md |
+| feature-delivery | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 88% / 100% | older SKILL.md |
 | feature-spike | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 98% | older SKILL.md |
 | feature-spike | codex | 2026-12-11 | gpt-6-astra | 1 | 61% | 35% | +26 (-13 to +64) | 100% / 100% | older SKILL.md |
+| feature-spike | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 79% / 100% | older SKILL.md |
 | generate-mintlify-reference | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 56% | older SKILL.md |
+| generate-mintlify-reference | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 90% / 100% | older SKILL.md |
 | integrate-app-intents | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | older SKILL.md |
+| integrate-app-intents | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 83% / 100% | older SKILL.md |
 | repair-photographic-assets | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
+| repair-photographic-assets | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 93% / 100% | older SKILL.md |
 | review-deployment-constraints | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 70% | older SKILL.md |
+| review-deployment-constraints | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 72% / 97% | older SKILL.md |
 | review-mintlify-docs | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 42% | older SKILL.md |
+| review-mintlify-docs | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 77% / 100% | older SKILL.md |
 | run-remote-dev-server | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
+| run-remote-dev-server | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 73% / 100% | older SKILL.md |
 | scaffold-mintlify-site | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 81% | older SKILL.md |
+| scaffold-mintlify-site | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 100% / 100% | older SKILL.md |
 | tune-mobile-client-performance | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
+| tune-mobile-client-performance | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 77% / 100% | older SKILL.md |
 | write-mintlify-changelog | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 52% | older SKILL.md |
+| write-mintlify-changelog | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 69% / 100% | older SKILL.md |
