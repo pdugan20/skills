@@ -212,6 +212,8 @@ Report every result per case, never per run. Trials of one case share a prompt a
 
 The spread of the case-level differences, not the trial count, limits what a suite can detect. Detecting a 15-point lift with 80% power at the 5% level takes about (2.8 × sd / 0.15)² cases, where sd is the standard deviation of the per-case differences: roughly 14 cases when sd is 0.2 and 31 when it is 0.3. Extra trials shrink the noise inside each case but not the spread between cases, so a skill with six to eight cases resolves only lifts near 30 points on its own. Add cases, or pool skills that share a claim, before reading a smaller difference as real.
 
+Record a run worth keeping with `npm run evals:record -- --codex <results.json>`, or `npm run evals:record -- --claude <aggregate-result.json> --model <model> --judge-model <model>` for a `claude plugin eval` run scoped to one skill. Each run becomes one line of the skill's `evals/results.jsonl` with the runner and its version, both models, the checksums of `SKILL.md` and both eval files, the trial count, whether the run was isolated or stopped early, the statistics above, and tokens, seconds or cost when the runner reports them. Transcripts stay in the ignored workspace. [Eval results](eval-results.md) is generated from those files and shows each skill's latest run per runner, including whether it used the current `SKILL.md`. `npm run validate` rejects incomplete rows and a table that no longer matches them.
+
 ### Routing evals
 
 `evals/routing.json` uses the trigger-eval shape from Anthropic's description optimization process:

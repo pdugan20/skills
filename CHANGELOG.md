@@ -43,6 +43,12 @@ All notable changes to this project are documented in this file. The project fol
   and how many cases were right in every trial, plus tokens and seconds per
   arm. `scripts/eval_stats.py` computes the same summary from a
   `claude plugin eval` result.
+- `npm run evals:record` keeps a Codex or Claude eval run as one line of
+  the skill's `evals/results.jsonl`: models, runner version, skill and eval
+  checksums, trials, statistics, and tokens, time or cost. The generated
+  [Eval results](docs/eval-results.md) page shows each skill's latest run, and
+  validation keeps both in step. `feature-spike` has the first row, a single-trial
+  Codex pilot.
 
 ### Changed
 

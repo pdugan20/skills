@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Record a kept eval run as one row in the skill's evals/results.jsonl.
+
+Model runs stay in the ignored agent-skills-workspace/ directory with their transcripts.
+This script keeps the part worth reviewing: which models and which version of the skill
+ran, how many trials, the statistics from eval_stats.py, and what the run cost. It also
+regenerates docs/eval-results.md, which shows each skill's latest recorded result.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from eval_stats import claude_cases, summarize_cases
+
+ROOT = Path(__file__).resolve().parents[1]
+TABLE = Path("docs") / "eval-results.md"
+REQUIRED_FIELDS = (
+    "date", "runner", "runner_version", "model", "judge_model", "skill_md_sha256",
+    "evals_json_sha256", "routing_json_sha256", "trials", "isolated", "partial", "statistics",
+)
+OPTIONAL_FIELDS = ("tokens", "seconds", "cost_usd")
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def codex_row(document: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Turn a run_codex_evals.py results.json into a row."""
+    summary = document["summary"]
+    finished = str(document.get("finished_at") or datetime.datetime.now(datetime.UTC).isoformat())
+    row = {
+        "date": finished[:10],
+        "runner": "codex",
+        "runner_version": document["codex_version"],
+        "model": document["model"],
+        "judge_model": document["judge_model"],
+        "skill_md_sha256": document["skill_md_sha256"],
+        "evals_json_sha256": document["evals_sha256"]["evals.json"],
+        "routing_json_sha256": document["evals_sha256"]["routing.json"],
+        "trials": document["runs_per_case"],
+        "isolated": document["isolated"],
+        "partial": document.get("completed_runs", 0) < document.get("planned_runs", 0),
+        "statistics": summary["statistics"],
+        "tokens": summary.get("tokens_by_arm"),
+        "seconds": summary.get("seconds"),
+        "cost_usd": None,
+    }
+    return str(document["skill"]), row
+
+
+def claude_row(
+    document: Mapping[str, Any], manifest: Mapping[str, Any], model: str, judge_model: str, root: Path = ROOT
+) -> tuple[str, dict[str, Any]]:
+    """Turn a claude plugin eval result for one skill into a row, with checksums from the generated suite."""
+    cases = claude_cases(document, root)
+    skills = {case.name.rsplit("-", 2)[0] for case in cases}
+    if len(skills) != 1:
+        raise ValueError(f"record one skill per run; this result covers {sorted(skills) or 'no known cases'}")
+    skill = skills.pop()
+    checksums = manifest["skills"][skill]
+    trials = max(len(case.get("arms", {}).get("with", [])) for case in document["cases"])
+    row = {
+        "date": datetime.date.today().isoformat(),
+        "runner": "claude",
+        "runner_version": document.get("claudeVersion"),
+        "model": model,
+        "judge_model": judge_model,
+        "skill_md_sha256": checksums["skill_md_sha256"],
+        "evals_json_sha256": checksums["evals_json_sha256"],
+        "routing_json_sha256": checksums["routing_json_sha256"],
+        "trials": trials,
+        "isolated": True,
+        "partial": bool(document.get("partial")),
+        "statistics": summarize_cases(cases),
+        "tokens": None,
+        "seconds": document.get("durationSeconds"),
+        "cost_usd": document.get("costUsd"),
+    }
+    return skill, row
+
+
+def rows(skill_dir: Path) -> list[dict[str, Any]]:
+    path = skill_dir / "evals" / "results.jsonl"
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def row_problems(row: Mapping[str, Any]) -> list[str]:
+    missing = [name for name in REQUIRED_FIELDS if row.get(name) is None]
+    unknown = sorted(set(row) - set(REQUIRED_FIELDS) - set(OPTIONAL_FIELDS))
+    problems = [f"missing {', '.join(missing)}"] if missing else []
+    if unknown:
+        problems.append(f"unknown fields {', '.join(unknown)}")
+    if row.get("runner") not in (None, "codex", "claude"):
+        problems.append("runner must be codex or claude")
+    return problems
+
+
+def percent(value: object) -> str:
+    return f"{value * 100:.0f}%" if isinstance(value, (int, float)) else "–"
+
+
+def difference(stats: Mapping[str, Any]) -> str:
+    mean = stats.get("mean")
+    if not isinstance(mean, (int, float)):
+        return "–"
+    text = f"{mean * 100:+.0f}"
+    low, high = stats.get("low"), stats.get("high")
+    if isinstance(low, (int, float)) and isinstance(high, (int, float)):
+        text += f" ({low * 100:+.0f} to {high * 100:+.0f})"
+    return text
+
+
+def results_table(root: Path = ROOT) -> str:
+    lines = [
+        "# Eval results",
+        "",
+        "Generated by `scripts/record_eval_run.py` from each skill's `evals/results.jsonl`. Each row is",
+        "the skill's latest recorded run for one runner. Scores are per-case means over trials, and the",
+        "difference is with-skill minus without-skill in percentage points with its 95% interval. The last",
+        "column says whether the run used the skill's current `SKILL.md`.",
+        "",
+        "| Skill | Runner | Date | Model | Trials | With skill | Without | Difference "
+        "| Routing precision / recall | Current |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for skill_dir in sorted(path.parent for path in (root / "skills").glob("*/SKILL.md")):
+        current = sha256(skill_dir / "SKILL.md")
+        latest: dict[str, dict[str, Any]] = {}
+        for row in rows(skill_dir):
+            latest[row["runner"]] = row
+        if not latest:
+            lines.append(f"| {skill_dir.name} | – | – | – | – | – | – | – | – | no recorded run |")
+            continue
+        for runner, row in sorted(latest.items()):
+            stats = row["statistics"]
+            execution = stats.get("execution", {})
+            routing = stats.get("routing", {})
+            lines.append(
+                f"| {skill_dir.name} | {runner} | {row['date']} | {row['model']} | {row['trials']} | "
+                f"{percent(execution.get('with_skill', {}).get('mean'))} | "
+                f"{percent(execution.get('without_skill', {}).get('mean'))} | "
+                f"{difference(execution.get('difference', {}))} | "
+                f"{percent(routing.get('precision'))} / {percent(routing.get('recall'))} | "
+                f"{'yes' if row['skill_md_sha256'] == current else 'older SKILL.md'}"
+                f"{', partial' if row['partial'] else ''} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--codex", type=Path, help="results.json from npm run evals:codex")
+    source.add_argument("--claude", type=Path, help="aggregate-result.json or --json output for one skill")
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=ROOT / "agent-skills-workspace" / "plugin-evals" / "manifest.json",
+        help="manifest.json from npm run evals:build, for Claude checksums",
+    )
+    parser.add_argument("--model", help="agent model of a Claude run")
+    parser.add_argument("--judge-model", help="judge model of a Claude run")
+    args = parser.parse_args(argv)
+
+    recorded: tuple[str, dict[str, Any]] | None = None
+    if args.codex:
+        recorded = codex_row(json.loads(args.codex.read_text(encoding="utf-8")))
+    elif args.claude:
+        if not args.model or not args.judge_model:
+            parser.error("--claude needs --model and --judge-model, which the result document does not record")
+        document = json.loads(args.claude.read_text(encoding="utf-8"))
+        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        recorded = claude_row(document, manifest, args.model, args.judge_model)
+    if recorded:
+        skill, row = recorded
+        problems = row_problems(row)
+        if problems:
+            print(f"ERROR: refusing to record {skill}: {'; '.join(problems)}", file=sys.stderr)
+            return 1
+        path = ROOT / "skills" / skill / "evals" / "results.jsonl"
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row, sort_keys=True) + "\n")
+        print(f"Recorded {row['runner']} run for {skill} in {path.relative_to(ROOT)}")
+    (ROOT / TABLE).write_text(results_table(), encoding="utf-8")
+    print(f"Updated {TABLE}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
