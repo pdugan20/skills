@@ -79,7 +79,9 @@ class ClaudeResultTests(unittest.TestCase):
             runs: list[dict[str, object]] = [{"score": 1.0}, {"score": 0.7}, {"score": 1.0}]
             # The cost ceiling skipped this run's judge graders, so its score covers only the free ones.
             skipped: dict[str, object] = {"score": 0.0, "skippedPaidGraders": True}
-            baseline: list[dict[str, object]] = [{"score": 0.6}] * 3
+            # A baseline run that ended on an API error scores 0 without grading.
+            failed: dict[str, object] = {"score": 0.0, "error": "API error: 429 Too Many Requests"}
+            baseline: list[dict[str, object]] = [{"score": 0.6}, {"score": 0.6}, {"score": 0.6}, failed]
             negative_runs: list[dict[str, object]] = [
                 {"graders": [{"name": "skill-not-fired", "passed": True}]},
                 {"graders": [{"name": "skill-not-fired", "passed": False}]},

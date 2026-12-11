@@ -54,6 +54,15 @@ def t_critical(degrees_of_freedom: int) -> float:
     return 1.96
 
 
+def fully_graded(run: Mapping[str, Any]) -> bool:
+    """A Claude run whose score reflects every grader: it didn't error, abort, or skip paid graders.
+
+    An errored run, including one that ended on an API error, scores 0 without grading, and a run
+    that hit the cost ceiling is scored on its free graders alone, so neither measures the skill.
+    """
+    return not (run.get("error") or run.get("aborted") or run.get("skippedPaidGraders"))
+
+
 def interval(values: Sequence[float], lowest: float = 0.0, highest: float = 1.0) -> dict[str, float | int | None]:
     """Mean with a 95% interval across cases, clamped to the possible range. One case gives no interval."""
     count = len(values)
@@ -122,8 +131,7 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
 
     Case names come from build_plugin_evals.py, <skill>-execution-<id> or <skill>-routing-<nn>.
     The skill's versioned eval files supply routing polarity and the floor tag, which
-    the result document does not carry. Execution means come from the runs themselves, leaving out
-    any run whose paid graders were skipped at the cost ceiling, since its score covers only the free ones.
+    the result document does not carry. Execution means come from the fully graded runs in each arm.
     """
     cases: list[CaseResult] = []
     for case in document.get("cases", []):
@@ -154,8 +162,8 @@ def claude_cases(document: Mapping[str, Any], root: Path) -> list[CaseResult]:
         tags: list[str] = next((item.get("tags", []) for item in manifest["evals"] if item["id"] == number), [])
         if "floor" in tags:
             continue
-        graded = [run for run in runs if not run.get("skippedPaidGraders")]
-        baseline = [run for run in case["arms"].get("without") or [] if not run.get("skippedPaidGraders")]
+        graded = [run for run in runs if fully_graded(run)]
+        baseline = [run for run in case["arms"].get("without") or [] if fully_graded(run)]
         if not graded:
             continue
         with_mean = statistics.fmean(float(run["score"]) for run in graded)
