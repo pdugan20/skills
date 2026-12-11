@@ -258,8 +258,9 @@ def claude_graders(
     # so \$( is literal and \\$( still runs. Outside quotes an escaped backslash or quote is one unit too, so \"
     # neither opens a string nor hides the command after it.
     # An escaped character outside quotes keeps a # right after it inside the word, so that # starts no comment.
+    # The prefix can cross newlines, and a # after a separator, pipe, group or newline starts a comment.
     unquoted_prefix = (
-        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"#*|\\\\\\[^"\\]#*|\\\\[^\\"]#*|\\[^"n\\]|(?:(?<=[^\s"])|(?<=\\"))#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
+        r"""(?:(?:\\"(?:[^\\$`]|\\\\\\\\|\\\\\\"|\\\\\\[^"\\]|\\\\[^\\"]|\\[^"\\]|\$(?!\())*?(?:\\"|(?=\$\(|`))|'[^']*'|\\\\\\\\|\\\\\\"#*|\\\\\\[^"\\]#*|\\\\[^\\"]#*|\\[^"n\\]|\\n|(?:(?<=[^\s";&|(n])|(?<=[^\\]n)|(?<=\\\\\\\\n)|(?<=\\"))#|#(?:[^\\"]|\\[^n])*(?=\\n|")"""
         r"""|<<-?\s*['\\"]*([A-Za-z_]\w*)['\\"]*(?:[^\\]|\\[^n])*?\\n[\s\S]*?\\n\s*\1(?=\\n|")|<<<|<(?!<)"""
         r"""|[^"'\\#<`$]|\$(?!\())*?(?:\\n|;|&&|\|\|?|\$\(|`)\s*)?"""
     )

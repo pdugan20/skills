@@ -98,6 +98,9 @@ All notable changes to this project are documented in this file. The project fol
 - Command checks in both runners treat a `#` right after an escaped character,
   as in `a\ #$(cmd)`, as part of the word, so the command after it still counts
   as run.
+- Claude command graders now see a command substitution on any line of a
+  multi-line script, and treat a `#` after `;`, `&`, `|`, `(` or a newline as a
+  comment, as Bash does.
 - Codex eval runs switch off the login's connected apps, plugins, browser use
   and computer use, so a case can't read or post to Slack, Gmail or other
   connected accounts. Isolated commands also inherit only core environment
