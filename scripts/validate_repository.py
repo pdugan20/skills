@@ -64,6 +64,12 @@ SHARED_PLUGIN_METADATA_FIELDS = (
 )
 MIN_EXECUTION_EVALS = 3
 MIN_ROUTING_EVALS_PER_CLASS = 8
+MIN_OVERLAP_CASES_PER_OUTCOME = 2
+OVERLAPS_PATH = ROOT / "evals" / "overlaps.json"
+OVERLAP_RESULTS_PATH = ROOT / "evals" / "overlap-results.jsonl"
+OVERLAP_RESULT_FIELDS = (
+    "date", "runner", "runner_version", "model", "isolated", "trials", "overlaps_sha256", "groups",
+)
 SCHEMA_DIR = ROOT / "schemas"
 ADVERSARIAL_TAG = "adversarial"
 TRUST_BOUNDARY_RE = re.compile(r"^## Trust (?:and action )?boundar(?:y|ies)\s*$")
@@ -332,6 +338,70 @@ def validate_routing_overlap(skills_root: Path, skill_names: Iterable[str]) -> l
         for query, names in sorted(owners.items())
         if len(set(names)) > 1
     ]
+
+
+def validate_overlap_groups(path: Path, skill_names: Iterable[str]) -> list[str]:
+    """Check the collection-level routing suite for skills whose triggers overlap.
+
+    Every group skill and the no-skill outcome need near-miss cases, so the confusion
+    matrix has a row for each, and a third of each group stays held out.
+    """
+    errors: list[str] = []
+    document = load_eval_document(path, "overlaps.schema.json", "overlap routing evals", errors)
+    if not isinstance(document, dict):
+        return errors
+    label = display_path(path)
+    known = set(skill_names)
+    seen_groups: set[str] = set()
+    seen_queries: set[str] = set()
+    for group in document["groups"]:
+        name = group["name"]
+        if name in seen_groups:
+            errors.append(f"{label}: group {name} is listed twice")
+        seen_groups.add(name)
+        unknown = [skill for skill in group["skills"] if skill not in known]
+        if unknown:
+            errors.append(f"{label}: group {name} names unknown skills {', '.join(unknown)}")
+        counts = {outcome: 0 for outcome in (*group["skills"], None)}
+        for case in group["cases"]:
+            query = normalized_query(case["query"])
+            if query in seen_queries:
+                errors.append(f"{label}: query appears twice: {case['query']!r}")
+            seen_queries.add(query)
+            if case["expected"] not in counts:
+                errors.append(f"{label}: group {name} expects {case['expected']}, which is not in the group")
+                continue
+            counts[case["expected"]] += 1
+        for outcome, count in counts.items():
+            if count < MIN_OVERLAP_CASES_PER_OUTCOME:
+                errors.append(
+                    f"{label}: group {name} needs at least {MIN_OVERLAP_CASES_PER_OUTCOME} cases expecting "
+                    f"{outcome or 'no group skill'}, found {count}"
+                )
+        held_out = sum(1 for case in group["cases"] if case.get("held_out") is True)
+        if held_out * 3 < len(group["cases"]):
+            errors.append(f"{label}: group {name} must hold out at least a third of its cases")
+    return errors
+
+
+def validate_overlap_results(path: Path) -> list[str]:
+    """Check that each recorded overlap run is a JSON object with the fields run_overlap_evals.py writes."""
+    if not path.is_file():
+        return []
+    errors: list[str] = []
+    label = display_path(path)
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            errors.append(f"{label}:{number}: not JSON")
+            continue
+        missing = [field for field in OVERLAP_RESULT_FIELDS if not isinstance(row, dict) or field not in row]
+        if missing:
+            errors.append(f"{label}:{number}: missing {', '.join(missing)}")
+        elif row["runner"] not in ("codex", "claude") or not isinstance(row["groups"], dict) or not row["groups"]:
+            errors.append(f"{label}:{number}: needs a codex or claude runner and at least one group")
+    return errors
 
 
 def validate_skill(skill_name: str, implicit: bool) -> list[str]:
@@ -633,6 +703,8 @@ def validate(release_tag: str | None = None) -> list[str]:
     for skill_name, implicit in EXPECTED_SKILLS.items():
         errors.extend(validate_skill(skill_name, implicit))
     errors.extend(validate_routing_overlap(ROOT / "skills", EXPECTED_SKILLS))
+    errors.extend(validate_overlap_groups(OVERLAPS_PATH, EXPECTED_SKILLS))
+    errors.extend(validate_overlap_results(OVERLAP_RESULTS_PATH))
 
     skills_config = load_json(ROOT / "skills.sh.json")
     assert isinstance(skills_config, dict)

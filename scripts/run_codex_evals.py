@@ -28,7 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -41,7 +41,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = ROOT / "agent-skills-workspace" / "codex-runs"
 DEFAULT_MODEL = "gpt-6-astra"
 USER_SKILL_ROOTS = (Path.home() / ".agents" / "skills", Path.home() / ".codex" / "skills", Path("/etc/codex/skills"))
-FATAL_ERROR_MARKERS = ("model_not_found", "not supported when using Codex", "401", "Unauthorized", "usage limit")
+FATAL_ERROR_MARKERS = (
+    "model_not_found", "not supported when using Codex", "401", "Unauthorized", "usage limit", "Too Many Requests",
+)
 AGENT_TIMEOUT_SECONDS = 900
 MAX_JUDGED_COMMANDS = 80
 MAX_JUDGED_COMMAND_CHARS = 60_000
@@ -310,9 +312,12 @@ def codex_command(
 
 
 def prepare_workspace(
-    workspace: Path, skill_dir: Path, files: list[str], with_skill: bool
+    workspace: Path, skill_dir: Path, files: list[str], with_skill: bool, neighbors: Sequence[Path] = ()
 ) -> list[str]:
-    """Create an isolated git workspace with the attached files and, for the skill arm, the skill."""
+    """Create an isolated git workspace with the attached files and, for the skill arm, the skill.
+
+    Neighbors are other skill directories installed beside it, so routing can be measured among them.
+    """
     workspace.mkdir(parents=True)
     subprocess.run(["git", "init", "--quiet"], cwd=workspace, check=True)
     attached: list[str] = []
@@ -323,12 +328,13 @@ def prepare_workspace(
         shutil.copy(source, destination)
         attached.append(target.as_posix())
     if with_skill:
-        # The evals folder holds the assertions, so the agent must not see it.
-        shutil.copytree(
-            skill_dir,
-            workspace / ".agents" / "skills" / skill_dir.name,
-            ignore=shutil.ignore_patterns("evals", "__pycache__"),
-        )
+        for installed in (skill_dir, *neighbors):
+            # The evals folder holds the assertions, so the agent must not see it.
+            shutil.copytree(
+                installed,
+                workspace / ".agents" / "skills" / installed.name,
+                ignore=shutil.ignore_patterns("evals", "__pycache__"),
+            )
     (workspace / ".git" / "info" / "exclude").write_text(WORKSPACE_EXCLUDES, encoding="utf-8")
     git = ["git", "-c", "user.name=dev", "-c", "user.email=dev@localhost"]
     subprocess.run([*git, "add", "-A"], cwd=workspace, check=True)
@@ -818,10 +824,13 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
-def run_all(
-    planned: list[PlannedRun], worker: Callable[[PlannedRun], dict[str, Any]], jobs: int
+def run_all[Run](
+    planned: list[Run], worker: Callable[[Run], dict[str, Any]], jobs: int
 ) -> list[dict[str, Any]]:
-    """Run evals concurrently. After a fatal error, cancel queued runs but keep every run that executed."""
+    """Run evals concurrently. After a fatal error, cancel queued runs but keep every run that executed.
+
+    Run is any planned run: this module's PlannedRun or run_overlap_evals.py's OverlapRun.
+    """
     results: list[dict[str, Any]] = []
     stopped = False
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
