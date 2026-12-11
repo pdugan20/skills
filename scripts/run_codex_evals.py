@@ -545,6 +545,16 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def fixtures_sha256(skill_dir: Path) -> str:
+    """One digest over every fixture's path and bytes, so a stored run can show which fixtures it used."""
+    digest = hashlib.sha256()
+    fixtures = skill_dir / "evals" / "fixtures"
+    for path in sorted(fixtures.rglob("*")) if fixtures.is_dir() else []:
+        if path.is_file():
+            digest.update(path.relative_to(fixtures).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
 def preflight(
     workspace: Path,
     skill: str,
@@ -1020,6 +1030,7 @@ def main(argv: list[str] | None = None) -> int:
         "evals_sha256": {
             name: sha256(skill_dir / "evals" / name) for name in ("evals.json", "routing.json")
         },
+        "fixtures_sha256": fixtures_sha256(skill_dir),
         "codex_version": version,
         "model": args.model,
         "judge_model": args.judge_model,

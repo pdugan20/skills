@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 import calibrate_judge
+import run_codex_evals
 
 
 class KappaTests(unittest.TestCase):
@@ -19,6 +21,8 @@ class KappaTests(unittest.TestCase):
         pairs = [("pass", "pass"), ("pass", "fail"), ("fail", "pass"), ("fail", "fail")]
         self.assertEqual(calibrate_judge.kappa(pairs), 0.0)
         self.assertIsNone(calibrate_judge.kappa([]))
+        # Both raters said pass every time: chance agreement is total, so kappa is undefined.
+        self.assertIsNone(calibrate_judge.kappa([("pass", "pass"), ("pass", "pass")]))
 
 
 class ScoreTests(unittest.TestCase):
@@ -43,6 +47,12 @@ class ExportTests(unittest.TestCase):
     def test_export_writes_blind_items_and_the_run_judge_verdicts(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            source = root / "source"
+            evals = source / "skills" / "demo-skill" / "evals"
+            evals.mkdir(parents=True)
+            definition = {"id": 1, "prompt": "Do the thing.", "expected_output": "Done.", "assertions": []}
+            (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [definition]}))
+            digests = {"evals.json": run_codex_evals.sha256(evals / "evals.json")}
             command = json.dumps({"type": "item.completed",
                                   "item": {"type": "command_execution", "command": "ls", "exit_code": 0}})
             for name, judge, passed in (("run-a", "judge-x", True), ("run-b", "judge-y", False)):
@@ -52,19 +62,21 @@ class ExportTests(unittest.TestCase):
                 (stored / "events.jsonl").write_text(command + "\n", encoding="utf-8")
                 (stored / "changes.diff").write_text("+ new line\n", encoding="utf-8")
                 assertions = [{"text": "Says done.", "passed": passed}, {"text": "Explains why.", "passed": None}]
-                results = {"skill": "demo-skill", "judge_model": judge, "results": [
+                results = {"skill": "demo-skill", "judge_model": judge, "evals_sha256": digests, "results": [
                     {"case": "execution-01", "arm": "with-skill", "attempt": 1, "grade_error": None,
                      "assertions": assertions},
                     {"case": "routing-01", "arm": "with-skill", "attempt": 1, "should_trigger": True},
                 ]}
                 (root / name / "results.json").write_text(json.dumps(results), encoding="utf-8")
-            definition = {"id": 1, "prompt": "Do the thing.", "expected_output": "Done.", "assertions": []}
-            with patch.object(calibrate_judge, "case_definition", return_value=definition):
-                calibrate_judge.export([root / "run-a", root / "run-b"], root / "out")
+            calibrate_judge.export([root / "run-a", root / "run-b"], root / "out", source)
             items = json.loads((root / "out" / "labels.json").read_text(encoding="utf-8"))
             first = json.loads((root / "out" / "verdicts-judge-x.json").read_text(encoding="utf-8"))
             second = json.loads((root / "out" / "verdicts-judge-y.json").read_text(encoding="utf-8"))
             page = (root / "out" / "label.html").read_text(encoding="utf-8")
+            # A run graded against other eval files is refused rather than shown with today's evidence.
+            (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": []}))
+            with self.assertRaisesRegex(ValueError, "run-a used different eval files"):
+                calibrate_judge.export([root / "run-a"], root / "out", source)
         # Two runs of the same case keep separate items, and each judge's verdicts stay in its own file.
         self.assertEqual([item["id"] for item in items], [
             "run-a/demo-skill/execution-01/with-skill-1/1", "run-a/demo-skill/execution-01/with-skill-1/2",
@@ -78,6 +90,9 @@ class ExportTests(unittest.TestCase):
         self.assertEqual((items[0]["commands"], items[0]["changes"]), (["$ ls  (exit 0)"], "+ new line\n"))
         self.assertNotIn("</script> safe", page)
         self.assertIn("<\\/script> safe", page)
+        script = page.rsplit("<script>", 1)[1].split("</script>", 1)[0]
+        if shutil.which("node"):
+            subprocess.run(["node", "--check", "--input-type=module", "-"], input=script, text=True, check=True)
 
 
 if __name__ == "__main__":

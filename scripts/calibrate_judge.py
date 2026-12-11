@@ -27,14 +27,26 @@ ROOT = Path(__file__).resolve().parents[1]
 VERDICT_TEXT = {True: "pass", False: "fail", None: "unknown"}
 
 
-def stored_runs(run_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def stored_runs(run_dir: Path, source: Path = ROOT) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Load a run's graded results, refusing one whose eval files differ from those in the source checkout.
+
+    The judge's evidence is rebuilt from the source checkout's case definitions and fixtures, so they
+    must be the ones the run used. Pass --source with a checkout at that version for an older run.
+    """
     document = json.loads((run_dir / "results.json").read_text(encoding="utf-8"))
+    skill_dir = source / "skills" / document["skill"]
+    same_evals = runner.sha256(skill_dir / "evals" / "evals.json") == document["evals_sha256"]["evals.json"]
+    # Runs from before fixtures_sha256 was recorded can only be checked against evals.json.
+    fixtures = runner.fixtures_sha256(skill_dir)
+    same_fixtures = document.get("fixtures_sha256", fixtures) == fixtures
+    if not same_evals or not same_fixtures:
+        raise ValueError(f"{run_dir.name} used different eval files than {source}; pass --source with that version")
     graded = [result for result in document["results"] if result.get("assertions") and not result.get("grade_error")]
     return document, graded
 
 
-def case_definition(skill: str, case: str) -> dict[str, Any]:
-    manifest = json.loads((ROOT / "skills" / skill / "evals" / "evals.json").read_text(encoding="utf-8"))
+def case_definition(skill: str, case: str, source: Path = ROOT) -> dict[str, Any]:
+    manifest = json.loads((source / "skills" / skill / "evals" / "evals.json").read_text(encoding="utf-8"))
     number = int(case.rsplit("-", 1)[1])
     return next(item for item in manifest["evals"] if item["id"] == number)
 
@@ -44,10 +56,10 @@ def item_id(run_dir: Path, skill: str, result: dict[str, Any], index: int) -> st
     return f"{run_dir.name}/{skill}/{result['case']}/{result['arm']}-{result['attempt']}/{index + 1}"
 
 
-def judge_evidence(run_dir: Path, skill: str, result: dict[str, Any]) -> dict[str, Any]:
+def judge_evidence(run_dir: Path, skill: str, result: dict[str, Any], source: Path = ROOT) -> dict[str, Any]:
     """Everything the judge received for a stored run, so people and other judges see the same evidence."""
-    definition = case_definition(skill, result["case"])
-    skill_dir = ROOT / "skills" / skill
+    definition = case_definition(skill, result["case"], source)
+    skill_dir = source / "skills" / skill
     stored = run_dir / "runs" / result["case"] / f"{result['arm']}-{result['attempt']}"
     files = list(definition.get("files", []))
     lines = (stored / "events.jsonl").read_text(encoding="utf-8").splitlines()
@@ -62,15 +74,15 @@ def judge_evidence(run_dir: Path, skill: str, result: dict[str, Any]) -> dict[st
     }
 
 
-def export(run_dirs: list[Path], output: Path) -> int:
+def export(run_dirs: list[Path], output: Path, source: Path = ROOT) -> int:
     items: list[dict[str, Any]] = []
     verdicts: dict[str, dict[str, str]] = {}
     for run_dir in run_dirs:
-        document, graded = stored_runs(run_dir)
+        document, graded = stored_runs(run_dir, source)
         skill = document["skill"]
         judged = verdicts.setdefault(document["judge_model"], {})
         for result in graded:
-            evidence = judge_evidence(run_dir, skill, result)
+            evidence = judge_evidence(run_dir, skill, result, source)
             for index, assertion in enumerate(result["assertions"]):
                 identifier = item_id(run_dir, skill, result, index)
                 items.append({
@@ -140,10 +152,10 @@ items.forEach((item, index) => {
   article.querySelector(".task").textContent = item.task;
   article.querySelector(".assertion").textContent = item.assertion;
   article.querySelector(".response").textContent = item.response;
-  article.querySelector(".commands").textContent = (item.commands || []).join("\n") || "(none)";
+  article.querySelector(".commands").textContent = (item.commands || []).join("\\n") || "(none)";
   article.querySelector(".changes").textContent = item.changes || "(none)";
   article.querySelector(".attachments").textContent =
-    (item.attachments || []).map(file => "== " + file.path + "\n" + file.text).join("\n\n") || "(none)";
+    (item.attachments || []).map(file => "== " + file.path + "\\n" + file.text).join("\\n\\n") || "(none)";
   const current = saved[item.id] || {};
   article.querySelectorAll("input[type=radio]").forEach(radio => {
     radio.checked = radio.value === current.label;
@@ -174,8 +186,10 @@ progress();
 """
 
 
-def regrade(run_dir: Path, judge_model: str, max_runs: int, output: Path, isolated: bool) -> int:
-    document, graded = stored_runs(run_dir)
+def regrade(
+    run_dir: Path, judge_model: str, max_runs: int, output: Path, isolated: bool, source: Path = ROOT
+) -> int:
+    document, graded = stored_runs(run_dir, source)
     if len(graded) > max_runs:
         print(f"ERROR: regrading needs {len(graded)} judge calls, above --max-runs {max_runs}", file=sys.stderr)
         return 1
@@ -183,7 +197,7 @@ def regrade(run_dir: Path, judge_model: str, max_runs: int, output: Path, isolat
     isolation = runner.find_isolation() if isolated else None
     verdicts: dict[str, str] = {}
     for result in graded:
-        evidence = judge_evidence(run_dir, skill, result)
+        evidence = judge_evidence(run_dir, skill, result, source)
         assertions = [item["text"] for item in result["assertions"]]
         grading = runner.judge_prompt(
             evidence["task"],
@@ -215,7 +229,8 @@ def kappa(pairs: list[tuple[str, str]]) -> float | None:
     left_pass = sum(left == "pass" for left, _ in pairs) / len(pairs)
     right_pass = sum(right == "pass" for _, right in pairs) / len(pairs)
     expected = left_pass * right_pass + (1 - left_pass) * (1 - right_pass)
-    return 1.0 if expected == 1 else round((observed - expected) / (1 - expected), 3)
+    # When both raters gave one answer throughout, chance agreement is total and kappa is undefined.
+    return None if expected == 1 else round((observed - expected) / (1 - expected), 3)
 
 
 def score(labels_path: Path, verdict_paths: list[Path]) -> dict[str, Any]:
@@ -245,20 +260,26 @@ def main(argv: list[str] | None = None) -> int:
     exporting = commands.add_parser("export")
     exporting.add_argument("runs", type=Path, nargs="+", help="run directories holding results.json")
     exporting.add_argument("--output", type=Path, required=True)
+    exporting.add_argument("--source", type=Path, default=ROOT, help="checkout holding the eval files the runs used")
     regrading = commands.add_parser("regrade")
     regrading.add_argument("run", type=Path)
     regrading.add_argument("--judge-model", required=True)
     regrading.add_argument("--max-runs", type=int, required=True)
     regrading.add_argument("--output", type=Path, required=True, help="verdicts-<judge>.json to write")
     regrading.add_argument("--isolated", action="store_true")
+    regrading.add_argument("--source", type=Path, default=ROOT, help="checkout holding the eval files the run used")
     scoring = commands.add_parser("score")
     scoring.add_argument("--labels", type=Path, required=True)
     scoring.add_argument("verdicts", type=Path, nargs="+")
     args = parser.parse_args(argv)
-    if args.command == "export":
-        return export(args.runs, args.output)
-    if args.command == "regrade":
-        return regrade(args.run, args.judge_model, args.max_runs, args.output, args.isolated)
+    try:
+        if args.command == "export":
+            return export(args.runs, args.output, args.source)
+        if args.command == "regrade":
+            return regrade(args.run, args.judge_model, args.max_runs, args.output, args.isolated, args.source)
+    except ValueError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
     print(json.dumps(score(args.labels, args.verdicts), indent=2))
     return 0
 
