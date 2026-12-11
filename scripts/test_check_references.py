@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import check_references
+import run_codex_evals as runner
 
 
 class ReferenceTests(unittest.TestCase):
@@ -73,6 +75,24 @@ class ReferenceTests(unittest.TestCase):
         failing = [{"reply": "x", "commands": [], "files": {"../escape.md": "x"}, "fails": [3]}]
         with self.assertRaisesRegex(ValueError, "unsafe output path"):
             self.write(failing)
+
+    def test_judge_sees_the_runner_evidence_for_the_passing_output(self) -> None:
+        case = json.loads((self.skill / "evals" / "evals.json").read_text())["evals"][0]
+        prompts: list[str] = []
+
+        def fake_judge(grading: str, count: int, *_: object) -> tuple[runner.Grade, None, float, None]:
+            prompts.append(grading)
+            return runner.Grade([False] * count, ["the reply skips it"] * count, None), None, 0.0, None
+
+        with patch.object(runner, "run_judge", side_effect=fake_judge):
+            grade, problem = check_references.judge_passing_output(
+                self.skill, case, self.passing, "judge-x", Path(self.temp.name) / "events.jsonl", None
+            )
+        self.assertEqual((grade.passed, problem), ([False], None))
+        # The judge gets the attached page, the commands and the diff adding the notes file.
+        self.assertIn("# Page", prompts[0])
+        self.assertIn("$ cat site/page.md  (exit 0)", prompts[0])
+        self.assertIn("+Notes", prompts[0])
 
 
 if __name__ == "__main__":

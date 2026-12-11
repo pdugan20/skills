@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Added
 
+- `npm run evals:references -- --judge --skill <skill>` grades each passing
+  reference output's assertions with the Codex judge, on the same evidence a
+  real run would give it. Its first run found that the
+  `align-ui-to-design-system` reference never classified its findings, which
+  is now fixed.
 - `evals/neighbors.json` snapshots the 119 public skills installed beside this
   collection as Codex lists them. `--neighbors` loads stubs of them beside the
   skill under test in both runners, and every Codex run records how many
