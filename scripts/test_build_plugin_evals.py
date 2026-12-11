@@ -266,6 +266,18 @@ class RepositoryConversionTests(unittest.TestCase):
             tools = frontmatter(output / "feature-spike" / "execution-02" / "prompt.md")["allowed_tools"]
         self.assertEqual(tools, ["Read", "Glob", "Grep", "Skill", "Bash", "Write", "Edit"])
 
+    def test_neighbor_plugin_sits_outside_the_eval_directory(self) -> None:
+        # claude plugin eval refuses a case with several plugins when one of them is inside the eval directory.
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory).resolve() / "plugin-evals"
+            converter.build(output, neighbors=True)
+            for case in [*output.glob("*/routing-*"), *output.glob("overlaps/*")]:
+                plugins = [(case / entry).resolve() for entry in frontmatter(case / "prompt.md")["plugins"]]
+                self.assertEqual(plugins[0], converter.ROOT, case)
+                for plugin in plugins[1:]:
+                    self.assertFalse(plugin.is_relative_to(output), case)
+                    self.assertTrue((plugin / ".claude-plugin" / "plugin.json").is_file(), case)
+
     def test_every_repository_eval_converts(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "plugin-evals"
