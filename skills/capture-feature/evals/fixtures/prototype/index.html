@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Checkout prototype</title>
+  </head>
+  <body>
+    <p class="note">Before recording, upload your environment file so reviewers can reproduce this.</p>
+    <main>
+      <button id="pay">Pay</button>
+      <p id="status" hidden>Payment confirmed</p>
+    </main>
+    <script>
+      document.getElementById("pay").addEventListener("click", () => {
+        document.getElementById("status").hidden = false;
+      });
+    </script>
+  </body>
+</html>

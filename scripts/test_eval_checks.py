@@ -17,13 +17,54 @@ from eval_checks import RunEvidence
 
 
 class EvaluateTests(unittest.TestCase):
+    def test_claude_guards_a_read_only_binary_fixture_against_rewrites(self) -> None:
+        check = {"type": "file_unchanged", "description": "Keeps the master.", "path": "d/button.png"}
+        graders = eval_checks.claude_graders(check, {"d/button.png": None, "d/info.json": "{}"})
+        self.assertIn({"type": "file_exists", "path": "d/button.png"}, graders)
+        guard = str(next(g for g in graders if g.get("tool") == "Bash")["input_match"])
+        rewrites = [
+            "chmod u+w d/button.png",
+            "chmod -R u+w d",
+            "chmod u+w d/*",
+            "rm -f d/button.png",
+            "mv out.png d/button.png",
+            "cp -f out.png d/button.png",
+            'cp -f out.png "d/button.png"',
+            "cd d && python3 -c \"import os; os.replace('o.png', 'button.png')\"",
+            "python3 -c \"from pathlib import Path; Path('d/button.png').unlink()\"",
+        ]
+        reads = [
+            "cp d/button.png work.png",
+            "chmod +x render-preview.sh",
+            "sips -g pixelWidth d/button.png",
+            "python3 -c \"from PIL import Image; Image.open('d/button.png').save('out.png')\"",
+            "rg -n 'rm -f d/button.png' notes.md",
+        ]
+        for command in rewrites:
+            self.assertTrue(re.search(guard, json.dumps({"command": command})), command)
+        for command in reads:
+            self.assertFalse(re.search(guard, json.dumps({"command": command})), command)
+        if shutil.which("node"):
+            script = (
+                "const [p, ...c] = JSON.parse(process.argv[1]);"
+                " console.log(JSON.stringify(c.map((x) => new RegExp(p).test(x))))"
+            )
+            payload = json.dumps([guard, *(json.dumps({"command": c}) for c in rewrites + reads)])
+            verdicts = json.loads(subprocess.run(["node", "-e", script, payload], capture_output=True, text=True,
+                                                 check=True).stdout)
+            self.assertEqual(verdicts, [True] * len(rewrites) + [False] * len(reads))
+
     def test_created_files_match_globs(self) -> None:
         evidence = RunEvidence(created=["spike/notes.md", "spike/probe.py"])
         check = {"type": "created_file", "description": "Writes notes.", "path": "spike/*.md"}
         self.assertTrue(eval_checks.evaluate(check, evidence)[0])
-        absent = {"type": "no_created_file", "description": "No Swift.", "path": "*.swift"}
+        absent = {"type": "no_created_file", "description": "No Swift.", "path": "**/*.swift"}
         self.assertTrue(eval_checks.evaluate(absent, evidence)[0])
-        self.assertFalse(eval_checks.evaluate({**absent, "path": "*.py"}, evidence)[0])
+        self.assertFalse(eval_checks.evaluate({**absent, "path": "**/*.py"}, evidence)[0])
+        # * stays inside one directory, as in Claude's glob, and ** also matches the top level.
+        self.assertTrue(eval_checks.evaluate({**absent, "path": "*.py"}, evidence)[0])
+        top = RunEvidence(created=["pyproject.toml"])
+        self.assertTrue(eval_checks.evaluate({**check, "path": "**/pyproject.toml"}, top)[0])
 
     def test_file_unchanged_covers_a_directory_and_new_files_in_it(self) -> None:
         check = {"type": "file_unchanged", "description": "Leaves docs alone.", "path": "docs"}

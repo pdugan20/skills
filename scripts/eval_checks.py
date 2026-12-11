@@ -18,8 +18,7 @@ import re
 import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from fnmatch import fnmatchcase
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 PATH_CHECKS = {"created_file", "no_created_file", "file_unchanged"}
 PATTERN_CHECKS = {"reply_matches", "reply_omits", "command_ran", "command_not_run"}
@@ -185,7 +184,8 @@ def evaluate(check: Mapping[str, str], evidence: RunEvidence) -> tuple[bool, str
     path = check.get("path", "")
     pattern = check.get("pattern", "")
     if kind in ("created_file", "no_created_file"):
-        matches = [created for created in evidence.created if fnmatchcase(created, path)]
+        # Glob rules match Claude's file_exists: * stays inside one directory and ** spans any depth.
+        matches = [created for created in evidence.created if PurePosixPath(created).full_match(path)]
         passed = bool(matches) if kind == "created_file" else not matches
         return passed, f"created files matching {path}: {matches or 'none'}"
     if kind == "file_unchanged":
@@ -215,11 +215,12 @@ def javascript_literal(text: str) -> str:
 
 
 def claude_graders(
-    check: Mapping[str, str], fixtures: Mapping[str, str] | None = None
+    check: Mapping[str, str], fixtures: Mapping[str, str | None] | None = None
 ) -> list[dict[str, GraderValue]]:
     """Translate one check into claude plugin eval grader frontmatter.
 
-    fixtures maps each attached file's workspace path to its text, so file_unchanged can pin their contents.
+    fixtures maps each attached file's workspace path to its text, or None for a binary file, so
+    file_unchanged can pin their contents.
     """
     kind = check["type"]
     path = check.get("path", "")
@@ -261,7 +262,26 @@ def claude_graders(
     ]
     protected = {name: text for name, text in (fixtures or {}).items() if under(name, path.strip("/"))}
     for name, text in sorted(protected.items()):
-        if len(text) <= MAX_PINNED_CHARS:
+        if text is None:
+            # Claude's regex graders never match image bytes, so build_plugin_evals.py's scaffold leaves a
+            # protected binary file read-only. Changing it then takes a permission change, a removal, a rename
+            # or a forced copy onto it, which this guard forbids, and file_exists catches a deletion.
+            base = javascript_literal(PurePosixPath(name).name)
+            replaced = (
+                r"chmod\b[^;&|]*(?:" + base + r"|\s-\w*R|\*)|(?:rm|mv|unlink)\b[^;&|]*" + base
+                + r"|(?:cp|install|rsync|ditto)\b[^;&|]*" + base + r"""(?=(?:\\?["'])?\s*(?:[;&|)]|\\n|"))"""
+                + r"|python3?\b[\s\S]*?(?:(?:replace|rename|remove|unlink|move)\([^)]*" + base
+                + r"""|""" + base + r"""(?:\\?["'])\)\.(?:unlink|rename|replace)\b)"""
+            )
+            graders.append({"type": "file_exists", "path": name})
+            graders.append({
+                "type": "tool_used",
+                "tool": "Bash",
+                "input_match": r'"command"\s*:\s*"\s*' + unquoted_prefix + COMMAND_PREFIX + "(?:" + replaced + ")",
+                "min": 0,
+                "max": 0,
+            })
+        elif len(text) <= MAX_PINNED_CHARS:
             pinned = "^" + javascript_literal(text) + "$"
             graders.append({"type": "regex", "pattern": pinned, "target": {"source": "file", "path": name}})
     if any(name != path.strip("/") for name in protected):

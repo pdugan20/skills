@@ -71,12 +71,33 @@ def expected_skills(skills_root: Path | None = None) -> set[str]:
     }
 
 
+def is_text(file: Path) -> bool:
+    try:
+        file.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def local_skill_files(skills_root: Path) -> dict[str, dict[str, str]]:
+    """Each skill's text files. Snapshots carry contents as text, so binary eval fixtures such as recordings
+    and images are compared by path in neither direction; binary_skill_files lists them."""
     return {
         skill_name: {
             file.relative_to(skills_root / skill_name).as_posix(): file.read_text(encoding="utf-8")
             for file in (skills_root / skill_name).rglob("*")
-            if file.is_file()
+            if file.is_file() and is_text(file)
+        }
+        for skill_name in expected_skills(skills_root)
+    }
+
+
+def binary_skill_files(skills_root: Path) -> dict[str, set[str]]:
+    return {
+        skill_name: {
+            file.relative_to(skills_root / skill_name).as_posix()
+            for file in (skills_root / skill_name).rglob("*")
+            if file.is_file() and not is_text(file)
         }
         for skill_name in expected_skills(skills_root)
     }
@@ -271,6 +292,7 @@ def main() -> int:
         parser.error("--snapshots-only and --page-only cannot be combined")
 
     expected_files = local_skill_files(args.skills_root)
+    binary_files = binary_skill_files(args.skills_root)
     expected = set(expected_files)
     expected_groups = configured_groupings()
     last_messages: list[str] = []
@@ -312,7 +334,11 @@ def main() -> int:
             for skill_name, local_files in sorted(expected_files.items()):
                 try:
                     pace_request()
-                    snapshot = fetch_snapshot(skill_name)
+                    snapshot = {
+                        path: contents
+                        for path, contents in fetch_snapshot(skill_name).items()
+                        if path not in binary_files[skill_name]
+                    }
                     last_messages.extend(compare_snapshot(skill_name, local_files, snapshot))
                 except HTTPError as error:
                     if error.code == 429:

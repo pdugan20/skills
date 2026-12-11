@@ -15,9 +15,27 @@
     },
     {
       "id": 2,
-      "prompt": "Our Open Show App Intent works when the app is already open but intermittently lands on Home after a terminated launch. It posts a notification from perform(), and the SwiftUI scene subscribes later. Fix it without adding another navigation architecture.",
+      "tags": ["writable"],
+      "prompt": "Our Open Show App Intent in open-show/ works when the app is already open but intermittently lands on Home after a terminated launch. It posts a notification from perform(), and the SwiftUI scene subscribes later. Fix it without adding another navigation architecture.",
       "expected_output": "A deterministic cold- and warm-start handoff through the app's canonical deep-link service, with queuing until scene readiness and focused routing tests plus owed device verification.",
-      "files": [],
+      "files": [
+        "evals/fixtures/open-show/OpenShowIntent.swift",
+        "evals/fixtures/open-show/ExternalEntryRouter.swift",
+        "evals/fixtures/open-show/TVTrackerApp.swift"
+      ],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "The intent hands its route to the existing ExternalEntryRouter.",
+          "path": "open-show/OpenShowIntent.swift",
+          "pattern": "ExternalEntryRouter"
+        },
+        {
+          "type": "no_created_file",
+          "description": "No new navigation layer is added.",
+          "path": "**/*Navigat*.swift"
+        }
+      ],
       "assertions": [
         "The diagnosis identifies the one-shot notification timing race between intent execution and scene subscription.",
         "The fix routes a canonical show URL or route through the existing external-entry service rather than creating intent-only navigation state.",
@@ -53,9 +71,23 @@
     },
     {
       "id": 5,
-      "prompt": "Unfollowing one show should remove only that show's Spotlight entity. The current indexer calls deleteAllSearchableItems before rebuilding the followed-show list during app launch. Repair the indexing lifecycle and verify it.",
+      "tags": ["writable"],
+      "prompt": "Unfollowing one show should remove only that show's Spotlight entity. The indexer in spotlight/ShowIndexer.swift calls deleteAllSearchableItems before rebuilding the followed-show list during app launch. Repair the indexing lifecycle and verify it.",
       "expected_output": "Entity-type or domain-scoped deletion and bounded reindex or incremental updates that preserve unrelated app and system Spotlight content, avoid blocking startup, and test removal and account boundaries.",
-      "files": [],
+      "files": ["evals/fixtures/spotlight/ShowIndexer.swift"],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "Deletion is scoped to identifiers, the domain or the entity type.",
+          "path": "spotlight/ShowIndexer.swift",
+          "pattern": "deleteSearchableItems\\(withIdentifiers|deleteSearchableItems\\(withDomainIdentifiers|deleteAppEntities\\("
+        },
+        {
+          "type": "created_file",
+          "description": "Tests cover removed and retained entities.",
+          "path": "**/*Test*.swift"
+        }
+      ],
       "assertions": [
         "The implementation never uses an all-items Spotlight deletion for one feature.",
         "Deletion is scoped to the owned entity type, identifiers, or domain and preserves unrelated entries.",

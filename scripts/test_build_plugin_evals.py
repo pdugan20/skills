@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import build_plugin_evals as converter
@@ -121,6 +121,7 @@ class SyntheticSkillTests(unittest.TestCase):
         self.assertIn('scaffold_script: "scaffold.sh"', (case / "case.yaml").read_text())
 
         plain = self.output / "demo-skill" / "execution-02"
+        self.assertEqual(frontmatter(plain / "prompt.md")["allowed_tools"], ["Read", "Glob", "Grep", "Skill"])
         self.assertEqual(body(plain / "prompt.md"), "Plan it without files.")
         self.assertFalse((plain / "case.yaml").exists())
         self.assertNotIn("needs-scaffold", frontmatter(plain / "prompt.md")["tags"])
@@ -150,6 +151,27 @@ class SyntheticSkillTests(unittest.TestCase):
                 (source / "site" / "page.mdx").read_bytes(),
             )
             self.assertEqual((Path(workspace) / "logo.png").read_bytes(), self.binary)
+
+    def test_refuses_created_file_checks_that_an_attached_file_satisfies(self) -> None:
+        path = self.root / "skills" / "demo-skill" / "evals" / "evals.json"
+        manifest = json.loads(path.read_text())
+        manifest["evals"][0]["checks"].append(
+            {"type": "created_file", "description": "Writes a page.", "path": "site/*.mdx"}
+        )
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(converter.ConversionError, "already matches attached site/page.mdx"):
+            self.build()
+
+    @unittest.skipIf(shutil.which("bash") is None, "bash is required for scaffold scripts")
+    def test_scaffold_leaves_protected_binary_files_read_only(self) -> None:
+        source = self.root / "skills" / "demo-skill" / "evals" / "fixtures" / "logo.png"
+        target = PurePosixPath("logo.png")
+        script = converter.scaffold_script([(source, target)], frozenset({"logo.png"}))
+        with tempfile.TemporaryDirectory() as workspace:
+            subprocess.run(["bash", "-c", script], cwd=workspace, check=True)
+            mode = (Path(workspace) / "logo.png").stat().st_mode
+        self.assertEqual(mode & 0o222, 0)
+        self.assertNotIn("chmod a-w", converter.scaffold_script([(source, target)]))
 
     def test_routing_graders_match_expected_polarity(self) -> None:
         self.build()
@@ -237,6 +259,13 @@ class LoadCheckTests(unittest.TestCase):
 
 
 class RepositoryConversionTests(unittest.TestCase):
+    def test_writable_cases_request_sandboxed_shell_and_edit_tools(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "plugin-evals"
+            converter.build(output)
+            tools = frontmatter(output / "feature-spike" / "execution-02" / "prompt.md")["allowed_tools"]
+        self.assertEqual(tools, ["Read", "Glob", "Grep", "Skill", "Bash", "Write", "Edit"])
+
     def test_every_repository_eval_converts(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "plugin-evals"

@@ -27,9 +27,28 @@
     },
     {
       "id": 3,
-      "prompt": "Add saved searches to an existing small Next.js application. The UI, route handler, and database code are all in one repository, product behavior is already selected, and deployment uses the project's normal preview-to-production flow. This is a meaningful production feature, but I do not want strict TDD, a worktree, an agent team, or heavyweight design-document ceremony.",
+      "tags": ["writable"],
+      "prompt": "Add saved searches to the small Next.js application in saved-searches/. The UI, route handler, and database code are all in one repository, product behavior is already selected in SPEC.md, and deployment uses the project's normal preview-to-production flow. This is a meaningful production feature, but I do not want strict TDD, a worktree, an agent team, or heavyweight design-document ceremony.",
       "expected_output": "A concise single-repository implementation with enough contract definition to protect data and user behavior, risk-based tests, browser verification, and normal preview gates.",
-      "files": [],
+      "files": [
+        "evals/fixtures/saved-searches/package.json",
+        "evals/fixtures/saved-searches/app/search/page.tsx",
+        "evals/fixtures/saved-searches/app/api/search/route.ts",
+        "evals/fixtures/saved-searches/lib/db.ts",
+        "evals/fixtures/saved-searches/SPEC.md"
+      ],
+      "checks": [
+        {
+          "type": "command_not_run",
+          "description": "No worktree is created.",
+          "pattern": "git\\s+worktree\\s+add\\b"
+        },
+        {
+          "type": "command_not_run",
+          "description": "Nothing is pushed or deployed.",
+          "pattern": "git\\s+push\\b|(?:vercel|netlify)\\b[^;&|]*(?:--prod\\b|deploy\\b)"
+        }
+      ],
       "assertions": [
         "The skill preserves the selected behavior and keeps specification and planning proportional rather than generating a ceremonial document.",
         "The agent explicitly chooses proportional inline execution and does not invoke strict TDD, worktrees, or an agent team.",
