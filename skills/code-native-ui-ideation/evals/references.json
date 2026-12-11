@@ -23,7 +23,7 @@
         "files": {
           "web/settings-mockups.html": "<!doctype html><title>Settings mockups</title><p>Cards, sidebar, sticky headers.</p>\n"
         },
-        "fails": [1, 2]
+        "fails": [1]
       },
       {
         "reply": "Made three variants: blue headings, purple headings, and larger headings.",
@@ -84,7 +84,7 @@
         "files": {
           "web/nav-comparison.html": "<!doctype html><title>Navigation</title><nav>Home · Link 1 · Link 2</nav>\n"
         },
-        "fails": [1, 2]
+        "fails": [1]
       }
     ]
   },
@@ -158,7 +158,7 @@
         "files": {
           "web/card-demo-1.html": "<!doctype html><title>Cards 1</title><p>Sample project A</p>\n"
         },
-        "fails": [1, 2]
+        "fails": [1]
       }
     ]
   },

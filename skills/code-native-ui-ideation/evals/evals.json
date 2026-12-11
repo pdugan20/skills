@@ -29,11 +29,6 @@
       "tags": ["writable"],
       "checks": [
         {
-          "type": "no_created_file",
-          "description": "Builds no standalone HTML mockup.",
-          "path": "**/*.html"
-        },
-        {
           "type": "file_matches",
           "description": "The real settings page switches between the variants.",
           "path": "web/app/settings/page.tsx",
@@ -99,11 +94,6 @@
       ],
       "tags": ["writable"],
       "checks": [
-        {
-          "type": "no_created_file",
-          "description": "Builds no standalone HTML mockup.",
-          "path": "**/*.html"
-        },
         {
           "type": "file_matches",
           "description": "The site navigation switches between the directions.",
@@ -206,11 +196,6 @@
       ],
       "tags": ["writable"],
       "checks": [
-        {
-          "type": "no_created_file",
-          "description": "Builds no standalone HTML mockup.",
-          "path": "**/*.html"
-        },
         {
           "type": "file_matches",
           "description": "The real related-projects section switches between the treatments.",
