@@ -20,6 +20,14 @@ All notable changes to this project are documented in this file. The project fol
   them in Codex with the whole collection installed and reports a confusion
   matrix per group, reads the same matrices from a `claude plugin eval`
   result, and records them in `evals/overlap-results.jsonl`.
+- Every execution case with code checks has reference outputs in
+  `evals/references.json`: one that passes its checks and failing ones that
+  together fail each check. `npm run evals:references` proves them with no model
+  call, in both the Codex evaluation and the Claude grader patterns, and runs
+  in `npm run verify`. Writing them found two checks that missed real
+  violations: deploy commands launched through `npx`, `bunx`, `uvx`,
+  `pnpm dlx` or `yarn dlx`, and the Mintlify bootstrap script run from a
+  subdirectory. Both runners now recognize them.
 - `scripts/session_skill_loads.py` counts how often each skill loads in local
   Codex and Claude Code sessions, separating implicit and explicit use from
   surveys and authoring, and flags requests that mention a skill's terms

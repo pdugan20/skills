@@ -231,6 +231,10 @@ The merge gate requires at least eight positive and eight negative cases, the sa
 
 Real requests make the best held-out cases. `uv run --locked python scripts/session_skill_loads.py` reads the local Codex and Claude Code session logs and prints, per skill, how many sessions loaded it implicitly or explicitly, how many only surveyed it or edited it in this repository, and how many mentioned its typical terms without loading it. Pass `--details agent-skills-workspace/session-loads/details.json` to review the requests behind those counts, then rewrite the misroutes as anonymized held-out cases. The logs and excerpts stay on the machine.
 
+### Reference outputs
+
+A check is only useful once it has been seen to pass a correct result and fail a broken one. `skills/<skill>/evals/references.json` holds, for each execution case with checks, a passing output and one or more failing outputs of the kind a plausible baseline would produce, each with the final reply, the commands it ran and the files it wrote. Every failing output lists the checks it fails, and together they must fail every check. `npm run evals:references` rebuilds each case's workspace from its fixtures, applies each output, evaluates the checks as the Codex runner does, and runs each command check through its Claude grader pattern so both runners agree. It makes no model calls and runs in `npm run verify`. [`schemas/references.schema.json`](../schemas/references.schema.json) defines the shape.
+
 Routing and execution are separate claims. A skill can perform well after explicit invocation while routing poorly, or trigger correctly while adding no value.
 
 ### Neighbor skills

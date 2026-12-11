@@ -295,6 +295,10 @@ def validate_evals(
                 )
 
     routing = load_eval_document(routing_path, "routing.schema.json", "routing evals", errors)
+    references_path = skill_dir / "evals" / "references.json"
+    if references_path.is_file():
+        # scripts/check_references.py runs the outputs; this only checks their shape.
+        load_eval_document(references_path, "references.schema.json", "reference outputs", errors)
     if isinstance(routing, list):
         label = display_path(routing_path)
         counts = {True: 0, False: 0}

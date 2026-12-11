@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pdugan20/skills/blob/main/schemas/references.schema.json",
+  "title": "Reference outputs for skill evals",
+  "description": "skills/<skill>/evals/references.json: for an execution case, an output that passes its checks and outputs that fail them.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "pass"],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "description": "The execution eval this reference belongs to.",
+        "type": "integer",
+        "minimum": 1
+      },
+      "pass": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/output"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "fail": {
+        "type": "array",
+        "items": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/output"
+            }
+          ],
+          "required": ["fails"],
+          "properties": {
+            "fails": {
+              "description": "The 1-based numbers of the case's checks this output fails, exactly.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        }
+      }
+    }
+  },
+  "$defs": {
+    "output": {
+      "type": "object",
+      "required": ["reply", "commands"],
+      "properties": {
+        "reply": {
+          "description": "The agent's final reply.",
+          "type": "string"
+        },
+        "commands": {
+          "description": "Shell commands the agent ran, as it wrote them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "description": "Workspace-relative files the agent wrote or changed, or null for a file it deleted.",
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    }
+  }
+}
