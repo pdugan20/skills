@@ -158,8 +158,13 @@ def plugin_reference(case_dir: Path, plugin_root: Path, extra: Sequence[Path] = 
 
 
 def write_neighbor_plugin(output: Path, snapshot: Path) -> Path:
-    """Write a plugin of stub skills for the neighbors in the snapshot, for routing beside them in Claude."""
-    plugin = output / NEIGHBOR_PLUGIN
+    """Write a plugin of stub skills for the neighbors in the snapshot, for routing beside them in Claude.
+
+    The plugin goes beside the suite in output, because claude plugin eval refuses a case whose extra
+    plugin sits inside its eval directory.
+    """
+    plugin = output.with_name(f"{output.name}-{NEIGHBOR_PLUGIN}")
+    prepare_output(plugin)
     write(
         plugin / ".claude-plugin" / "plugin.json",
         json.dumps({"name": NEIGHBOR_PLUGIN, "version": "0.0.0",
