@@ -76,12 +76,16 @@ class ClaudeResultTests(unittest.TestCase):
                 {"id": 1, "assertions": ["a"]}, {"id": 2, "tags": ["floor"], "assertions": ["a"]}]}))
             (evals / "routing.json").write_text(json.dumps([
                 {"query": "q", "should_trigger": True}, {"query": "r", "should_trigger": False}]))
-            runs: list[dict[str, object]] = [{"score": 1.0}, {"score": 0.7}, {"score": 1.0}]
+            graded = [{"name": "assertion-01", "passed": True}]
+            # A run that timed out is still graded, so it counts.
+            timed_out: dict[str, object] = {"score": 0.7, "error": "timed out", "graders": graded}
+            runs: list[dict[str, object]] = [{"score": 1.0, "graders": graded}, timed_out,
+                                             {"score": 1.0, "graders": graded}]
             # The cost ceiling skipped this run's judge graders, so its score covers only the free ones.
-            skipped: dict[str, object] = {"score": 0.0, "skippedPaidGraders": True}
-            # A baseline run that ended on an API error scores 0 without grading.
-            failed: dict[str, object] = {"score": 0.0, "error": "API error: 429 Too Many Requests"}
-            baseline: list[dict[str, object]] = [{"score": 0.6}, {"score": 0.6}, {"score": 0.6}, failed]
+            skipped: dict[str, object] = {"score": 0.0, "skippedPaidGraders": True, "graders": graded}
+            # A baseline run that ended on an API error scores 0 with no grader results.
+            failed: dict[str, object] = {"score": 0.0, "error": "API error: 429 Too Many Requests", "graders": []}
+            baseline: list[dict[str, object]] = [{"score": 0.6, "graders": graded}] * 3 + [failed]
             negative_runs: list[dict[str, object]] = [
                 {"graders": [{"name": "skill-not-fired", "passed": True}]},
                 {"graders": [{"name": "skill-not-fired", "passed": False}]},

@@ -55,12 +55,13 @@ def t_critical(degrees_of_freedom: int) -> float:
 
 
 def fully_graded(run: Mapping[str, Any]) -> bool:
-    """A Claude run whose score reflects every grader: it didn't error, abort, or skip paid graders.
+    """A Claude run whose score reflects every grader: it has grader results and none were skipped.
 
-    An errored run, including one that ended on an API error, scores 0 without grading, and a run
-    that hit the cost ceiling is scored on its free graders alone, so neither measures the skill.
+    Claude scores a run that ended on an API error, aborted or failed to set up as 0 with no grader
+    results, and a run that hit the cost ceiling on its free graders alone, so neither measures the
+    skill. A run that timed out or hit its turn limit is still graded and counts.
     """
-    return not (run.get("error") or run.get("aborted") or run.get("skippedPaidGraders"))
+    return bool(run.get("graders")) and not run.get("skippedPaidGraders")
 
 
 def interval(values: Sequence[float], lowest: float = 0.0, highest: float = 1.0) -> dict[str, float | int | None]:
