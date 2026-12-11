@@ -17,9 +17,18 @@ NAMES = ["feature-spike", "feature-delivery"]
 class DetectionTests(unittest.TestCase):
     def test_loads_come_from_skill_paths_or_skill_tool_input(self) -> None:
         read = "sed -n 1,80p ~/.agents/skills/feature-spike/SKILL.md"
-        self.assertEqual(loads.loads_in(read, NAMES), {"feature-spike"})
-        self.assertEqual(loads.loads_in('{"skill": "patrick-skills:feature-delivery"}', NAMES), {"feature-delivery"})
-        self.assertEqual(loads.loads_in("cat docs/feature-spike-notes.md", NAMES), set())
+        self.assertEqual(loads.shell_reads(read, NAMES), {"feature-spike"})
+        self.assertEqual(loads.shell_reads("cat docs/feature-spike-notes.md", NAMES), set())
+        note = 'echo "See ~/.agents/skills/feature-spike/SKILL.md" >> NOTES.md'
+        self.assertEqual(loads.shell_reads(note, NAMES), set())
+        skill = {"type": "tool_use", "name": "Skill", "input": {"skill": "patrick-skills:feature-delivery"}}
+        self.assertEqual(loads.claude_loads(skill, NAMES), {"feature-delivery"})
+        path = "/u/.agents/skills/feature-spike/SKILL.md"
+        read_tool = {"type": "tool_use", "name": "Read", "input": {"file_path": path}}
+        self.assertEqual(loads.claude_loads(read_tool, NAMES), {"feature-spike"})
+        write_tool = {"type": "tool_use", "name": "Write",
+                      "input": {"file_path": "NOTES.md", "content": "See ~/.agents/skills/feature-spike/SKILL.md"}}
+        self.assertEqual(loads.claude_loads(write_tool, NAMES), set())
 
     def test_explicit_mentions(self) -> None:
         self.assertTrue(loads.explicit("feature-spike", ["use $feature-spike for this"]))

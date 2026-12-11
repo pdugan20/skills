@@ -80,13 +80,31 @@ def text_of(content: Any) -> str:
     return ""
 
 
-def loads_in(blob: str, names: list[str]) -> set[str]:
-    """Skills a tool call reads or invokes: a path to SKILL.md, or a Skill tool input naming the skill."""
-    found = {name for name in names if f"{name}/SKILL.md" in blob}
-    for match in re.finditer(r'"skill"\s*:\s*"(?:[\w-]+:)?([a-z0-9-]+)"', blob):
-        if match.group(1) in names:
-            found.add(match.group(1))
-    return found
+READ_COMMANDS = r"\b(?:cat|sed|head|tail|less|more|nl|bat|awk|view)\b"
+
+
+def shell_reads(text: str, names: list[str]) -> set[str]:
+    """Skills whose SKILL.md a shell command reads. A path that only appears in written text doesn't count."""
+    return {
+        name
+        for name in names
+        if re.search(READ_COMMANDS + r"[^;&|\n]*?(?:^|[/\s'\"])" + re.escape(name) + r"/SKILL\.md", text)
+    }
+
+
+def claude_loads(tool: dict[str, Any], names: list[str]) -> set[str]:
+    """Skills a Claude tool call invokes or reads: the Skill tool, Read on SKILL.md, or a shell read."""
+    name = tool.get("name")
+    arguments = tool.get("input") or {}
+    if name == "Skill":
+        match = re.fullmatch(r"(?:[\w-]+:)?([a-z0-9-]+)", str(arguments.get("skill", "")))
+        return {match.group(1)} & set(names) if match else set()
+    if name == "Read":
+        path = str(arguments.get("file_path", ""))
+        return {skill for skill in names if path.endswith(f"/{skill}/SKILL.md")}
+    if name == "Bash":
+        return shell_reads(str(arguments.get("command", "")), names)
+    return set()
 
 
 def recent(event: dict[str, Any], since: datetime | None) -> bool:
@@ -120,7 +138,8 @@ def codex_session(path: Path, names: list[str], since: datetime | None = None) -
             if request and not INJECTED.match(request):
                 session.requests.append(request)
         elif kind in ("function_call", "custom_tool_call", "local_shell_call"):
-            session.loaded |= loads_in(json.dumps(payload), names)
+            command = payload.get("arguments") or payload.get("input") or payload.get("action") or ""
+            session.loaded |= shell_reads(str(command), names)
     return session
 
 
@@ -141,7 +160,7 @@ def claude_session(path: Path, names: list[str], since: datetime | None = None) 
         if event.get("type") == "assistant":
             for part in message.get("content", []) if isinstance(message.get("content"), list) else []:
                 if isinstance(part, dict) and part.get("type") == "tool_use":
-                    session.loaded |= loads_in(json.dumps(part.get("input", {})) + json.dumps(part), names)
+                    session.loaded |= claude_loads(part, names)
     return session
 
 
