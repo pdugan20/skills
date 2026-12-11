@@ -103,13 +103,15 @@ All notable changes to this project are documented in this file. The project fol
 - Recorded Claude execution baselines for `align-ui-to-design-system`,
   `audit-design-system-health` and `code-native-ui-ideation` on their new
   fixtures.
-- Execution cases for thirteen more skills attach the source, recordings or
-  sites their prompts refer to: `analyze-ui-video`, `bootstrap-repository`,
+- Execution cases for fifteen more skills attach the source, recordings,
+  images or sites their prompts refer to: `analyze-ui-video`,
+  `animate-watercolor`, `bootstrap-repository`,
   `capture-feature`, `feature-delivery`, `feature-spike`,
   `generate-mintlify-reference`, `integrate-app-intents`,
   `review-deployment-constraints`, `review-mintlify-docs`,
-  `run-remote-dev-server`, `scaffold-mintlify-site`,
-  `tune-mobile-client-performance` and `write-mintlify-changelog`. Their
+  `repair-photographic-assets`, `run-remote-dev-server`,
+  `scaffold-mintlify-site`, `tune-mobile-client-performance` and
+  `write-mintlify-changelog`. Their
   passing references come from real runs where the sandbox allows: generators,
   captures, frame measurements and a Swift build benchmark. Cases that need a
   generator or a browser are tagged `network`.
