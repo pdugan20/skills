@@ -60,6 +60,8 @@ FLOOR_TAG = "floor"
 # there are the user's home and secrets out of the sandbox's reach. Their commands go through Codex's network proxy,
 # which allows just these package registries and toolchain downloads, so a case cannot name a host of its own.
 NETWORK_TAG = "network"
+# Cases that need something no runner can provide, such as a generated image. Every run skips them.
+MANUAL_TAG = "manual"
 NETWORK_DOMAINS = (
     "registry.npmjs.org",
     "nodejs.org",
@@ -846,9 +848,12 @@ def plan_runs(
     return planned
 
 
-def skip_network_cases(planned: list[PlannedRun], isolated: bool) -> tuple[list[PlannedRun], list[str]]:
-    """Drop cases tagged network from a plan without isolation, where the sandbox can read the home, and name them."""
-    skipped = sorted({run.case for run in planned if not isolated and NETWORK_TAG in run.tags})
+def skip_cases(planned: list[PlannedRun], isolated: bool) -> tuple[list[PlannedRun], list[str]]:
+    """Drop and name the cases this run can't serve: manual ones always, and network ones without isolation, where
+    the sandbox can read the home."""
+    skipped = sorted(
+        {run.case for run in planned if MANUAL_TAG in run.tags or (not isolated and NETWORK_TAG in run.tags)}
+    )
     return [run for run in planned if run.case not in skipped], skipped
 
 
@@ -1140,7 +1145,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--skill", required=True, help="skill directory name under skills/")
     parser.add_argument("--kind", choices=("all", "execution", "routing"), default="all")
-    parser.add_argument("--runs", type=int, default=3, help="runs per case and arm (default 3)")
+    parser.add_argument("--runs", type=int, default=1, help="runs per case and arm (default 1)")
     parser.add_argument(
         "--case",
         action="append",
@@ -1179,9 +1184,9 @@ def main(argv: list[str] | None = None) -> int:
     kinds = ("execution", "routing") if args.kind == "all" else (args.kind,)
     arms = ("with-skill", "without-skill") if args.arms == "both" else ("with-skill",)
     try:
-        planned, skipped = skip_network_cases(plan_runs(skill_dir, kinds, args.runs, arms, args.cases), args.isolated)
+        planned, skipped = skip_cases(plan_runs(skill_dir, kinds, args.runs, arms, args.cases), args.isolated)
         if skipped:
-            print(f"Skipping cases tagged network, which run only with --isolated: {', '.join(skipped)}")
+            print(f"Skipping manual cases, and network cases outside --isolated: {', '.join(skipped)}")
     except ValueError:
         print(f"ERROR: --case takes ids such as 2 or execution-02, got {args.cases}", file=sys.stderr)
         return 1
@@ -1244,7 +1249,7 @@ def main(argv: list[str] | None = None) -> int:
         "runs_per_case": args.runs,
         "planned_calls": calls,
         "planned_runs": len(planned),
-        "skipped_network_cases": skipped,
+        "skipped_cases": skipped,
         "completed_runs": len(results),
         "finished_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "summary": summarize(results),

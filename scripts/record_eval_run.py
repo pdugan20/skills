@@ -73,7 +73,8 @@ def codex_row(
         "cost_usd": None,
         "neighbors": document.get("neighbors"),
         "description_shown": document.get("description_shown"),
-        "skipped_cases": document.get("skipped_network_cases") or None,
+        # Results written before manual cases existed name their skips skipped_network_cases.
+        "skipped_cases": document.get("skipped_cases") or document.get("skipped_network_cases") or None,
     }
     return str(document["skill"]), row
 

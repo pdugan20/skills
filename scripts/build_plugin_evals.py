@@ -199,7 +199,8 @@ def generate_execution_cases(
     manifest = load_json(skill_dir / "evals" / "evals.json")
     if not isinstance(manifest, dict) or not isinstance(manifest.get("evals"), list):
         raise ConversionError(f"{skill}: evals.json must contain an evals array")
-    cases = manifest["evals"]
+    # Manual cases need something no runner provides, such as a generated image, so they get no Claude case.
+    cases = [case for case in manifest["evals"] if not (isinstance(case, dict) and "manual" in case.get("tags", []))]
     for case in cases:
         if not isinstance(case, dict):
             raise ConversionError(f"{skill}: every execution eval must be an object")

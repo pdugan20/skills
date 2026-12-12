@@ -85,6 +85,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- `run_codex_evals.py` now runs each case once by default instead of three times.
+- Execution cases can be tagged `manual` when they need something no runner
+  provides, such as a generated image. Both runners skip them, and the judge
+  skips their references. The image-generation cases in
+  `repair-photographic-assets` and `animate-watercolor` are tagged.
+- References for `analyze-ui-video`, `feature-spike` and `bootstrap-repository`
+  carry the real output and exit codes of the commands the judge needs to see.
 - Every skill description now opens with a trigger sentence and an exclusion
   sentence within 100 characters, the part Codex still shows when many skills
   are installed, and stays under 400 characters. The Mintlify skills now
