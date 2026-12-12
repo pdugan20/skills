@@ -614,9 +614,11 @@ class JudgeContextTests(unittest.TestCase):
     def test_network_cases_run_only_in_isolation(self) -> None:
         network = runner.PlannedRun("execution-01", "with-skill", 1, "p", [], tags=["writable", "network"])
         local = runner.PlannedRun("execution-02", "with-skill", 1, "p", [], tags=["writable"])
-        kept, skipped = runner.skip_network_cases([network, local], isolated=False)
+        kept, skipped = runner.skip_cases([network, local], isolated=False)
         self.assertEqual((kept, skipped), ([local], ["execution-01"]))
-        self.assertEqual(runner.skip_network_cases([network, local], isolated=True), ([network, local], []))
+        self.assertEqual(runner.skip_cases([network, local], isolated=True), ([network, local], []))
+        manual = runner.PlannedRun("execution-03", "with-skill", 1, "p", [], tags=["manual"])
+        self.assertEqual(runner.skip_cases([manual, local], isolated=True), ([local], ["execution-03"]))
         command = runner.codex_command(Path("/tmp/w"), "m", [], sandbox=runner.sandbox_for(network))
         self.assertFalse(any("network" in part for part in command))
 

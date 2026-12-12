@@ -203,6 +203,9 @@ def judge(skills: list[str], model: str, max_runs: int, output: Path, isolated: 
         path = skill_dir / "evals" / "references.json"
         for reference in json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []:
             case = cases[reference["id"]]
+            # Manual cases are graded by hand, so the judge skips their references. Their code checks still run.
+            if "manual" in case.get("tags", []):
+                continue
             planned.append((skill_dir, case, reference["pass"], "passing output", set()))
             planned += [
                 (skill_dir, case, failure, f"failing output {index}", set(failure["fails_assertions"]))

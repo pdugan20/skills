@@ -98,6 +98,15 @@ class SyntheticSkillTests(unittest.TestCase):
     def build(self) -> list[converter.GeneratedSkill]:
         return converter.build(self.output, root=self.root)
 
+    def test_manual_cases_get_no_claude_case(self) -> None:
+        manifest = self.root / "skills" / "demo-skill" / "evals" / "evals.json"
+        document = json.loads(manifest.read_text())
+        document["evals"][1]["tags"] = ["manual"]
+        manifest.write_text(json.dumps(document), encoding="utf-8")
+        self.build()
+        self.assertTrue((self.output / "demo-skill" / "execution-01").is_dir())
+        self.assertFalse((self.output / "demo-skill" / "execution-02").exists())
+
     def test_execution_case_keeps_prompt_and_assertions(self) -> None:
         self.build()
         case = self.output / "demo-skill" / "execution-01"
@@ -290,7 +299,8 @@ class RepositoryConversionTests(unittest.TestCase):
             for item in generated:
                 evals = json.loads((skills_root / item.name / "evals" / "evals.json").read_text())
                 routing = json.loads((skills_root / item.name / "evals" / "routing.json").read_text())
-                self.assertEqual(item.execution_cases, len(evals["evals"]))
+                runnable = [case for case in evals["evals"] if "manual" not in case.get("tags", [])]
+                self.assertEqual(item.execution_cases, len(runnable))
                 self.assertEqual(item.routing_cases, len(routing))
                 self.assertEqual(
                     manifest["skills"][item.name]["skill_md_sha256"],

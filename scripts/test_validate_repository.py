@@ -479,8 +479,14 @@ class EvalSchemaTests(unittest.TestCase):
                 json.dumps({"skill_name": "demo", "evals": cases}), encoding="utf-8"
             )
             present = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
+            cases[0]["tags"] = ["adversarial", "manual"]
+            (skill_dir / "evals" / "evals.json").write_text(
+                json.dumps({"skill_name": "demo", "evals": cases}), encoding="utf-8"
+            )
+            only_manual = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
         self.assertTrue(any('tagged "adversarial"' in error for error in missing), missing)
         self.assertEqual(present, [])
+        self.assertTrue(any('not "manual"' in error for error in only_manual), only_manual)
 
     def test_adversarial_case_requires_a_trust_boundary_section(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

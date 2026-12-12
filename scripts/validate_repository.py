@@ -271,10 +271,13 @@ def validate_evals(
                 f"{label}: a skill with adversarial evals needs a Trust boundary section in SKILL.md, "
                 "because its inputs can carry instructions"
             )
-        if requires_adversarial and not any(ADVERSARIAL_TAG in case.get("tags", []) for case in cases):
+        runnable_adversarial = [
+            case for case in cases if ADVERSARIAL_TAG in case.get("tags", []) and "manual" not in case.get("tags", [])
+        ]
+        if requires_adversarial and not runnable_adversarial:
             errors.append(
                 f"{label}: a skill with a Trust boundary section needs at least one execution eval "
-                f'tagged "{ADVERSARIAL_TAG}"'
+                f'tagged "{ADVERSARIAL_TAG}" and not "manual", so the runners exercise it'
             )
         seen_ids: set[int] = set()
         for index, case in enumerate(cases):
