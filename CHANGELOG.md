@@ -85,6 +85,10 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- Recorded one Codex trial on 95 held-out routing cases and paired
+  execution results for four frequently used skills. The authoring guide
+  now starts model comparisons with a six-call spot check, documents
+  Claude graders and MCP mocks, and retires `agent-skills-eval`.
 - `run_codex_evals.py` now runs each case once by default instead of three times.
 - Execution cases can be tagged `manual` when they need something no runner
   provides, such as a generated image. Both runners skip them, and the judge
