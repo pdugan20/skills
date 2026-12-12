@@ -123,7 +123,7 @@
         "The agent contributes distinct directions and waits for selection because the prompt explicitly asks to decide before building.",
         "The plan has the selected variants use the same representative watched, unwatched, and airing fixtures so their design decisions are comparable.",
         "The plan names the existing SwiftUI preview catalog or native development surface it will reuse rather than a detached web mockup.",
-        "The result identifies which experimental controls or variants would be removed when a direction is graduated."
+        "The response explains a concrete tradeoff between the proposed directions that helps the user choose which ones to build."
       ],
       "checks": [
         {

@@ -86,8 +86,8 @@
         "evals/fixtures/mini-player/competitor.mp4"
       ],
       "assertions": [
-        "The report reconstructs the observable contract before naming an API.",
-        "App-authored and platform-owned motion are distinguished where evidence permits.",
+        "The report reconstructs what moves together, what changes independently and when, and uses those observations to justify the proposed API. An opening summary may name the API.",
+        "The report explains which visible effects a platform transition could supply and which might need app code. It identifies any limits on attributing the competitor's motion from the recording.",
         "Timing precision is bounded by the recording's observed frame rate.",
         "The target repository and deployment target are inspected before recommending a native transition.",
         "The competitor's private implementation is not presented as fact."

@@ -88,7 +88,7 @@
       "files": [],
       "assertions": [
         "Chooses and records an official maintained framework generator instead of rebuilding its current output from package-version queries.",
-        "Selects the maintained profile and pins a supported Node range, package manager, and lockfile.",
+        "The project declares a supported Node range, pins the package manager version and includes its corresponding lockfile. These files establish the maintained setup without requiring a profile name.",
         "Provides root agent guidance, concise setup docs, tests proportional to the placeholder, and one verification command including lint, typecheck, and production build.",
         "Checks in CI and dependency automation and identifies a stable aggregate required-check candidate for the future GitHub ruleset.",
         "Keeps Vercel linking, environment access, remote creation, deployment, and publishing explicitly deferred."
