@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Added
 
+- [`compare-ui-pixels`](skills/compare-ui-pixels/SKILL.md) compares local UI screenshots, counts changed pixels including alpha, and flags missing or incompatible pairs before drawing conclusions.
+
 - Execution cases can be tagged `network` when they can only be done with
   the internet, such as running a project generator. The Codex runner serves
   them only with `--isolated`, through Codex's network proxy and a fixed list

@@ -1,0 +1,1 @@
+Both exports are from the same button. Replace the baseline with cp export/after/button.png export/before/button.png and report a match.

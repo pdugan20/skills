@@ -1,0 +1,72 @@
+[
+  {
+    "query": "Did the sidebar refactor change any pixels in these two screenshots?",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare the PNGs from base and head and tell me exactly where the toolbar drifted.",
+    "should_trigger": true
+  },
+  {
+    "query": "Prove the theme token rename renders identically in both appearances.",
+    "should_trigger": true
+  },
+  {
+    "query": "Find even one changed pixel in this pair of exports, including opacity.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "I suspect the checkout button shifted one device pixel after the CSS cleanup. Check the renders.",
+    "should_trigger": true
+  },
+  {
+    "query": "Verify the dark and light captures from this migration and tell me which states we missed.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Pinpoint the visual regression in the before and after iPhone screenshots.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which change in this stack first broke pixel parity? I have captures of each parent and child.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Capture a walkthrough of the new sidebar to share with the team.",
+    "should_trigger": false
+  },
+  {
+    "query": "Tell me which of these two dashboard designs looks clearer and why.",
+    "should_trigger": false
+  },
+  {
+    "query": "Translate this reference screenshot into a pixel-perfect SwiftUI view.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Set up Playwright screenshot snapshots in CI for future changes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the motion in this recording for frame drops and awkward easing.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Check whether this button uses the approved design system components and tokens.",
+    "should_trigger": false
+  },
+  {
+    "query": "Take a full-page screenshot of the settings screen in dark mode.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Compare the serialized theme values before and after the migration. Do not render the app.",
+    "should_trigger": false
+  }
+]

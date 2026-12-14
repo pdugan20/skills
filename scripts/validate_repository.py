@@ -25,6 +25,7 @@ EXPECTED_SKILLS = {
     "bootstrap-repository": True,
     "capture-feature": True,
     "code-native-ui-ideation": True,
+    "compare-ui-pixels": True,
     "feature-delivery": True,
     "feature-spike": True,
     "generate-mintlify-reference": True,
