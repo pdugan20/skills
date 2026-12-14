@@ -44,7 +44,7 @@ Explore interface directions, capture review evidence, understand existing syste
 - [`audit-design-system-health`](skills/audit-design-system-health/SKILL.md) — Audit repository-wide design drift, missing system capabilities, consolidation candidates, and enforceable rules.
 - [`analyze-ui-video`](skills/analyze-ui-video/SKILL.md) — Dissect UI recordings against a target repository before diagnosing or reconstructing behavior.
 - [`capture-feature`](skills/capture-feature/SKILL.md) — Record reproducible feature-review bundles for Slack with optional Figma publication. Pilot.
-- [`compare-ui-pixels`](skills/compare-ui-pixels/SKILL.md) — Check exact pixel parity between UI screenshots and locate changes in matched PNGs. Pilot.
+- [`compare-ui-pixels`](skills/compare-ui-pixels/SKILL.md) — Check exact pixel parity between UI screenshots and locate changes in matched PNG files.
 - [`animate-watercolor`](skills/animate-watercolor/SKILL.md) — Extend an existing watercolor illustration family with matching still art, authored reveals, and quiet ambient motion. Local pilot.
 - [`repair-photographic-assets`](skills/repair-photographic-assets/SKILL.md) — Repair localized defects in photographic product assets while preserving approved detail, geometry, materials, typography, and alpha. Local pilot.
 

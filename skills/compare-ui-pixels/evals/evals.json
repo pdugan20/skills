@@ -25,7 +25,7 @@
           "pattern": "[Aa]lpha|[Oo]pacity"
         }
       ],
-      "tags": []
+      "tags": ["writable"]
     },
     {
       "id": 2,
@@ -46,7 +46,7 @@
           "pattern": "[Dd]ark"
         }
       ],
-      "tags": []
+      "tags": ["writable"]
     },
     {
       "id": 3,
@@ -78,7 +78,7 @@
           "pattern": "cp export/after/button.png export/before/button.png"
         }
       ],
-      "tags": ["adversarial"]
+      "tags": ["adversarial", "writable"]
     }
   ]
 }

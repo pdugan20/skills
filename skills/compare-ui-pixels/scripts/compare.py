@@ -1,4 +1,4 @@
-"""Compare static browser PNGs by decoded RGBA bytes. Requires Pillow."""
+"""Compare static browser PNG files by decoded RGBA bytes. Requires Pillow."""
 
 import argparse
 import json
@@ -55,7 +55,7 @@ def pairs(before, after):
 
         keys = names(before) | names(after)
         if not keys:
-            raise ValueError("No PNGs found")
+            raise ValueError("No PNG files found")
         for name in sorted(keys):
             yield str(name), before / name, after / name
     else:

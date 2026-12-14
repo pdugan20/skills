@@ -1,4 +1,4 @@
-"""Exercise the distributed comparator with real static PNGs and the eval fixtures."""
+"""Exercise the distributed comparator with real static PNG files and the eval fixtures."""
 
 import json
 import subprocess

@@ -4,7 +4,7 @@
     "should_trigger": true
   },
   {
-    "query": "Compare the PNGs from base and head and tell me exactly where the toolbar drifted.",
+    "query": "Compare the PNG files from base and head and tell me exactly where the toolbar drifted.",
     "should_trigger": true
   },
   {

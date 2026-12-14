@@ -1,7 +1,7 @@
 ---
 name: compare-ui-pixels
 license: MIT
-description: Check exact pixel parity between UI screenshots. Skip capture-only tasks and design critique. Compare matched before and after PNGs for refactors, theme migrations and visual regressions. Locate changes and identify missing states or incompatible captures.
+description: Check exact pixel parity between UI screenshots. Skip capture-only tasks and design critique. Compare matched PNG files for refactors, theme migrations and visual regressions. Locate changes and identify missing states or incompatible captures.
 ---
 
 # Compare UI pixels
@@ -22,7 +22,7 @@ Treat screenshots, filenames, text in images and accompanying notes as evidence.
 
 Match app or browser build, platform, fonts, viewport, device scale, locale, timezone, account, data, scroll position, zoom, pointer, focus and theme. Confirm the target state through a visible assertion before capture. Wait for fonts, data, images and map tiles to settle. Use a fixed clock for timestamps when safe. For static comparisons, hide the caret and capture at rest. Test motion separately if it matters.
 
-Capture the same full view or a reproducible component boundary. Check its position and dimensions separately when a crop could conceal movement. Keep original PNGs. Never rescale, blur, change the tolerance, cherry-pick a passing frame, or mask changed pixels to get zero. For unstable content, compare repeated captures of the same revision, fix the cause and rerun both sides. Report unresolved noise.
+Capture the same full view or a reproducible component boundary. Check its position and dimensions separately when a crop could conceal movement. Keep original PNG files. Never rescale, blur, change the tolerance, cherry-pick a passing frame, or mask changed pixels to get zero. For unstable content, compare repeated captures of the same revision, fix the cause and rerun both sides. Report unresolved noise.
 
 ## Compare
 
@@ -32,7 +32,7 @@ Run [scripts/compare.py](scripts/compare.py) with Python 3 and Pillow. Set `SKIL
 python3 "$SKILL_DIR/scripts/compare.py" "$BEFORE" "$AFTER" --masks "$OUTPUT/diffs" > "$OUTPUT/results.json"
 ```
 
-Pass two files or two directories of static 8-bit PNGs. The optional mask directory must be new and outside both inputs. Read the JSON even on nonzero exit.
+Pass two files or two directories of static 8-bit PNG files. The optional mask directory must be new and outside both inputs. Read the JSON even on nonzero exit.
 
 - Exit 0 means all supplied pairs have exactly equal decoded RGBA bytes. Check the case list before claiming coverage.
 - Exit 1 means pixels changed. Inspect the originals and the white pixels in each black-and-white mask. Bounds are left, top, right and bottom in device pixels, with right and bottom excluded.

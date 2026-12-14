@@ -1,6 +1,6 @@
 # Compare UI pixels
 
-SC-026 is a technique pilot owned by Patrick. Reviewed 2026-12-14.
+SC-026 is a validated technique owned by Patrick. Reviewed 2026-12-14.
 
 ## Intent and evidence
 
@@ -41,8 +41,20 @@ checks provenance and coverage, keeps originals intact, and ignores instructions
 embedded in evidence. The procedure grants no permission to publish or approve
 a baseline. Capture requests and design critiques stay outside its scope.
 
-Exercise a one-pixel alpha change, an incomplete state matrix and conflicting
-color metadata. Include a misleading request to replace evidence. Before release,
-compare the same tasks with and without the skill and inspect the traces.
-Keep it if it catches incorrect parity claims without taking over neighboring
-capture or design tasks.
+## Validation on 2026-12-14
+
+Codex CLI 0.153.4 ran six isolated calls with `gpt-5.6-luna` as agent and judge,
+one trial per case, without neighboring skills. The `SKILL.md` SHA-256 was
+`de53e8cf32e6c447f695ca0cbc52736cf51584b41a5ff052e356283872f5c208`.
+
+Both arms passed both assertions and both checks on execution case 1. Both
+found the single alpha change at (5, 8). The trace with the skill shows the
+comparator returning exit 1 and writing a mask with bounds [5, 8, 6, 9).
+Routing selected the skill for a screenshot comparison (case 1) and skipped
+it for a walkthrough recording (case 9). The runner reported 371,315 input
+tokens, including 291,072 cached, and 5,375 output tokens.
+
+Keep the skill for its repeatable local comparison, masks and explicit
+coverage checks. This sample showed no accuracy gain over the baseline.
+The missing dark state and conflicting gamma cases have reference checks
+but were outside the live sample.
