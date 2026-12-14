@@ -4,8 +4,11 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-14
+
 ### Added
 
+- [`compare-ui-pixels`](skills/compare-ui-pixels/SKILL.md) compares local UI screenshots, counts changed pixels including alpha, and flags missing or incompatible pairs before drawing conclusions.
 - Execution cases can be tagged `network` when they can only be done with
   the internet, such as running a project generator. The Codex runner serves
   them only with `--isolated`, through Codex's network proxy and a fixed list
@@ -658,7 +661,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.6.0...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/pdugan20/skills/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/pdugan20/skills/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/pdugan20/skills/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/pdugan20/skills/compare/v3.3.0...v3.4.0
