@@ -44,8 +44,8 @@ a baseline. Capture requests and design critiques stay outside its scope.
 ## Validation on 2026-12-14
 
 Codex CLI 0.153.4 ran six isolated calls with `gpt-5.6-luna` as agent and judge,
-one trial per case, without neighboring skills. The live run preceded the switch to isolated Python and removal of the
-automatic dependency fallback. Its `SKILL.md` SHA-256 was
+one trial per case, without neighboring skills. The live run preceded the switch to isolated Python, removal of the
+automatic dependency fallback and rejection of symbolic links. Its `SKILL.md` SHA-256 was
 `de53e8cf32e6c447f695ca0cbc52736cf51584b41a5ff052e356283872f5c208`.
 
 Both arms passed both assertions and both checks on execution case 1. Both

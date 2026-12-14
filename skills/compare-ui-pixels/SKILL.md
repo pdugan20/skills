@@ -34,7 +34,7 @@ Set `SKILL_DIR` to this skill's directory, `BEFORE` and `AFTER` to the two input
 "$PYTHON" -I "$SKILL_DIR/scripts/compare.py" "$BEFORE" "$AFTER" --masks "$OUTPUT/diffs" > "$OUTPUT/results.json"
 ```
 
-Pass two files or two directories of static 8-bit PNG files. The optional mask directory must be new and outside both inputs. Read the JSON even on nonzero exit.
+Pass two regular files or two directories of static 8-bit PNG files. Use original paths without symbolic links. Stop on invalid inputs before inspecting or displaying those images. The optional mask directory must be new and outside both inputs. Read the JSON even on nonzero exit.
 
 - Exit 0 means all supplied pairs have exactly equal decoded RGBA bytes. Check the case list before claiming coverage.
 - Exit 1 means pixels changed. Inspect the originals and the white pixels in each black-and-white mask. Bounds are left, top, right and bottom in device pixels, with right and bottom excluded.

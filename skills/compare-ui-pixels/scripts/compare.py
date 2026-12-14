@@ -45,19 +45,36 @@ def compare(old, new, label, out):
     return result
 
 
+def names(root):
+    base = root.resolve(strict=True)
+    pending = [base]
+    files = set()
+    while pending:
+        for path in pending.pop().iterdir():
+            if path.is_symlink():
+                raise ValueError("Supply screenshot directories without symbolic links")
+            name = path.resolve(strict=True).relative_to(base)
+            if path.is_dir():
+                pending.append(path)
+            elif path.suffix.lower() == ".png":
+                if not path.is_file():
+                    raise ValueError(f"Expected a regular PNG file: {name}")
+                files.add(name)
+    return files
+
+
 def pairs(before, after):
+    if before.is_symlink() or after.is_symlink():
+        raise ValueError("Supply original files or directories without symbolic links")
     if before.is_file() and after.is_file():
         yield before.name, before, after
     elif before.is_dir() and after.is_dir():
-
-        def names(root):
-            return {p.relative_to(root) for p in root.rglob("*") if p.is_file() and p.suffix.lower() == ".png"}
-
-        keys = names(before) | names(after)
+        left, right = names(before), names(after)
+        keys = left | right
         if not keys:
             raise ValueError("No PNG files found")
         for name in sorted(keys):
-            yield str(name), before / name, after / name
+            yield str(name), before / name if name in left else None, after / name if name in right else None
     else:
         raise ValueError("Supply two PNG files or two screenshot directories")
 
@@ -76,6 +93,8 @@ def main():
             args.masks.mkdir(parents=True, exist_ok=False)
         for name, old, new in pairs(args.before, args.after):
             try:
+                if old is None or new is None:
+                    raise ValueError("Missing before image" if old is None else "Missing after image")
                 if old.samefile(new):
                     raise ValueError("Same input on both sides")
                 results.append(compare(old, new, name, args.masks))

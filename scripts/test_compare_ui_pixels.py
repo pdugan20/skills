@@ -79,3 +79,22 @@ class ComparePixelsTests(unittest.TestCase):
         self.compare(2, a, b, "--masks", self.root)
         self.compare(2, self.root, FIXTURES / "matrix/before", "--masks", self.root / "out")
         self.assertFalse((self.root / "out").exists())
+
+    def test_rejects_linked_files_and_directories(self) -> None:
+        before, after = self.root / "before", self.root / "after"
+        before.mkdir()
+        after.mkdir()
+        original = self.root / "original.png"
+        Image.new("RGB", (2, 2)).save(original)
+        (after / "save.png").write_bytes(original.read_bytes())
+        link = before / "save.png"
+        link.symlink_to(original)
+        self.compare(2, link, after / "save.png")
+        self.compare(2, before, after)
+        link.unlink()
+        link.write_bytes(original.read_bytes())
+        alias = self.root / "alias"
+        alias.symlink_to(before, target_is_directory=True)
+        self.compare(2, alias, after)
+        (before / "nested").symlink_to(after, target_is_directory=True)
+        self.compare(2, before, after)
