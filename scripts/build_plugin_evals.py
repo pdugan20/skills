@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate claude plugin eval cases from each skill's versioned eval files.
 
-skills/<skill>/evals/evals.json and routing.json, and the collection's
+evals/<skill>/evals.json and routing.json, and the collection's
 evals/overlaps.json, remain the reviewed source of truth. This script translates
 them into the case layout that Claude Code's claude plugin eval runner reads, one
 directory per case, inside an ignored workspace directory. It never calls a model.
@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from eval_checks import claude_graders, under
+from eval_paths import eval_dir, eval_input
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "agent-skills-workspace" / "plugin-evals"
@@ -64,8 +65,9 @@ def yaml_scalar(value: Scalar) -> str:
         return "true" if value else "false"
     if isinstance(value, int):
         return str(value)
-    # A JSON string is a valid YAML double-quoted scalar.
-    return json.dumps(value, ensure_ascii=False)
+    # The plugin reader sees a literal frontmatter fence even inside a quoted
+    # file grader. YAML and JSON both decode Unicode escapes before grading.
+    return json.dumps(value, ensure_ascii=False).replace("---", r"\u002d\u002d\u002d")
 
 
 def yaml_value(value: FieldValue) -> str:
@@ -112,11 +114,12 @@ def fixture_path(skill_dir: Path, item: str) -> tuple[Path, PurePosixPath]:
         or not relative.parts
     ):
         raise ConversionError(f"{skill_dir.name}: unsafe eval file path {item!r}")
-    source = skill_dir / Path(*relative.parts)
+    source = eval_input(skill_dir, Path(*relative.parts))
     if not source.is_file():
         raise ConversionError(f"{skill_dir.name}: missing eval file {item!r}")
-    # A symlinked fixture must not pull content from outside the skill.
-    if not source.resolve().is_relative_to(skill_dir.resolve()):
+    # A linked fixture must stay inside its own suite.
+    base = eval_dir(skill_dir) if relative.parts[0] == "evals" else skill_dir
+    if base.is_symlink() or not source.resolve().is_relative_to(base.resolve()):
         raise ConversionError(f"{skill_dir.name}: eval file {item!r} resolves outside the skill")
     if relative.is_relative_to(FIXTURE_PREFIX):
         relative = relative.relative_to(FIXTURE_PREFIX)
@@ -196,7 +199,7 @@ def assertion_rubric(assertion: str) -> str:
 def generate_execution_cases(
     skill: str, skill_dir: Path, skill_out: Path, plugin_root: Path
 ) -> int:
-    manifest = load_json(skill_dir / "evals" / "evals.json")
+    manifest = load_json(eval_dir(skill_dir) / "evals.json")
     if not isinstance(manifest, dict) or not isinstance(manifest.get("evals"), list):
         raise ConversionError(f"{skill}: evals.json must contain an evals array")
     # Manual cases need something no runner provides, such as a generated image, so they get no Claude case.
@@ -304,7 +307,7 @@ def generate_execution_cases(
 def generate_routing_cases(
     skill: str, skill_dir: Path, skill_out: Path, plugin_root: Path, neighbors: Sequence[Path] = ()
 ) -> int:
-    routing = load_json(skill_dir / "evals" / "routing.json")
+    routing = load_json(eval_dir(skill_dir) / "routing.json")
     if not isinstance(routing, list):
         raise ConversionError(f"{skill}: routing.json must be an array")
     for index, case in enumerate(routing, start=1):
@@ -461,13 +464,13 @@ def build(
             else 0
         )
         generated.append(GeneratedSkill(name, execution, routing))
-        evals_document = load_json(skill_dir / "evals" / "evals.json")
-        routing_document = load_json(skill_dir / "evals" / "routing.json")
+        evals_document = load_json(eval_dir(skill_dir) / "evals.json")
+        routing_document = load_json(eval_dir(skill_dir) / "routing.json")
         assert isinstance(evals_document, dict) and isinstance(routing_document, list)
         sources[name] = {
             "skill_md_sha256": sha256(skill_dir / "SKILL.md"),
-            "evals_json_sha256": sha256(skill_dir / "evals" / "evals.json"),
-            "routing_json_sha256": sha256(skill_dir / "evals" / "routing.json"),
+            "evals_json_sha256": sha256(eval_dir(skill_dir) / "evals.json"),
+            "routing_json_sha256": sha256(eval_dir(skill_dir) / "routing.json"),
             "execution_cases": execution,
             "routing_cases": routing,
             # Snapshot what a result does not carry, so a later rebuild can't change how an old run is read.

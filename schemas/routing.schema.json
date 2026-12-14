@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/pdugan20/skills/blob/main/schemas/routing.schema.json",
   "title": "Skill routing evals",
-  "description": "skills/<skill>/evals/routing.json: realistic requests and whether this skill should trigger.",
+  "description": "evals/<skill>/routing.json: realistic requests and whether this skill should trigger.",
   "type": "array",
   "items": {
     "type": "object",

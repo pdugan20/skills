@@ -70,7 +70,9 @@ Then verify:
 1. The GitHub Release notes equal the matching changelog section.
 2. The attached archive contains the same skill folders as the tag.
 3. The release archive contains a valid root Agent Plugins manifest and the
-   complete fixed-location `skills/` component tree.
+   complete fixed-location `skills/` component tree. Confirm that no path in
+   the plugin ZIP or installed skills includes an `evals/` directory. Keep
+   the test suites in the source checkout.
 4. A clean installation from `pdugan20/skills@v$VERSION` succeeds for Claude
    Code, Codex, and Cursor and matches the tagged files byte-for-byte.
 5. `npm run check:skills-sh` reports that the live skills.sh page contains the

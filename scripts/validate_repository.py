@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 from typing import TypeGuard
 
 from eval_checks import pattern_problem
+from eval_paths import eval_dir, eval_input
 from jsonschema import Draft202012Validator
 from record_eval_run import TABLE, results_table, row_problems
 
@@ -256,8 +257,8 @@ def validate_evals(
 ) -> list[str]:
     """Validate a skill's execution and routing evals against their schemas and coverage rules."""
     errors: list[str] = []
-    evals_path = skill_dir / "evals" / "evals.json"
-    routing_path = skill_dir / "evals" / "routing.json"
+    evals_path = eval_dir(skill_dir) / "evals.json"
+    routing_path = eval_dir(skill_dir) / "routing.json"
 
     manifest = load_eval_document(evals_path, "evals.schema.json", "execution evals", errors)
     if isinstance(manifest, dict):
@@ -290,7 +291,7 @@ def validate_evals(
                 file_path = Path(item)
                 if file_path.is_absolute() or ".." in file_path.parts:
                     errors.append(f"{case_label}.files contains an unsafe path: {item}")
-                elif not (skill_dir / file_path).is_file():
+                elif not eval_input(skill_dir, file_path).is_file():
                     errors.append(f"{case_label}.files references a missing file: {item}")
             for check_index, check in enumerate(case.get("checks", [])):
                 problem = pattern_problem(check["pattern"]) if "pattern" in check else None
@@ -303,7 +304,7 @@ def validate_evals(
                 )
 
     routing = load_eval_document(routing_path, "routing.schema.json", "routing evals", errors)
-    references_path = skill_dir / "evals" / "references.json"
+    references_path = eval_dir(skill_dir) / "references.json"
     if references_path.is_file():
         # scripts/check_references.py runs the outputs; this only checks their shape.
         load_eval_document(references_path, "references.schema.json", "reference outputs", errors)
@@ -339,7 +340,7 @@ def validate_routing_overlap(skills_root: Path, skill_names: Iterable[str]) -> l
     """Reject a routing query that more than one skill claims as a positive trigger."""
     owners: dict[str, list[str]] = {}
     for name in sorted(skill_names):
-        path = skills_root / name / "evals" / "routing.json"
+        path = eval_dir(skills_root / name) / "routing.json"
         try:
             routing = load_json(path)
         except (json.JSONDecodeError, OSError):
@@ -470,6 +471,8 @@ def description_problems(description: str) -> list[str]:
 def validate_skill(skill_name: str, implicit: bool) -> list[str]:
     errors: list[str] = []
     skill_dir = ROOT / "skills" / skill_name
+    if (skill_dir / "evals").exists() or (skill_dir / "evals").is_symlink():
+        errors.append(f"{skill_name}: keep test data outside installed skills")
     skill_file = skill_dir / "SKILL.md"
     openai_file = skill_dir / "agents" / "openai.yaml"
     if not skill_file.is_file():
@@ -727,7 +730,7 @@ def validate_readme_skill_groups(readme: str, config: Mapping[str, object]) -> l
 def validate_eval_results(root: Path = ROOT) -> list[str]:
     """Reject unreadable or incomplete recorded runs and a results table that no longer matches them."""
     errors: list[str] = []
-    for path in sorted((root / "skills").glob("*/evals/results.jsonl")):
+    for path in sorted((root / "evals").glob("*/results.jsonl")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             if not line.strip():
                 continue
@@ -789,6 +792,9 @@ def validate(release_tag: str | None = None) -> list[str]:
     actual_skills = {path.name for path in (ROOT / "skills").iterdir() if path.is_dir()}
     if actual_skills != set(EXPECTED_SKILLS):
         errors.append(f"skills/: expected {sorted(EXPECTED_SKILLS)}, found {sorted(actual_skills)}")
+    suites = {path.name for path in (ROOT / "evals").iterdir() if path.is_dir()}
+    if suites != set(EXPECTED_SKILLS):
+        errors.append(f"evals/: expected {sorted(EXPECTED_SKILLS)}, found {sorted(suites)}")
     for skill_name, implicit in EXPECTED_SKILLS.items():
         errors.extend(validate_skill(skill_name, implicit))
     errors.extend(validate_routing_overlap(ROOT / "skills", EXPECTED_SKILLS))

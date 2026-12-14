@@ -11,6 +11,7 @@ from typing import Any
 
 import record_eval_run
 import validate_repository
+from eval_paths import eval_dir
 
 
 def codex_document(**extra: Any) -> dict[str, Any]:
@@ -47,7 +48,8 @@ class RecordTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.skill = self.root / "skills" / "demo-skill"
-        (self.skill / "evals").mkdir(parents=True)
+        self.skill.mkdir(parents=True)
+        eval_dir(self.skill).mkdir(parents=True)
         (self.skill / "SKILL.md").write_text("---\nname: demo-skill\n---\n", encoding="utf-8")
         (self.root / "docs").mkdir()
 
@@ -117,7 +119,7 @@ class RecordTests(unittest.TestCase):
 
     def test_table_marks_runs_of_an_older_skill_version(self) -> None:
         _, row = record_eval_run.codex_row(codex_document())
-        (self.skill / "evals" / "results.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+        (eval_dir(self.skill) / "results.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
         table = record_eval_run.results_table(self.root)
         self.assertIn("| demo-skill | codex | 2026-12-11 | gpt-6-astra | 3 | 90% | 50% | +40 (+10 to +70) | "
                       "100% / 75% | older SKILL.md |", table)
@@ -126,7 +128,7 @@ class RecordTests(unittest.TestCase):
         _, newer = record_eval_run.codex_row(codex_document())
         _, older = record_eval_run.codex_row(codex_document(finished_at="2026-11-01T00:00:00+00:00", runs_per_case=5))
         lines = [json.dumps(newer), json.dumps(older)]
-        (self.skill / "evals" / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (eval_dir(self.skill) / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
         table = record_eval_run.results_table(self.root)
         self.assertIn("| demo-skill | codex | 2026-12-11 |", table)
         self.assertNotIn("2026-11-01", table)
@@ -145,20 +147,20 @@ class RecordTests(unittest.TestCase):
             codex_document(summary={**document["summary"], "statistics": execution_only})
         )
         lines = [json.dumps(routing), json.dumps(execution)]
-        (self.skill / "evals" / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (eval_dir(self.skill) / "results.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
         table = record_eval_run.results_table(self.root)
         self.assertIn("| demo-skill | codex | 2026-11-01 | gpt-6-astra | 3 | – | – | – | 100% / 75% |", table)
         self.assertIn("| demo-skill | codex | 2026-12-11 | gpt-6-astra | 3 | 90% | 50% | +40 (+10 to +70) | – / – |",
                       table)
-        (self.skill / "evals" / "results.jsonl").write_text(json.dumps(record_eval_run.codex_row(document)[1]) + "\n")
+        (eval_dir(self.skill) / "results.jsonl").write_text(json.dumps(record_eval_run.codex_row(document)[1]) + "\n")
         self.assertEqual(record_eval_run.results_table(self.root).count("| demo-skill |"), 1)
 
     def test_validation_rejects_bad_rows_and_a_stale_table(self) -> None:
-        (self.skill / "evals" / "results.jsonl").write_text('{"runner": "codex"}\nnot json\n', encoding="utf-8")
+        (eval_dir(self.skill) / "results.jsonl").write_text('{"runner": "codex"}\nnot json\n', encoding="utf-8")
         errors = validate_repository.validate_eval_results(self.root)
         self.assertTrue(any(":1: missing date" in error for error in errors), errors)
         self.assertTrue(any(":2: not JSON" in error for error in errors), errors)
-        (self.skill / "evals" / "results.jsonl").write_text("", encoding="utf-8")
+        (eval_dir(self.skill) / "results.jsonl").write_text("", encoding="utf-8")
         self.assertIn("out of date", validate_repository.validate_eval_results(self.root)[0])
         (self.root / record_eval_run.TABLE).write_text(record_eval_run.results_table(self.root), encoding="utf-8")
         self.assertEqual(validate_repository.validate_eval_results(self.root), [])

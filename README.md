@@ -77,11 +77,16 @@ Releases version the collection as a whole. Install a release tag when reproduci
 
 ## Development
 
+Use a source checkout for development. Test cases, synthetic inputs and
+recorded results live in `evals/<skill>/` alongside the installable `skills/`
+tree. The plugin archive includes only the runtime skills and plugin metadata,
+license, readme and changelog.
+
 ```bash
 npm ci
 npm run verify
 ```
 
 You need Node.js 22 and [uv](https://docs.astral.sh/uv/). See
-[CONTRIBUTING.md](CONTRIBUTING.md) for setup, common commands, the check only CI
+[CONTRIBUTING.md](https://github.com/pdugan20/skills/blob/main/CONTRIBUTING.md) for setup, common commands, the check only CI
 runs, and the maintainer guides.

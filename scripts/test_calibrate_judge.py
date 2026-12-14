@@ -62,7 +62,7 @@ class ExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "source"
-            evals = source / "skills" / "demo-skill" / "evals"
+            evals = source / "evals" / "demo-skill"
             evals.mkdir(parents=True)
             definition = {"id": 1, "prompt": "Do the thing.", "expected_output": "Done.", "assertions": []}
             (evals / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [definition]}))
