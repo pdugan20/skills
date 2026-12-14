@@ -8,10 +8,11 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from eval_paths import eval_dir
 from PIL import Image
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "compare-ui-pixels"
-FIXTURES = SKILL / "evals" / "fixtures"
+FIXTURES = eval_dir(SKILL) / "fixtures"
 
 
 class ComparePixelsTests(unittest.TestCase):
@@ -33,7 +34,7 @@ class ComparePixelsTests(unittest.TestCase):
         return report
 
     def test_reference_outputs_match_real_comparisons(self) -> None:
-        references = json.loads((SKILL / "evals/references.json").read_text())
+        references = json.loads((eval_dir(SKILL) / "references.json").read_text())
         for reference, name, code in zip(references, ("opacity", "matrix", "export"), (1, 0, 2), strict=True):
             with self.subTest(name=name):
                 inputs = FIXTURES / name

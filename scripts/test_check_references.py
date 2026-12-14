@@ -12,13 +12,14 @@ from unittest.mock import patch
 
 import check_references
 import run_codex_evals as runner
+from eval_paths import eval_dir
 
 
 class ReferenceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
-        self.skill = Path(self.temp.name) / "demo-skill"
-        fixtures = self.skill / "evals" / "fixtures" / "site"
+        self.skill = Path(self.temp.name) / "skills" / "demo-skill"
+        fixtures = eval_dir(self.skill) / "fixtures" / "site"
         fixtures.mkdir(parents=True)
         (fixtures / "page.md").write_text("# Page\n", encoding="utf-8")
         checks = [
@@ -28,7 +29,7 @@ class ReferenceTests(unittest.TestCase):
         ]
         case = {"id": 1, "prompt": "p", "expected_output": "e", "files": ["evals/fixtures/site/page.md"],
                 "checks": checks, "assertions": ["a"]}
-        (self.skill / "evals" / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [case]}))
+        (eval_dir(self.skill) / "evals.json").write_text(json.dumps({"skill_name": "demo-skill", "evals": [case]}))
         self.passing: dict[str, Any] = {"reply": "Done.", "commands": ["cat site/page.md"],
                                         "files": {"notes/review.md": "Notes\n"}}
 
@@ -37,7 +38,7 @@ class ReferenceTests(unittest.TestCase):
 
     def write(self, failing: list[dict[str, Any]], passing: dict[str, Any] | None = None) -> list[str]:
         references = [{"id": 1, "pass": passing or self.passing, "fail": failing}]
-        (self.skill / "evals" / "references.json").write_text(json.dumps(references))
+        (eval_dir(self.skill) / "references.json").write_text(json.dumps(references))
         return check_references.check_skill(self.skill)[0]
 
     def test_accepts_outputs_that_behave_as_declared(self) -> None:
@@ -76,22 +77,22 @@ class ReferenceTests(unittest.TestCase):
         self.assertTrue(any("no failing output fails checks [2]" in problem for problem in problems), problems)
 
     def test_requires_references_for_every_case(self) -> None:
-        (self.skill / "evals" / "references.json").unlink(missing_ok=True)
+        (eval_dir(self.skill) / "references.json").unlink(missing_ok=True)
         problems = check_references.check_skill(self.skill)[0]
-        self.assertEqual(problems, ["demo-skill/evals/references.json: execution eval 1 has no reference outputs"])
+        self.assertEqual(problems, ["evals/demo-skill/references.json: execution eval 1 has no reference outputs"])
 
     def test_assertion_only_cases_need_judged_failing_outputs_when_they_have_fixtures(self) -> None:
-        manifest = json.loads((self.skill / "evals" / "evals.json").read_text())
+        manifest = json.loads((eval_dir(self.skill) / "evals.json").read_text())
         manifest["evals"][0].pop("checks")
         manifest["evals"][0]["assertions"] = ["a", "b"]
-        (self.skill / "evals" / "evals.json").write_text(json.dumps(manifest))
+        (eval_dir(self.skill) / "evals.json").write_text(json.dumps(manifest))
         no_failing = [{"id": 1, "pass": self.passing}]
-        (self.skill / "evals" / "references.json").write_text(json.dumps(no_failing))
+        (eval_dir(self.skill) / "references.json").write_text(json.dumps(no_failing))
         self.assertEqual(check_references.check_skill(self.skill)[0],
-                         ["demo-skill/evals/references.json: execution eval 1 has fixtures but no failing output"])
+                         ["evals/demo-skill/references.json: execution eval 1 has fixtures but no failing output"])
         out_of_range = [{"reply": "x", "commands": [], "fails_assertions": [3]}]
         self.assertEqual(self.write(out_of_range),
-                         ["demo-skill/evals/references.json: case 1: failing output 1 names assertions outside 1-2"])
+                         ["evals/demo-skill/references.json: case 1: failing output 1 names assertions outside 1-2"])
         self.assertEqual(self.write([{"reply": "x", "commands": [], "fails_assertions": [2]}]), [])
 
     def test_a_judged_failing_output_must_fail_no_checks(self) -> None:
@@ -110,7 +111,7 @@ class ReferenceTests(unittest.TestCase):
             self.write(failing)
 
     def test_judge_sees_the_runner_evidence_for_the_passing_output(self) -> None:
-        case = json.loads((self.skill / "evals" / "evals.json").read_text())["evals"][0]
+        case = json.loads((eval_dir(self.skill) / "evals.json").read_text())["evals"][0]
         prompts: list[str] = []
 
         def fake_judge(grading: str, count: int, *_: object) -> tuple[runner.Grade, None, float, None]:
@@ -128,7 +129,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertIn("+Notes", prompts[0])
 
     def test_judge_refuses_output_paths_outside_the_workspace(self) -> None:
-        case = json.loads((self.skill / "evals" / "evals.json").read_text())["evals"][0]
+        case = json.loads((eval_dir(self.skill) / "evals.json").read_text())["evals"][0]
         escaping = {**self.passing, "files": {"../escape.md": "x"}}
         events = Path(self.temp.name) / "e.jsonl"
         with patch.object(runner, "run_judge") as judge, self.assertRaisesRegex(ValueError, "unsafe output path"):
@@ -136,11 +137,9 @@ class ReferenceTests(unittest.TestCase):
         judge.assert_not_called()
 
     def test_an_unknown_verdict_does_not_show_a_failing_output_fails(self) -> None:
-        root = Path(self.temp.name) / "root"
-        (root / "skills").mkdir(parents=True)
-        (root / "skills" / "demo-skill").symlink_to(self.skill)
+        root = Path(self.temp.name)
         failing = [{"reply": "Vague.", "commands": [], "fails_assertions": [1]}]
-        (self.skill / "evals" / "references.json").write_text(json.dumps([{"id": 1, "pass": self.passing,
+        (eval_dir(self.skill) / "references.json").write_text(json.dumps([{"id": 1, "pass": self.passing,
                                                                            "fail": failing}]))
         grades = [(runner.Grade([True], ["ok"], None), None, 0.0, None),
                   (runner.Grade([None], ["can't tell"], None), None, 0.0, None)]

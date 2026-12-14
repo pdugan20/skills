@@ -22,6 +22,7 @@ from typing import Any
 
 import run_codex_evals as runner
 from build_plugin_evals import fixture_path
+from eval_paths import eval_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 VERDICT_TEXT = {True: "pass", False: "fail", None: "unknown"}
@@ -35,7 +36,7 @@ def stored_runs(run_dir: Path, source: Path = ROOT) -> tuple[dict[str, Any], lis
     """
     document = json.loads((run_dir / "results.json").read_text(encoding="utf-8"))
     skill_dir = source / "skills" / document["skill"]
-    same_evals = runner.sha256(skill_dir / "evals" / "evals.json") == document["evals_sha256"]["evals.json"]
+    same_evals = runner.sha256(eval_dir(skill_dir) / "evals.json") == document["evals_sha256"]["evals.json"]
     # Runs from before fixtures_sha256 was recorded can only be checked against evals.json.
     fixtures = runner.fixtures_sha256(skill_dir)
     same_fixtures = document.get("fixtures_sha256", fixtures) == fixtures
@@ -46,7 +47,7 @@ def stored_runs(run_dir: Path, source: Path = ROOT) -> tuple[dict[str, Any], lis
 
 
 def case_definition(skill: str, case: str, source: Path = ROOT) -> dict[str, Any]:
-    manifest = json.loads((source / "skills" / skill / "evals" / "evals.json").read_text(encoding="utf-8"))
+    manifest = json.loads((source / "evals" / skill / "evals.json").read_text(encoding="utf-8"))
     number = int(case.rsplit("-", 1)[1])
     return next(item for item in manifest["evals"] if item["id"] == number)
 

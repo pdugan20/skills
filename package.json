@@ -1,6 +1,6 @@
 {
   "name": "patrick-skills",
-  "version": "3.7.0",
+  "version": "3.7.1",
   "private": true,
   "description": "Portable repository, design, UI analysis, mobile performance, Apple system integration, development, and documentation skills for Agent Skills clients.",
   "license": "MIT",
@@ -21,12 +21,12 @@
     "evals:references": "uv run --locked python scripts/check_references.py",
     "refresh:skills-sh": "node scripts/refresh_skills_sh.mjs",
     "test": "uv run --locked python -B -m unittest discover -s scripts -p 'test_*.py' -v",
-    "test:repair": "uv run --locked python -B -m unittest discover -s skills/repair-photographic-assets/scripts -p 'test_*.py' -v",
+    "test:repair": "PYTHONPATH=skills/repair-photographic-assets/scripts uv run --locked python -B -m unittest discover -s evals/repair-photographic-assets -p 'test_*.py' -v",
     "test:installation": "node scripts/test_installation.mjs",
     "typecheck": "uv run --locked mypy --strict scripts && uv run --locked mypy skills/*/scripts",
     "validate": "uv run --locked python scripts/validate_repository.py",
     "validate:claude-plugin": "claude plugin validate . --strict",
-    "validate:external": "skill-validator check --strict --allow-dirs=agents,evals --exclude-token-paths=evals skills/",
+    "validate:external": "skill-validator check --strict --allow-dirs=agents skills/",
     "verify": "npm run test && npm run test:repair && npm run test:installation && npm run validate && npm run evals:references && npm run validate:claude-plugin && npm run lint:markdown && npm run lint:python && npm run typecheck && npm run format:check && npm run skills:list"
   },
   "devDependencies": {

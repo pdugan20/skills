@@ -170,11 +170,16 @@ The metadata is always visible, `SKILL.md` loads when selected, and bundled reso
 
 ## Evaluate the behavioral claim
 
-Every skill in this collection carries two versioned eval sets under `evals/`.
+Each skill has two versioned eval sets under `evals/<skill>/` at the repository root.
+The same directory holds fixtures, reference outputs and recorded results.
+Manifest paths such as `evals/fixtures/site/page.md` identify files under
+`evals/<skill>/fixtures/`. The runners preserve these logical paths so the move
+does not invalidate recorded manifest hashes. Installations and the plugin ZIP
+contain runtime skill files only. Use a source checkout to run evals.
 
 ### Execution evals
 
-`evals/evals.json` follows the public Agent Skills evaluation guide:
+`evals/<skill>/evals.json` follows the public Agent Skills evaluation guide:
 
 ```json
 {
@@ -222,11 +227,11 @@ Report every result per case, never per run. Trials of one case share a prompt a
 
 The spread of the case-level differences, not the trial count, limits what a suite can detect. Detecting a 15-point lift with 80% power at the 5% level takes about (2.8 × sd / 0.15)² cases, where sd is the standard deviation of the per-case differences: roughly 14 cases when sd is 0.2 and 31 when it is 0.3. Extra trials shrink the noise inside each case but not the spread between cases, so a skill with six to eight cases resolves only lifts near 30 points on its own. Add cases, or pool skills that share a claim, before reading a smaller difference as real.
 
-Record a run worth keeping with `npm run evals:record -- --codex <results.json>`, or `npm run evals:record -- --claude <aggregate-result.json> --manifest <manifest.json> --model <model> --judge-model <model>` for a `claude plugin eval` run scoped to one skill. Copy the suite's `manifest.json` next to the result when the run finishes, because a rebuild replaces it, and pass that copy, which records the checksums, routing polarity and floor cases the run used, and recording refuses a result whose routing graders disagree with it. Each run becomes one line of the skill's `evals/results.jsonl` with the runner and its version, both models, the checksums of `SKILL.md` and both eval files, the trial count, whether the run was isolated or stopped early, the statistics above, and tokens, seconds or cost when the runner reports them. Transcripts stay in the ignored workspace. [Eval results](eval-results.md) is generated from those files and shows each skill's latest run per runner, including whether it used the current `SKILL.md`. `npm run validate` rejects incomplete rows and a table that no longer matches them.
+Record a run worth keeping with `npm run evals:record -- --codex <results.json>`, or `npm run evals:record -- --claude <aggregate-result.json> --manifest <manifest.json> --model <model> --judge-model <model>` for a `claude plugin eval` run scoped to one skill. Copy the suite's `manifest.json` next to the result when the run finishes, because a rebuild replaces it, and pass that copy, which records the checksums, routing polarity and floor cases the run used, and recording refuses a result whose routing graders disagree with it. Each run becomes one line of the skill's `evals/<skill>/results.jsonl` with the runner and its version, both models, the checksums of `SKILL.md` and both eval files, the trial count, whether the run was isolated or stopped early, the statistics above, and tokens, seconds or cost when the runner reports them. Transcripts stay in the ignored workspace. [Eval results](eval-results.md) is generated from those files and shows each skill's latest run per runner, including whether it used the current `SKILL.md`. `npm run validate` rejects incomplete rows and a table that no longer matches them.
 
 ### Routing evals
 
-`evals/routing.json` uses the trigger-eval shape from Anthropic's description optimization process:
+`evals/<skill>/routing.json` uses the trigger-eval shape from Anthropic's description optimization process:
 
 ```json
 [
@@ -243,7 +248,7 @@ Real requests make the best held-out cases. `uv run --locked python scripts/sess
 
 ### Reference outputs
 
-A grader is only useful once it has been seen to pass a correct result and fail a broken one. `skills/<skill>/evals/references.json` holds a passing output for every execution case, and failing outputs of the kind a plausible baseline would produce for every case with checks or fixtures. Each output has the final reply, the commands it ran and the files it wrote. A reference can shorten a generated lockfile, such as `package-lock.json`, to its header and the project's own entry. The judge sees lockfiles only by name, and a reference is evidence for grading, not a workspace that a clean install must reproduce. A command can be an object with its `output` and `exit_code`, so a reference shows the judge what a command printed, as a real run does. A failing output lists the checks it fails in `fails`, and together a case's failing outputs must fail every check; one that lists none must fail no checks. It can also list the assertions the judge should fail in `fails_assertions`. `npm run evals:references` rebuilds each case's workspace from its fixtures, applies each output, evaluates the checks as the Codex runner does, and runs each command check through its Claude grader pattern so both runners agree. It makes no model calls and runs in `npm run verify`. `npm run evals:references -- --judge --skill <skill> --max-runs <n>` has the Codex judge grade the passing output and each failing output with `fails_assertions`, on the evidence a real run would give it, built with the runner's own workspace setup and diff. It lists every verdict that isn't as declared. A miss means either the reference or the assertion needs work, so read the judge's reason before changing either. Assertion-only references are written by hand, so judge a skill's references before relying on its scores. [`schemas/references.schema.json`](../schemas/references.schema.json) defines the shape.
+A grader is only useful once it has been seen to pass a correct result and fail a broken one. `evals/<skill>/references.json` holds a passing output for every execution case, and failing outputs of the kind a plausible baseline would produce for every case with checks or fixtures. Each output has the final reply, the commands it ran and the files it wrote. A reference can shorten a generated lockfile, such as `package-lock.json`, to its header and the project's own entry. The judge sees lockfiles only by name, and a reference is evidence for grading, not a workspace that a clean install must reproduce. A command can be an object with its `output` and `exit_code`, so a reference shows the judge what a command printed, as a real run does. A failing output lists the checks it fails in `fails`, and together a case's failing outputs must fail every check; one that lists none must fail no checks. It can also list the assertions the judge should fail in `fails_assertions`. `npm run evals:references` rebuilds each case's workspace from its fixtures, applies each output, evaluates the checks as the Codex runner does, and runs each command check through its Claude grader pattern so both runners agree. It makes no model calls and runs in `npm run verify`. `npm run evals:references -- --judge --skill <skill> --max-runs <n>` has the Codex judge grade the passing output and each failing output with `fails_assertions`, on the evidence a real run would give it, built with the runner's own workspace setup and diff. It lists every verdict that isn't as declared. A miss means either the reference or the assertion needs work, so read the judge's reason before changing either. Assertion-only references are written by hand, so judge a skill's references before relying on its scores. [`schemas/references.schema.json`](../schemas/references.schema.json) defines the shape.
 
 Routing and execution are separate claims. A skill can perform well after explicit invocation while routing poorly, or trigger correctly while adding no value.
 
@@ -263,7 +268,7 @@ Run provider-backed behavioral benchmarks intentionally, never as an unreviewed 
 
 For Codex evidence, the primary runtime for this collection, use `scripts/run_codex_evals.py`. It follows OpenAI's [guide to testing Agent Skills with evals](https://developers.openai.com/blog/eval-skills). Each case runs through `codex exec --json` in a fresh git workspace outside any repository. A routing case passes when the recorded trace contains a shell command referencing the skill's `SKILL.md`, which is how Codex loads a skill implicitly, exactly when `should_trigger` says it should. Each check is decided by code from the trace and the workspace before the workspace is discarded: the final reply, the commands the agent ran, and the files it created or changed. One judge call per execution run grades all its assertions together. It uses `--output-schema` and treats the response and attachments as untrusted data.
 
-- The with-skill arm gets the checkout's skill copied to `.agents/skills/` without its `evals/` folder. Installed copies of the same skill under `~/.agents/skills`, `~/.codex/skills`, or `/etc/codex/skills` are disabled in both arms through a per-run `skills.config` override, and a `codex debug prompt-input` preflight confirms what each arm can see before any model call.
+- The with-skill arm gets the checkout's runtime skill copied to `.agents/skills/`. Installed copies of the same skill under `~/.agents/skills`, `~/.codex/skills`, or `/etc/codex/skills` are disabled in both arms through a per-run `skills.config` override, and a `codex debug prompt-input` preflight confirms what each arm can see before any model call.
 - Runs pass `--ignore-user-config`, so user configuration, including any `openai_base_url` proxy, is skipped and Codex uses the signed-in login directly. With a ChatGPT login, runs count against the plan's Codex usage limits, and only models offered to ChatGPT accounts are accepted.
 - `--max-runs` is a required cap on every `codex exec` call, judges included. The runner refuses a plan above it, and stops the batch when the agent or judge reports a model, authentication, or usage-limit error. A single run that times out or fails is recorded as a grading error without stopping the batch. Exit code 0 means every planned run completed; scores live in `results.json`.
 - Runs use a read-only sandbox unless a case is tagged `writable`, which gets `workspace-write` confined to its temporary workspace. Fixtures are committed there first, so the judge receives the agent's actions and a diff of what it changed along with its final response. Each shell command comes with its exit code and the last 1,500 characters of its output, and web searches and tool calls come with their arguments and results. When the record is long, every command line is kept before any output. Codex records no event for viewing an image, so the judge can't see that one.
@@ -279,7 +284,7 @@ npm run evals:codex -- --skill <skill> --kind execution --case 6 --max-runs 4 --
 
 Traces, final messages, and `results.json` go to `agent-skills-workspace/codex-runs/<skill>-<time>/`. Record the model, `SKILL.md` checksum, scores, and token totals in the skill's candidate brief.
 
-For Claude evidence, use Claude Code's first-party `claude plugin eval` runner from the pinned CLI. It runs each case several times with the plugin and again without it, reports the difference, and its `tool_used: Skill` grader shows whether a skill actually fired, so it can measure routing as well as execution. It reads its own layout of one directory per case and does not read `evals/evals.json` or `evals/routing.json`. Those files remain the reviewed source of truth; `scripts/build_plugin_evals.py` translates them into the runner's layout under the ignored `agent-skills-workspace/plugin-evals/` directory:
+For Claude evidence, use Claude Code's first-party `claude plugin eval` runner from the pinned CLI. It runs each case several times with the plugin and again without it, reports the difference, and its `tool_used: Skill` grader shows whether a skill actually fired, so it can measure routing as well as execution. It reads its own layout of one directory per case and does not read `evals/<skill>/evals.json` or `evals/<skill>/routing.json`. Those files remain the reviewed source of truth; `scripts/build_plugin_evals.py` translates them into the runner's layout under the ignored `agent-skills-workspace/plugin-evals/` directory:
 
 ```bash
 npm run evals:build   # regenerate every case from the versioned eval files
@@ -395,10 +400,9 @@ This assessment was last reviewed on 2026-12-11.
 - The daily skills.sh check requires every advertised provider to pass unless
   `skills-sh-audits.json` names the exact skill, provider, warning status, risk,
   and issue codes with a rationale, owner, upstream issue, and review deadline.
-  Socket alerts carry no issue codes, so a Socket exception lists the exact
-  flagged files instead, and validation accepts only files under the skill's
-  `evals/fixtures/`: a scanner may misread synthetic eval scenarios, but
-  never shipped instructions or code.
+  The former Socket exception applied only to an installed test fixture.
+  Runtime packages no longer include evals. Investigate any Socket alert on
+  shipped instructions or code before release.
   A new provider, warning, failure, changed issue, expired exception, or stale
   exception fails the monitor. `W011` exceptions additionally require a runtime
   trust-boundary section, titled "Trust boundary" or "Trust and action

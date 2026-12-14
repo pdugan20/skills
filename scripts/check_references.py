@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prove each execution case's graders on an output that passes and outputs that fail.
 
-skills/<skill>/evals/references.json holds a passing output for every execution case, and failing
+evals/<skill>/references.json holds a passing output for every execution case, and failing
 outputs of the kind a plausible baseline would produce for cases with checks or fixtures. An output is
 the final reply, the commands the agent ran, and the files it wrote. This script rebuilds the case's
 workspace from its fixtures, applies the output, and evaluates every check as the Codex runner does.
@@ -28,6 +28,7 @@ from typing import Any
 import run_codex_evals as runner
 from build_plugin_evals import fixture_path
 from eval_checks import RunEvidence, claude_graders, evaluate
+from eval_paths import eval_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMAND_CHECKS = {"command_ran", "command_not_run"}
@@ -110,10 +111,10 @@ def failing_checks(case: dict[str, Any], output: dict[str, Any], skill_dir: Path
 
 def check_skill(skill_dir: Path) -> tuple[list[str], int]:
     """Check one skill's references, returning problems and how many outputs were checked."""
-    cases = {case["id"]: case for case in json.loads((skill_dir / "evals" / "evals.json").read_text())["evals"]}
-    path = skill_dir / "evals" / "references.json"
+    cases = {case["id"]: case for case in json.loads((eval_dir(skill_dir) / "evals.json").read_text())["evals"]}
+    path = eval_dir(skill_dir) / "references.json"
     references = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
-    label = f"{skill_dir.name}/evals/references.json"
+    label = f"evals/{skill_dir.name}/references.json"
     problems: list[str] = []
     covered = {reference["id"]: reference for reference in references}
     problems += [f"{label}: execution eval {case_id} has no reference outputs"
@@ -199,8 +200,8 @@ def judge(skills: list[str], model: str, max_runs: int, output: Path, isolated: 
     planned: list[tuple[Path, dict[str, Any], dict[str, Any], str, set[int]]] = []
     for name in skills:
         skill_dir = ROOT / "skills" / name
-        cases = {case["id"]: case for case in json.loads((skill_dir / "evals" / "evals.json").read_text())["evals"]}
-        path = skill_dir / "evals" / "references.json"
+        cases = {case["id"]: case for case in json.loads((eval_dir(skill_dir) / "evals.json").read_text())["evals"]}
+        path = eval_dir(skill_dir) / "references.json"
         for reference in json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []:
             case = cases[reference["id"]]
             # Manual cases are graded by hand, so the judge skips their references. Their code checks still run.

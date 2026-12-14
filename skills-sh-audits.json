@@ -35,17 +35,6 @@
       "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
     },
     {
-      "skill": "review-deployment-constraints",
-      "provider": "socket",
-      "status": "warn",
-      "riskLevel": "medium",
-      "alertFiles": ["evals/fixtures/records.md"],
-      "owner": "pdugan20",
-      "reviewBy": "2027-01-31",
-      "rationale": "The alert flags a synthetic eval fixture that describes the boundary violation the skill must find. No executable code ships; the scenario is test data, not repository behavior.",
-      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/review-deployment-constraints/security/socket"
-    },
-    {
       "skill": "run-remote-dev-server",
       "provider": "snyk",
       "status": "warn",

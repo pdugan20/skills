@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.7.1] - 2026-12-14
+
+### Fixed
+
+- Installs and the plugin ZIP no longer include synthetic inputs, reference
+  outputs or evaluation history. These files included deliberately misleading
+  instructions for testing how agents handle untrusted material.
+- All 19 suites now run from `evals/<skill>/` in a source checkout. Existing
+  case IDs, fixture hashes and recorded runs carry forward. The installed
+  skills keep the same runtime behavior.
+- Plugin evals now load file graders that compare Markdown pages containing
+  their own frontmatter fences.
+
 ## [3.7.0] - 2026-12-14
 
 ### Added
@@ -661,7 +674,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.7.0...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.7.1...HEAD
+[3.7.1]: https://github.com/pdugan20/skills/compare/v3.7.0...v3.7.1
 [3.7.0]: https://github.com/pdugan20/skills/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/pdugan20/skills/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/pdugan20/skills/compare/v3.4.0...v3.5.0

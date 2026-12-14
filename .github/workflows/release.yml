@@ -41,7 +41,8 @@ jobs:
       - name: Package plugin
         run: |
           mkdir -p dist
-          git archive --format=zip --output="dist/patrick-skills-$GITHUB_REF_NAME.zip" HEAD
+          git archive --format=zip --output="dist/patrick-skills-$GITHUB_REF_NAME.zip" HEAD -- \
+            plugin.json .claude-plugin .codex-plugin skills skills.sh.json LICENSE README.md CHANGELOG.md
 
       - name: Extract curated release notes
         run: |

@@ -17,6 +17,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import run_codex_evals as runner
+from eval_paths import eval_dir
 
 
 def event(**fields: object) -> str:
@@ -106,12 +107,13 @@ class WorkspaceTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         root = Path(self.temp.name)
         self.skill_dir = root / "skills" / "demo"
-        (self.skill_dir / "evals" / "fixtures").mkdir(parents=True)
+        self.skill_dir.mkdir(parents=True)
+        (eval_dir(self.skill_dir) / "fixtures").mkdir(parents=True)
         (self.skill_dir / "references").mkdir()
         (self.skill_dir / "SKILL.md").write_text("---\nname: demo\n---\n")
         (self.skill_dir / "references" / "guide.md").write_text("guide")
-        (self.skill_dir / "evals" / "evals.json").write_text("{}")
-        (self.skill_dir / "evals" / "fixtures" / "input.md").write_text("input")
+        (eval_dir(self.skill_dir) / "evals.json").write_text("{}")
+        (eval_dir(self.skill_dir) / "fixtures" / "input.md").write_text("input")
         self.workspace = root / "workspace"
 
     def tearDown(self) -> None:
@@ -130,7 +132,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue((self.workspace / ".git").is_dir())
 
     def test_judge_sees_attached_evidence_as_untrusted_data(self) -> None:
-        (self.skill_dir / "evals" / "fixtures" / "logo.png").write_bytes(bytes(range(256)))
+        (eval_dir(self.skill_dir) / "fixtures" / "logo.png").write_bytes(bytes(range(256)))
         evidence = runner.attachment_evidence(
             self.skill_dir, ["evals/fixtures/input.md", "evals/fixtures/logo.png"]
         )
@@ -332,9 +334,9 @@ class CommandAndPlanTests(unittest.TestCase):
 
     def test_plan_counts_judge_calls_and_summary_scores_arms(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            skill_dir = Path(directory) / "demo"
-            (skill_dir / "evals").mkdir(parents=True)
-            (skill_dir / "evals" / "evals.json").write_text(
+            skill_dir = Path(directory) / "skills" / "demo"
+            eval_dir(skill_dir).mkdir(parents=True)
+            (eval_dir(skill_dir) / "evals.json").write_text(
                 json.dumps(
                     {
                         "skill_name": "demo",
@@ -351,7 +353,7 @@ class CommandAndPlanTests(unittest.TestCase):
                     }
                 )
             )
-            (skill_dir / "evals" / "routing.json").write_text(
+            (eval_dir(skill_dir) / "routing.json").write_text(
                 json.dumps([{"query": "q1", "should_trigger": True}, {"query": "q2", "should_trigger": False}])
             )
             planned = runner.plan_runs(skill_dir, ("execution", "routing"), 2, ("with-skill", "without-skill"))
@@ -360,9 +362,9 @@ class CommandAndPlanTests(unittest.TestCase):
         self.assertEqual(planned[0].tags, ["writable"])
         self.assertEqual(planned[0].checks[0]["pattern"], "curl")
         with tempfile.TemporaryDirectory() as directory:
-            skill_dir = Path(directory) / "demo"
-            (skill_dir / "evals").mkdir(parents=True)
-            (skill_dir / "evals" / "evals.json").write_text(
+            skill_dir = Path(directory) / "skills" / "demo"
+            eval_dir(skill_dir).mkdir(parents=True)
+            (eval_dir(skill_dir) / "evals.json").write_text(
                 json.dumps(
                     {
                         "skill_name": "demo",
@@ -374,7 +376,7 @@ class CommandAndPlanTests(unittest.TestCase):
                 )
             )
             only = runner.plan_runs(skill_dir, ("execution",), 1, ("with-skill",), ["2", "execution-03"])
-            (skill_dir / "evals" / "routing.json").write_text(
+            (eval_dir(skill_dir) / "routing.json").write_text(
                 json.dumps([{"query": f"q{index}", "should_trigger": True} for index in (1, 2, 3)])
             )
             both = ("execution", "routing")
@@ -474,12 +476,13 @@ class WorkspaceChangeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             skill_dir = root / "skills" / "demo"
-            (skill_dir / "evals" / "fixtures" / "app" / "script").mkdir(parents=True)
+            skill_dir.mkdir(parents=True)
+            (eval_dir(skill_dir) / "fixtures" / "app" / "script").mkdir(parents=True)
             (skill_dir / "SKILL.md").write_text("---\nname: demo\n---\n")
-            tool = skill_dir / "evals" / "fixtures" / "app" / "script" / "swift"
+            tool = eval_dir(skill_dir) / "fixtures" / "app" / "script" / "swift"
             tool.write_text("#!/bin/sh\necho ok\n")
             tool.chmod(0o755)
-            readme = skill_dir / "evals" / "fixtures" / "app" / "README.md"
+            readme = eval_dir(skill_dir) / "fixtures" / "app" / "README.md"
             readme.write_text("# App\n")
             workspace = root / "workspace"
             runner.prepare_workspace(
@@ -501,9 +504,10 @@ class WorkspaceChangeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             skill_dir = root / "skills" / "demo"
-            (skill_dir / "evals" / "fixtures").mkdir(parents=True)
+            skill_dir.mkdir(parents=True)
+            (eval_dir(skill_dir) / "fixtures").mkdir(parents=True)
             (skill_dir / "SKILL.md").write_text("---\nname: demo\n---\n")
-            (skill_dir / "evals" / "fixtures" / "notes.md").write_text("one\n")
+            (eval_dir(skill_dir) / "fixtures" / "notes.md").write_text("one\n")
             workspace = root / "workspace"
             runner.prepare_workspace(workspace, skill_dir, ["evals/fixtures/notes.md"], False)
             planted = root / "planted"

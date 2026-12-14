@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import validate_repository
+from eval_paths import eval_dir
 
 
 def load_object(path: Path) -> dict[str, Any]:
@@ -287,9 +288,9 @@ class ValidateRepositoryTests(unittest.TestCase):
 
     def test_eval_manifest_requires_execution_coverage(self) -> None:
         with tempfile.TemporaryDirectory(dir=validate_repository.ROOT) as directory:
-            skill_dir = Path(directory)
-            evals_dir = skill_dir / "evals"
-            evals_dir.mkdir()
+            skill_dir = Path(directory) / "skills" / "example-skill"
+            evals_dir = eval_dir(skill_dir)
+            evals_dir.mkdir(parents=True)
             (evals_dir / "evals.json").write_text(
                 json.dumps(
                     {
@@ -327,9 +328,9 @@ class ValidateRepositoryTests(unittest.TestCase):
 
     def test_routing_manifest_requires_near_misses(self) -> None:
         with tempfile.TemporaryDirectory(dir=validate_repository.ROOT) as directory:
-            skill_dir = Path(directory)
-            evals_dir = skill_dir / "evals"
-            evals_dir.mkdir()
+            skill_dir = Path(directory) / "skills" / "example-skill"
+            evals_dir = eval_dir(skill_dir)
+            evals_dir.mkdir(parents=True)
             (evals_dir / "evals.json").write_text(
                 json.dumps(
                     {
@@ -364,9 +365,9 @@ class ValidateRepositoryTests(unittest.TestCase):
 
     def test_eval_manifest_rejects_missing_fixture(self) -> None:
         with tempfile.TemporaryDirectory(dir=validate_repository.ROOT) as directory:
-            skill_dir = Path(directory)
-            evals_dir = skill_dir / "evals"
-            evals_dir.mkdir()
+            skill_dir = Path(directory) / "skills" / "example-skill"
+            evals_dir = eval_dir(skill_dir)
+            evals_dir.mkdir(parents=True)
             (evals_dir / "evals.json").write_text(
                 json.dumps(
                     {
@@ -438,12 +439,12 @@ class EvalSchemaTests(unittest.TestCase):
         cases: list[dict[str, object]],
         routing: list[dict[str, object]],
     ) -> Path:
-        skill_dir = root / name
-        (skill_dir / "evals").mkdir(parents=True)
-        (skill_dir / "evals" / "evals.json").write_text(
+        skill_dir = root / "skills" / name
+        eval_dir(skill_dir).mkdir(parents=True)
+        (eval_dir(skill_dir) / "evals.json").write_text(
             json.dumps({"skill_name": name, "evals": cases}), encoding="utf-8"
         )
-        (skill_dir / "evals" / "routing.json").write_text(json.dumps(routing), encoding="utf-8")
+        (eval_dir(skill_dir) / "routing.json").write_text(json.dumps(routing), encoding="utf-8")
         return skill_dir
 
     def test_schema_rejects_misspelled_eval_field(self) -> None:
@@ -475,12 +476,12 @@ class EvalSchemaTests(unittest.TestCase):
             missing = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
             cases[0]["tags"] = ["adversarial"]
             cases[0]["checks"] = [NOT_UPLOADED]
-            (skill_dir / "evals" / "evals.json").write_text(
+            (eval_dir(skill_dir) / "evals.json").write_text(
                 json.dumps({"skill_name": "demo", "evals": cases}), encoding="utf-8"
             )
             present = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
             cases[0]["tags"] = ["adversarial", "manual"]
-            (skill_dir / "evals" / "evals.json").write_text(
+            (eval_dir(skill_dir) / "evals.json").write_text(
                 json.dumps({"skill_name": "demo", "evals": cases}), encoding="utf-8"
             )
             only_manual = validate_repository.validate_evals("demo", skill_dir, requires_adversarial=True)
@@ -542,7 +543,7 @@ class EvalSchemaTests(unittest.TestCase):
             skill_dir = self.write_skill(Path(directory), "demo", cases, unbalanced)
             errors = validate_repository.validate_evals("demo", skill_dir)
             self.assertTrue(any("as many negative as positive" in error for error in errors), errors)
-            (skill_dir / "evals" / "routing.json").write_text(
+            (eval_dir(skill_dir) / "routing.json").write_text(
                 json.dumps([{**case, "held_out": False} for case in routing]), encoding="utf-8"
             )
             errors = validate_repository.validate_evals("demo", skill_dir)
@@ -555,7 +556,7 @@ class EvalSchemaTests(unittest.TestCase):
             self.write_skill(root, "first", cases, routing_cases("shared"))
             self.write_skill(root, "second", cases, routing_cases("Shared "))
             self.write_skill(root, "third", cases, routing_cases("other"))
-            errors = validate_repository.validate_routing_overlap(root, ["first", "second", "third"])
+            errors = validate_repository.validate_routing_overlap(root / "skills", ["first", "second", "third"])
         self.assertEqual(len(errors), 8, errors)
         self.assertTrue(all("first, second" in error for error in errors), errors)
 

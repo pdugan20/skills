@@ -106,10 +106,9 @@ Its customer policy reconciliation and owner confirmation remain incomplete;
 structural checks must not be presented as validated policy or behavioral lift.
 Paired synthetic benchmarks and transcript review found residual invented facts,
 unnecessary gates and incomplete outputs despite favorable scores on some cases.
-The skill remains advisory rather than an automatic release gate. skills.sh's
-Socket audit raises one medium alert on the synthetic fixture
-`evals/fixtures/records.md`; `skills-sh-audits.json` holds an exception for that
-file only, owned by pdugan20 until 2027-01-31.
+The skill remains advisory. The synthetic records now live in the repository
+under `evals/review-deployment-constraints/fixtures/`. Removing them from
+installations retires the Socket exception for those records.
 See the [candidate brief](skill-candidates/review-deployment-constraints.md).
 
 These Patrick-owned skills are represented in the audit above so the inventory covers the complete recurring process instead of only net-new ideas:

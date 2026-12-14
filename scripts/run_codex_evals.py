@@ -39,6 +39,7 @@ from typing import Any
 
 from build_plugin_evals import ConversionError, fixture_path
 from eval_checks import RunEvidence, evaluate
+from eval_paths import eval_dir
 from eval_stats import CaseResult, summarize_cases
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -740,7 +741,7 @@ def sha256(path: Path) -> str:
 def fixtures_sha256(skill_dir: Path) -> str:
     """One digest over every fixture's path and bytes, so a stored run can show which fixtures it used."""
     digest = hashlib.sha256()
-    fixtures = skill_dir / "evals" / "fixtures"
+    fixtures = eval_dir(skill_dir) / "fixtures"
     for path in sorted(fixtures.rglob("*")) if fixtures.is_dir() else []:
         if path.is_file():
             digest.update(path.relative_to(fixtures).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
@@ -811,7 +812,7 @@ def plan_runs(
 ) -> list[PlannedRun]:
     planned: list[PlannedRun] = []
     if "execution" in kinds:
-        manifest = json.loads((skill_dir / "evals" / "evals.json").read_text(encoding="utf-8"))
+        manifest = json.loads((eval_dir(skill_dir) / "evals.json").read_text(encoding="utf-8"))
         for case in manifest["evals"]:
             for arm in arms:
                 for attempt in range(1, runs + 1):
@@ -829,7 +830,7 @@ def plan_runs(
                         )
                     )
     if "routing" in kinds:
-        routing = json.loads((skill_dir / "evals" / "routing.json").read_text(encoding="utf-8"))
+        routing = json.loads((eval_dir(skill_dir) / "routing.json").read_text(encoding="utf-8"))
         for index, case in enumerate(routing, start=1):
             for attempt in range(1, runs + 1):
                 planned.append(
@@ -1237,7 +1238,7 @@ def main(argv: list[str] | None = None) -> int:
         "skill": args.skill,
         "skill_md_sha256": sha256(skill_dir / "SKILL.md"),
         "evals_sha256": {
-            name: sha256(skill_dir / "evals" / name) for name in ("evals.json", "routing.json")
+            name: sha256(eval_dir(skill_dir) / name) for name in ("evals.json", "routing.json")
         },
         "fixtures_sha256": fixtures_sha256(skill_dir),
         "codex_version": version,
