@@ -22,7 +22,7 @@ class ComparePixelsTests(unittest.TestCase):
 
     def compare(self, code: int, left: Path, right: Path, *args: Path | str) -> dict[str, Any]:
         result = subprocess.run(
-            [sys.executable, SKILL / "scripts" / "compare.py", left, right, *args],
+            [sys.executable, "-I", SKILL / "scripts" / "compare.py", left, right, *args],
             capture_output=True,
             text=True,
             timeout=10,

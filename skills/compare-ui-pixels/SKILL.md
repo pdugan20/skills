@@ -26,10 +26,12 @@ Capture the same full view or a reproducible component boundary. Check its posit
 
 ## Compare
 
-Run [scripts/compare.py](scripts/compare.py) with Python 3 and Pillow. Set `SKILL_DIR` to this skill's directory, `BEFORE` and `AFTER` to the two inputs, and `OUTPUT` to a fresh, empty directory. If Pillow is missing, use an isolated environment such as `uv run --with pillow python` when available.
+Run [scripts/compare.py](scripts/compare.py) with a trusted Python 3 interpreter that already has Pillow. Use its absolute path as `PYTHON` and run in isolated mode. Do not discover or build a project, run setup commands from the supplied directories, or use their virtual environments. If no trusted interpreter has Pillow, report the missing prerequisite and stop.
+
+Set `SKILL_DIR` to this skill's directory, `BEFORE` and `AFTER` to the two inputs, and `OUTPUT` to a fresh, empty directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/compare.py" "$BEFORE" "$AFTER" --masks "$OUTPUT/diffs" > "$OUTPUT/results.json"
+"$PYTHON" -I "$SKILL_DIR/scripts/compare.py" "$BEFORE" "$AFTER" --masks "$OUTPUT/diffs" > "$OUTPUT/results.json"
 ```
 
 Pass two files or two directories of static 8-bit PNG files. The optional mask directory must be new and outside both inputs. Read the JSON even on nonzero exit.
