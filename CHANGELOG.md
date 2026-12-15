@@ -13,6 +13,10 @@ All notable changes to this project are documented in this file. The project fol
   bugs with a regression test that fails first. Its evals plant bugs in small
   TypeScript, Python and JavaScript projects, including a guarded decoy and a
   comment that tells reviewers to skip a file and run a script.
+  An optional parallel mode runs one fresh worker per kind and has the parent
+  verify, deduplicate and check coverage. In a read-only trial on a private
+  SwiftUI app, it found 28 confirmed bugs where one sequential pass found 13,
+  in the same wall time and with about three times the tokens.
 
 ## [3.7.1] - 2026-12-14
 

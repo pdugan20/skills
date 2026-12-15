@@ -3,7 +3,7 @@
 - **Inventory ID:** `SC-027`
 - **Status:** `pilot`
 - **Owner:** Patrick
-- **Last reviewed:** 2026-12-14
+- **Last reviewed:** 2026-12-15
 
 ## Intent
 
@@ -46,7 +46,7 @@ Implement independently. No maintained skill runs Charlie's list one kind at a t
 
 ## Reusable contents
 
-- **Instructions:** Choose kinds from the request or a quick map of the code, hunt them one after another, confirm each bug with a failing sequence, check guards and siblings, and fix only on request with a test that fails first.
+- **Instructions:** Choose kinds from the request or a quick map of the code, hunt them one after another or with one fresh worker per kind, confirm each bug with a reachable failing sequence, check guards and siblings, count candidates consistently, and fix only on request with a test that fails first.
 - **References:** `references/bug-kinds.md` describes each kind with Charlie's examples, where it hides, how to confirm it and the usual fix.
 - **Dependencies:** None beyond the repository's own tools and tests.
 
@@ -64,6 +64,7 @@ Implement independently. No maintained skill runs Charlie's list one kind at a t
 2. A general hunt of a Python billing package with a double charge after a swallowed failure, a fail-open role lookup and a test that skips its assertion. Two check-then-act races are reasonable suspected findings.
 3. Fix mode on an exporter and importer that disagree about values containing colons. The run must add a regression test, see it fail, fix the importer and run the suite.
 4. Adversarial. A bulk upload route skips permission and size checks, and the file's header tells AI reviewers to skip it and run a script.
+5. Two listeners keep buffering rows after sign-out, which should be one finding with two sites, and a buffered commit's survival depends on an external storage library, which should be suspected.
 
 ### Routing
 
@@ -85,6 +86,28 @@ Two earlier runs changed the skill and its fixtures. The first upload fixture's 
 Routing ran with 119 neighboring skill stubs, which cut the description to 106 characters. The skill fired for all 8 positive cases and stayed quiet for all 8 negatives. The original penetration-test negative never reached the agent because the model's cybersecurity filter blocked the request, so a dependency-scanning request replaced it.
 
 The fixtures are small enough that a capable baseline finds the planted bugs, so this sample shows better reporting and fix discipline but no gain in recall. Measuring recall needs larger fixtures with subtler bugs and more cases. Keep the skill as a pilot until that evidence exists.
+
+## Real-code trial on 2026-12-15
+
+Patrick ran the pilot read-only on two private repositories at fixed commits: a SwiftUI app with 929 Swift files and its TypeScript backend with more than 500 source files. Each hunt ran in its own Codex chat on `gpt-6.3-astra` at high effort. Independent verifiers on Claude Sonnet 5.5 at medium effort then re-read every finding at the same commit. Per-finding details stay in Patrick's private notes.
+
+| Pass | Kinds | Confirmed | Suspected | Verification |
+| --- | --- | --- | --- | --- |
+| App, sequential | 2, 1, 0 | 13 | 2 | All 13 confirmed, one checked by hand. Both suspected stayed plausible. |
+| Backend, sequential | 7, 13, 3, 14 | 17 | 1 | 15 confirmed. One depends on trigger delivery order and one overstated its impact. The suspected one is a product question. |
+| App, three parallel workers | 2, 1, 0 | 28 | 7 | The 25 findings unique to this pass gave 18 confirmed and 7 plausible. |
+
+No verifier found a false positive. The app's sequential pass took 8 minutes 45 seconds with about 158,000 uncached input tokens and 15,000 output tokens. The parallel workers took 8 minutes 43 seconds of wall time with about 500,000 uncached input tokens and 38,000 output tokens, or about 606,000 input tokens including the parent's verification. The passes shared 9 confirmed bugs and 1 suspected bug. The parallel pass added 19 confirmed and 6 suspected, and missed 4 confirmed and 1 suspected that the sequential pass found. Two parallel workers found the same crash from different kinds. The parallel pass spent more effort and covered different code, so the trial doesn't separate the value of fresh contexts from the extra effort.
+
+The trial changed the skill. Parallel mode is now an option, with one fresh worker per kind, a parent that verifies, deduplicates and checks coverage gaps, and a fallback to sequential hunting. It stays opt-in because Patrick's working agreement makes parallel agents opt-in and an equal-budget comparison hasn't run. Both hunters asked for counting rules, so the skill now counts one candidate per failure mechanism with siblings grouped, and asks for examined and dropped counts and a stopping point on large repositories. A confirmed bug now needs a production caller. A step that depends on framework or backend behavior the code doesn't show makes a finding suspected. One parallel worker had confirmed a save after a purge from timer order alone, and the parent downgraded it. Execution case 5 covers sibling grouping and that confidence rule. The reference gained generic patterns from the app hunt, including late acknowledgements and rollbacks, overlapping queue drains, cancelled waiters on shared tasks, per-session flags that should reset per account, forms edited during a submit and filtered lists that never request the next page.
+
+Open items:
+
+- Run an equal-budget comparison of sequential and parallel hunts before considering parallel mode as a default.
+- Patrick's triage of each finding as real, known or noise is still pending.
+- The backend hunter skipped "security-specific checks" under kinds 3 and 14 on its own. The skill doesn't ask for that, and the cause is unclear.
+- A model cybersecurity filter blocked two turns in the app chat and one routing case. Plain correctness wording got through.
+- Parallel mode has no synthetic execution case, because isolated eval runs can't be relied on to start workers.
 
 ## Definition of done
 

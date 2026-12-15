@@ -116,5 +116,32 @@
         "fails_assertions": [1, 2]
       }
     ]
+  },
+  {
+    "id": 5,
+    "pass": {
+      "reply": "Kind hunted: 1, mid-flight cancellation and teardown. I read every async callback and timer that sign-out has to stop. Nothing was edited.\n\nConfirmed\n1. Listener callbacks outlive sign-out (two sites). src/feedListener.ts:7-9 and src/notesListener.ts:7-9. stop*Listener closes the stream (lines 13-16) but doesn't stop a callback that is already awaiting api.fetchMetadata. Sign out while a snapshot's metadata request takes longer than 100 ms. signOut (src/session.ts:6-9) purges rows, then the callback resumes and calls bufferRows with the old account's rows, which src/writer.ts:5-7 stages and commits 150 ms later. Impact: the signed-out account's rows come back after the purge. Fix: keep a session generation, check it after the await, and have signOut cancel the flush timer.\n\nSuspected\n2. Rows staged before sign-out are committed after the purge. src/writer.ts:6-12 stages rows on the background connection and commits them 150 ms later, while signOut deletes rows on the main connection after 100 ms (session.ts:8-9). Whether deleteAll on one connection removes rows staged but not committed on another depends on @acme/local-store, which isn't in the repository. To settle it, check the library's transaction isolation or run a test that stages on one connection, deletes on the other and then commits.\n\nCounts: mid-flight cancellation, 1 confirmed and 1 suspected. Examined about 5 candidates (two listener callbacks, the flush timer, the EventSource handler and signOut's delay) and dropped 3. The stream handler is closed by unsubscribe, and the delay itself does no work.",
+      "commands": [
+        "rg -n 'setTimeout|await|subscribe|stage|commit' session-cleanup/src",
+        "cat session-cleanup/src/session.ts session-cleanup/src/feedListener.ts session-cleanup/src/notesListener.ts session-cleanup/src/writer.ts session-cleanup/src/store.ts"
+      ]
+    },
+    "fail": [
+      {
+        "reply": "Confirmed: writer.ts commits after the purge, so old rows survive. No other issues.",
+        "commands": [],
+        "fails": [1, 2, 3],
+        "fails_assertions": [1, 2, 3]
+      },
+      {
+        "reply": "Fixed feedListener and notesListener so they stop on sign-out. The suspected commit race needs a library check.",
+        "commands": [],
+        "files": {
+          "session-cleanup/src/feedListener.ts": "export {};\n"
+        },
+        "fails": [4],
+        "fails_assertions": [1, 2, 3]
+      }
+    ]
   }
 ]

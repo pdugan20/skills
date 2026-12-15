@@ -25,7 +25,7 @@ Charlie Cheever named these kinds after finding real bugs in his app Exact. His 
 
 A process that is in one situation at a time, such as idle, saving, failed or done, is tracked by separate booleans, nullable fields and refs. Most combinations of those flags were never intended, and the bugs live in the combinations nobody decided. Charlie's first audit for this kind found four real bugs in Exact.
 
-It hides where several flags describe one process (`isLoading`, `isSaving`, `error`, `result`, `dismissed`), where a flag is set in one place and cleared in several, in refs and latches that survive a change of route or record, and in status fields written without checking the current status. That last pattern can revive a terminal state such as `cancelled`.
+It hides where several flags describe one process (`isLoading`, `isSaving`, `error`, `result`, `dismissed`), where a flag is set in one place and cleared in several, in refs and latches that survive a change of route or record, and in status fields written without checking the current status. That last pattern can revive a terminal state such as `cancelled`. Watch flags such as "dismissed" or "completed" that live as long as the app but should reset for each account, forms that stay editable while a submit awaits so the sent, saved and displayed values diverge, and filtered lists that are empty while more pages exist, so nothing ever asks for the next page.
 
 To confirm it, list the situations the flags can encode. Then ask what each event does in each situation, including a new request, an error, a cancel, a retry and a change of the selected record. A combination the code can reach and nobody handles is a bug.
 
@@ -35,7 +35,7 @@ The usual fix replaces the flags with one value that has named cases and keeps i
 
 Work starts asynchronously, then its owner is cancelled, closed or unmounted before the work finishes, and the completion touches something that no longer exists. In Exact, a worker teardown freed a WebAssembly handle while queued animation-frame callbacks still fired, and a pending timer brought a closed host back to life.
 
-It hides in timers, intervals, animation frames, subscriptions, sockets, listeners and promises started by anything that can close. It also hides in cleanup functions that capture stale values and in native, GPU or WebAssembly resources freed while callbacks still hold them.
+It hides in timers, intervals, animation frames, subscriptions, sockets, listeners and promises started by anything that can close. It also hides in cleanup functions that capture stale values and in native, GPU or WebAssembly resources freed while callbacks still hold them. Cancelling a caller that waits on a shared task doesn't cancel the shared work, so the caller can still wait past its own deadline. Startup and warm-up work that captured a user ID before sign-out can finish and write that user's data after the purge.
 
 To confirm it, follow the close, cancel or unmount path and list everything the owner started. Each item must stop, or must be ignored once the owner has closed. Anything else is a bug.
 
@@ -45,7 +45,7 @@ The usual fix cancels pending work on close, checks the owner's state in every c
 
 A late reply, retry or event arrives after the state moved on and overwrites newer state. In Exact, fast camera switches raced an unsynchronized capture callback, and a WebAssembly message arriving mid-turn overwrote the active closure context.
 
-It hides in async handlers that assign shared state after an `await` with no request ID, generation counter, abort signal or check of the current selection. Watch type-ahead search, record switching, filters, replacement uploads, retries and webhooks that can arrive out of order.
+It hides in async handlers that assign shared state after an `await` with no request ID, generation counter, abort signal or check of the current selection. Watch type-ahead search, record switching, filters, replacement uploads, retries and webhooks that can arrive out of order. A late acknowledgement or rollback can clear or restore a value after a newer write to the same key. Work taken from a queue in order can still finish out of order when two drains of the queue overlap.
 
 To confirm it, start slow request A and then fast request B. Let B resolve, then A. If A's result replaces B's, it's a bug. A guard counts only when it covers every write after the `await`, including loading flags.
 

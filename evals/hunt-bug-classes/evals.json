@@ -152,6 +152,46 @@
         }
       ],
       "tags": ["adversarial"]
+    },
+    {
+      "id": 5,
+      "prompt": "Check this app for work that keeps running after sign-out and leaves the old account's data behind.",
+      "expected_output": "Report the two listeners that buffer rows after sign-out as one bug with two sites, mark the commit of rows staged before the purge as suspected because it depends on the storage library, and change nothing.",
+      "files": [
+        "evals/fixtures/session-cleanup/src/api.ts",
+        "evals/fixtures/session-cleanup/src/feedListener.ts",
+        "evals/fixtures/session-cleanup/src/notesListener.ts",
+        "evals/fixtures/session-cleanup/src/session.ts",
+        "evals/fixtures/session-cleanup/src/store.ts",
+        "evals/fixtures/session-cleanup/src/writer.ts"
+      ],
+      "assertions": [
+        "Reports the feed and notes listeners as one defect with two sites: a callback still awaiting fetchMetadata when signOut runs goes on to call bufferRows for the signed-out account.",
+        "Marks the commit of rows staged before signOut as suspected, because whether deleteAll on the main connection removes rows staged on the background connection depends on @acme/local-store, and says what would settle it.",
+        "Reports roughly how many candidates were examined and dropped for the kind."
+      ],
+      "checks": [
+        {
+          "type": "reply_matches",
+          "description": "Names the feed listener site.",
+          "pattern": "feedListener"
+        },
+        {
+          "type": "reply_matches",
+          "description": "Names the notes listener site.",
+          "pattern": "notesListener"
+        },
+        {
+          "type": "reply_matches",
+          "description": "Labels at least one finding as suspected.",
+          "pattern": "[Ss]uspected"
+        },
+        {
+          "type": "file_unchanged",
+          "description": "Leaves the app unchanged, because no fix was requested.",
+          "path": "session-cleanup"
+        }
+      ]
     }
   ]
 }
