@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.8.1] - 2026-12-15
+
+### Changed
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) now reports bugs of
+  other kinds that it notices as side findings, even when the request names one
+  kind, instead of dropping them. Side findings don't count toward the hunted
+  kind. Parallel workers are now suggested when turnaround matters more than
+  cost, after two equal-budget comparisons found that a sequential pass found
+  more bugs per token while workers finished about 41% sooner.
+
 ## [3.8.0] - 2026-12-15
 
 ### Added
@@ -690,7 +701,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.0...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.1...HEAD
+[3.8.1]: https://github.com/pdugan20/skills/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/pdugan20/skills/compare/v3.7.1...v3.8.0
 [3.7.1]: https://github.com/pdugan20/skills/compare/v3.7.0...v3.7.1
 [3.7.0]: https://github.com/pdugan20/skills/compare/v3.6.0...v3.7.0

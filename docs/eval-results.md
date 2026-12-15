@@ -37,8 +37,8 @@ used the skill's current `SKILL.md`.
 | feature-spike | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 71% / 100% | yes |
 | generate-mintlify-reference | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 56% | older SKILL.md |
 | generate-mintlify-reference | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 100% / 100% | yes |
-| hunt-bug-classes | codex | 2026-12-15 | gpt-6-astra | 1 | 97% | 79% | +18 (-2 to +37) | – / – | yes |
-| hunt-bug-classes | codex | 2026-12-15 | gpt-6-astra | 1 | – | – | – | 100% / 100% | yes |
+| hunt-bug-classes | codex | 2026-12-15 | gpt-6-astra | 1 | 97% | 79% | +18 (-2 to +37) | – / – | older SKILL.md |
+| hunt-bug-classes | codex | 2026-12-15 | gpt-6-astra | 1 | – | – | – | 100% / 100% | older SKILL.md |
 | integrate-app-intents | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | older SKILL.md |
 | integrate-app-intents | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 83% / 100% | older SKILL.md |
 | repair-photographic-assets | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |

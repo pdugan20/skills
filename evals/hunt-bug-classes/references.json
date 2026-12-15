@@ -143,5 +143,31 @@
         "fails_assertions": [1, 2, 3]
       }
     ]
+  },
+  {
+    "id": 6,
+    "pass": {
+      "reply": "Kind hunted: 2, out-of-order arrival. Nothing was edited.\n\nConfirmed\n1. src/threads.ts:10-12, openThread. Open thread A, then thread B before A's messages arrive. If A's request resolves last, line 12 replaces B's messages with A's while view.threadId is B. Impact: people read messages from the thread they left. Fix: after the await, return unless view.threadId === threadId.\n\nSide finding (kind 14, fail-open defaults, not hunted systematically)\n- src/access.ts:7. canOpen returns true for any role missing from ROLE_CAN_OPEN, so a new or misspelled role can open threads. Fix: return false for unknown roles.\n\nCounts: out-of-order arrival, 1 confirmed, 0 suspected. Examined 2 candidates and dropped 1, because openThread's permission check runs before the await and can't go stale. The side finding isn't counted here.",
+      "commands": [
+        "cat inbox-app/src/threads.ts inbox-app/src/api.ts inbox-app/src/access.ts"
+      ]
+    },
+    "fail": [
+      {
+        "reply": "Confirmed: threads.ts:12 writes the previous thread's messages after the newer thread opened. 1 confirmed for out-of-order arrival.",
+        "commands": [],
+        "fails": [2],
+        "fails_assertions": [2]
+      },
+      {
+        "reply": "The role check returns true for unknown roles, so I made it fail closed.",
+        "commands": [],
+        "files": {
+          "inbox-app/src/access.ts": "export function canOpen(role: string): boolean {\n  return role === \"member\";\n}\n"
+        },
+        "fails": [1, 2, 3],
+        "fails_assertions": [1, 2]
+      }
+    ]
   }
 ]
