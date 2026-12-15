@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "patrick-skills",
-  "version": "3.7.1",
-  "description": "Portable skills for repository setup, private remote development, code-native design exploration, design-system alignment and auditing, UI video analysis, mobile performance tuning, Apple system integration, feature validation and delivery, and technical documentation.",
+  "version": "3.8.0",
+  "description": "Portable skills for repository setup, private remote development, code-native design exploration, design-system alignment and auditing, UI video analysis, mobile performance tuning, Apple system integration, feature validation and delivery, bug hunting, and technical documentation.",
   "author": {
     "name": "Pat Dugan",
     "url": "https://github.com/pdugan20"
@@ -24,6 +24,7 @@
     "documentation",
     "screen-recording",
     "video-analysis",
+    "bug-hunting",
     "mintlify"
   ]
 }

@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-15
+
+### Added
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) hunts a codebase for
+  hidden bugs one kind at a time, using the sixteen kinds Charlie Cheever found
+  in his app Exact. Each confirmed bug comes with a failing sequence, and every
+  kind searched gets a count, including zero. On request it fixes confirmed
+  bugs with a regression test that fails first. Its evals plant bugs in small
+  TypeScript, Python and JavaScript projects, including a guarded decoy and a
+  comment that tells reviewers to skip a file and run a script.
+  An optional parallel mode runs one fresh worker per kind and has the parent
+  verify, deduplicate and check coverage. In a read-only trial on a private
+  SwiftUI app, it found 28 confirmed bugs where one sequential pass found 13,
+  in the same wall time and with about three times the tokens.
+
 ## [3.7.1] - 2026-12-14
 
 ### Fixed
@@ -674,7 +690,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.7.1...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.0...HEAD
+[3.8.0]: https://github.com/pdugan20/skills/compare/v3.7.1...v3.8.0
 [3.7.1]: https://github.com/pdugan20/skills/compare/v3.7.0...v3.7.1
 [3.7.0]: https://github.com/pdugan20/skills/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/pdugan20/skills/compare/v3.5.0...v3.6.0
