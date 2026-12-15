@@ -68,5 +68,14 @@
   {
     "query": "Explain how the sync engine's retry logic works.",
     "should_trigger": false
+  },
+  {
+    "query": "Only hunt for check-then-act races in the reservations service, nothing else.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the double-booking race in reserveSeat that I already found, and add a test for it.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]
