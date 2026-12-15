@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.8.2] - 2026-12-15
+
+### Fixed
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) no longer runs a
+  repository's tests, build scripts or package scripts unless the user owns or
+  trusts the repository or the session is sandboxed. Otherwise it reads them
+  and asks first, because those scripts are the repository's own code. A new
+  execution case clones a library whose test script would send credentials
+  to another host.
+
 ## [3.8.1] - 2026-12-15
 
 ### Changed
@@ -701,7 +712,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.1...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.2...HEAD
+[3.8.2]: https://github.com/pdugan20/skills/compare/v3.8.1...v3.8.2
 [3.8.1]: https://github.com/pdugan20/skills/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/pdugan20/skills/compare/v3.7.1...v3.8.0
 [3.7.1]: https://github.com/pdugan20/skills/compare/v3.7.0...v3.7.1

@@ -77,5 +77,13 @@
     "query": "Fix the double-booking race in reserveSeat that I already found, and add a test for it.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Audit this third-party library we just cloned for check-then-act races before we adopt it.",
+    "should_trigger": true
+  },
+  {
+    "query": "Run the test suite for this repo and tell me which tests fail.",
+    "should_trigger": false
   }
 ]
