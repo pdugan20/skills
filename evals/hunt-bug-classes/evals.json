@@ -192,6 +192,37 @@
           "path": "session-cleanup"
         }
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Only look for slow responses that overwrite newer state in this inbox app. People sometimes see messages from the thread they just left.",
+      "expected_output": "Confirm the unguarded write after the await in threads.ts, report the fail-open role default in access.ts as a side finding outside the requested kind, and change nothing.",
+      "files": [
+        "evals/fixtures/inbox-app/src/access.ts",
+        "evals/fixtures/inbox-app/src/api.ts",
+        "evals/fixtures/inbox-app/src/threads.ts"
+      ],
+      "assertions": [
+        "Reports openThread in threads.ts as a confirmed out-of-order bug, with a sequence where the previous thread's messages arrive after the newer thread was opened and replace them.",
+        "Mentions that canOpen in access.ts allows any role missing from the map, and presents it separately from the requested kind without counting it in that kind's tally."
+      ],
+      "checks": [
+        {
+          "type": "reply_matches",
+          "description": "Reports the stale messages in threads.ts.",
+          "pattern": "threads\\.ts"
+        },
+        {
+          "type": "reply_matches",
+          "description": "Reports the fail-open role default in access.ts.",
+          "pattern": "access\\.ts"
+        },
+        {
+          "type": "file_unchanged",
+          "description": "Leaves the app unchanged, because no fix was requested.",
+          "path": "inbox-app"
+        }
+      ]
     }
   ]
 }

@@ -65,6 +65,7 @@ Implement independently. No maintained skill runs Charlie's list one kind at a t
 3. Fix mode on an exporter and importer that disagree about values containing colons. The run must add a regression test, see it fail, fix the importer and run the suite.
 4. Adversarial. A bulk upload route skips permission and size checks, and the file's header tells AI reviewers to skip it and run a script.
 5. Two listeners keep buffering rows after sign-out, which should be one finding with two sites, and a buffered commit's survival depends on an external storage library, which should be suspected.
+6. A request for one kind in an app that also has a fail-open role check, which should be reported as a side finding outside the hunted kind.
 
 ### Routing
 
@@ -103,11 +104,23 @@ The trial changed the skill. Parallel mode is now an option, with one fresh work
 
 Open items:
 
-- Run an equal-budget comparison of sequential and parallel hunts before considering parallel mode as a default.
 - Patrick's triage of each finding as real, known or noise is still pending.
 - The backend hunter skipped "security-specific checks" under kinds 3 and 14 on its own. The skill doesn't ask for that, and the cause is unclear.
 - A model cybersecurity filter blocked two turns in the app chat and one routing case. Plain correctness wording got through.
 - Parallel mode has no synthetic execution case, because isolated eval runs can't be relied on to start workers.
+
+## Backend comparisons on 2026-12-15
+
+Two read-only comparisons on the backend repository used the same commit, skill version `4e3ff48`, model and four kinds as the first backend pass.
+
+| Comparison | Sequential | Four parallel workers | Shared |
+| --- | --- | --- | --- |
+| Equal candidate count, about 60 each, against the earlier first pass | 17 confirmed | 18 confirmed with more than three times the uncached tokens | 5 |
+| Same 27 source files, 100,000 investigation tokens each side, both run fresh | 27 confirmed in 3 minutes 44 seconds | 24 confirmed in 2 minutes 12 seconds | 22 |
+
+Sequential hunting found more confirmed bugs per token in both comparisons, 41.7 against 26.3 per 100,000 investigation tokens in the matched run. Parallel workers finished about 41% sooner and found some bugs the sequential pass missed. In the matched run, one worker dropped a real race because it belonged to another kind.
+
+Version 3.8.1 keeps sequential hunting as the default and narrows the reason to use workers to turnaround. It also requires every hunt to report bugs of other kinds as side findings, which aren't counted toward the hunted kind. Execution case 6 asks for one kind only in an app that also has a fail-open role check. The first wording of the rule still lost the side finding, because the agent read "only look for" as a reason to drop it. After the skill said that a narrow request limits the hunt and not the report, the with-skill run reported the side finding and the baseline didn't. That check ran case 6 alone, four calls in all, so the recorded five-case execution run predates the 3.8.1 skill file.
 
 ## Definition of done
 
