@@ -30,6 +30,7 @@ EXPECTED_SKILLS = {
     "feature-delivery": True,
     "feature-spike": True,
     "generate-mintlify-reference": True,
+    "hunt-bug-classes": True,
     "integrate-app-intents": True,
     "repair-photographic-assets": True,
     "review-deployment-constraints": True,

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hunt Bug Classes"
+  short_description: "Find hidden bugs in a codebase one kind at a time"
+  default_prompt: "Use $hunt-bug-classes to check this repository for slow responses that overwrite newer state."
+policy:
+  allow_implicit_invocation: true

@@ -39,7 +39,7 @@ Classification determines the appropriate level of prescription and evaluation.
 
 Do not apply pressure-test conventions to every skill. They are useful for discipline skills, while technique, pattern, and reference skills need realistic application and retrieval tests. Composite skills usually need both execution coverage and boundary tests.
 
-The current collection classifies `code-native-ui-ideation`, `compare-ui-pixels` and
+The current collection classifies `code-native-ui-ideation`, `compare-ui-pixels`, `hunt-bug-classes` and
 `write-mintlify-changelog` as techniques; `feature-spike` as a pattern;
 `review-mintlify-docs` and `align-ui-to-design-system` as discipline skills; and
 `feature-delivery`, `analyze-ui-video`, `audit-design-system-health`,

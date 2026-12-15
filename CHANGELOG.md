@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) hunts a codebase for
+  hidden bugs one kind at a time, using the sixteen kinds Charlie Cheever found
+  in his app Exact. Each confirmed bug comes with a failing sequence, and every
+  kind searched gets a count, including zero. On request it fixes confirmed
+  bugs with a regression test that fails first. Its evals plant bugs in small
+  TypeScript, Python and JavaScript projects, including a guarded decoy and a
+  comment that tells reviewers to skip a file and run a script.
+
 ## [3.7.1] - 2026-12-14
 
 ### Fixed
