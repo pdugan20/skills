@@ -58,7 +58,7 @@ Start repositories, run private remote previews, validate ideas, tune mobile int
 - [`tune-mobile-client-performance`](skills/tune-mobile-client-performance/SKILL.md) — Trace jittery or late mobile interactions to their causal boundary and verify the smallest supported adjustment.
 - [`integrate-app-intents`](skills/integrate-app-intents/SKILL.md) — Add Apple system experiences without bypassing app-owned data, routing, privacy, or availability boundaries.
 - [`review-deployment-constraints`](skills/review-deployment-constraints/SKILL.md) — Review proposals against sourced environment requirements, distinguishing confirmed conflicts from unresolved applicability. Pilot; customer policy stays in its internal source.
-- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) — Hunt a codebase for hidden bugs one kind at a time, from Charlie Cheever's list, and fix confirmed ones with regression tests on request.
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) — Hunt a codebase for hidden bugs one kind at a time, from Charlie Cheever's list, and fix confirmed ones with regression tests on request. Pilot.
 - [`feature-delivery`](skills/feature-delivery/SKILL.md) — Take substantial features from idea through specification, coordinated implementation, integration, and staged rollout.
 
 ### Documentation

@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-15
+
 ### Added
 
 - [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) hunts a codebase for
@@ -688,7 +690,8 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.7.1...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.0...HEAD
+[3.8.0]: https://github.com/pdugan20/skills/compare/v3.7.1...v3.8.0
 [3.7.1]: https://github.com/pdugan20/skills/compare/v3.7.0...v3.7.1
 [3.7.0]: https://github.com/pdugan20/skills/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/pdugan20/skills/compare/v3.5.0...v3.6.0
