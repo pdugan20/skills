@@ -355,6 +355,7 @@ For a judge change, use `calibrate_judge.py regrade` on labeled responses first.
 | Agent Skills structure, frontmatter, links, orphaned resources, context size, and content heuristics | `agent-ecosystem/skill-validator` pinned in CI | Automatic |
 | Agent Plugins manifest identity, schema target, metadata shape, and version synchronization | `scripts/validate_repository.py` | Automatic |
 | Claude plugin manifest and component schema | Official `claude plugin validate --strict` from the exactly pinned Claude Code CLI | Automatic |
+| Codex skill metadata (`agents/openai.yaml`), Agent Skills and Claude Code frontmatter layers, portable and Codex manifests and their agreement | Exactly pinned `claude-code-lint` with its recommended preset and both targets, through `lint:claudelint` | Automatic in `npm run verify` |
 | Secrets and executable script security | GitHub secret scanning and push protection, plus language-appropriate script tests and linters | Secret protection is enabled; documentation-skill scripts have focused tests and ShellCheck coverage where available |
 | Python lint and types | `ruff check` across the repository; strict `mypy` for repository scripts and standard `mypy` for scripts distributed in skills | Automatic in `npm run verify` |
 | Python interpreter and script test dependencies | `pyproject.toml`, `uv.lock`, and `.python-version`, run through `uv run --locked` locally, in CI, and in the release workflow | Automatic; a stale lock fails verification |
@@ -384,7 +385,7 @@ This assessment was last reviewed on 2026-12-11.
 - [Anthropic skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) automates baseline comparison, qualitative review, benchmarking, and trigger optimization.
 - [OpenAI skill-creator](https://github.com/openai/skills/tree/main/skills/.system/skill-creator) supplies initialization and basic validation, but its `quick_validate.py` checks only frontmatter and naming.
 - [skill-validator](https://github.com/agent-ecosystem/skill-validator) is the selected third-party structural and content gate. Version `v1.8.0` is pinned because this is supply-chain executable code; `.github/actions/setup-repository` installs its release binary after checking the published SHA-256, so CI no longer builds it with Go. Dependabot does not track this pin; move the version and checksum together after the new release passes `check --strict` locally.
-- [claude-code-lint](https://github.com/pdugan20/claudelint) version `0.7.0` is not an authoritative portable-skill gate. The scope audit below found duplicate, ineffective, and non-portable checks, so this collection now uses the pinned official Claude validator instead. `claudelint` can continue evolving as a separate product without defining this repository's acceptance criteria.
+- [claude-code-lint](https://github.com/pdugan20/claudelint) is pinned exactly, at `0.15.0`, as a complementary check with its recommended preset and the `claude-code` and `codex` targets. It covers what the other gates don't: Codex's `agents/openai.yaml`, the Agent Skills and Claude Code frontmatter layers, and the portable, Claude Code and Codex manifests and whether they agree. The official Claude validator remains the authority for Claude packaging, and skill-validator for portable skill structure. The July audit below explains why it was removed at `0.7.0` and which of its findings `0.15.0` resolves.
 - Codex fits the skill list into a fixed share of the model's context and shortens descriptions to fit, about 105 characters each with this collection's neighbors installed. Descriptions lead with their trigger and exclusion for that reason, and routing evals run with `--neighbors` so they see the same shortening. See [Neighbor skills](#neighbor-skills).
 - `scripts/run_codex_evals.py` is the preferred runner for Codex evidence. It is a thin harness over `codex exec --json` and `--output-schema` that follows OpenAI's published eval recipe, reads the versioned eval files directly, and keeps per-run traces for transcript review. Its unit tests run in `npm run verify`; model runs stay on demand.
 - For Claude-specific checks, use the pinned CLI. Its `regex`, `tool_used`, `tool_order` and `file_exists` graders read the trace or files. The `llm` and `baseline` graders spend judge calls. To simulate an MCP tool, put its response under `mocks/<server>/<tool>.md` in the case directory and use `expect` to check arguments. Keep paid runs on demand, with pinned models, a cost ceiling and `--no-publish`. [Claude plugin evals](https://code.claude.com/docs/en/plugin-evals)
@@ -438,6 +439,17 @@ Keep responsibilities separated:
 5. Keep `claude-code-lint` and its duplicate strict skill command out of this collection. The dependency was removed after the official validator passed this repository and rejected a known-invalid plugin fixture.
 
 Improving `claude-code-lint` remains worthwhile as a separate product effort. Its own backlog should cover standard resource-directory discovery, portable-versus-Claude-specific presets, conformance fixtures against upstream examples, and stale rule documentation. Those fixes should not block this collection or make it the tool's integration test bed.
+
+#### Re-adoption at 0.15.0 (2026-12-18)
+
+`claude-code-lint` 0.15.0 runs again in `npm run verify`, as `lint:claudelint` with its recommended preset, both targets and `--strict`. It passes this repository with no findings. Against the audit above:
+
+- The recommended preset no longer includes `skill-body-missing-usage-section` or the skill-local version and changelog rules. This collection doesn't use the strict preset.
+- `validate-skills --path skills` finds the skills, and skills under `.agents/skills/` are discovered. This repository runs only `check-all`, so there is no duplicate command.
+- Still open: scripts inside a skill's `scripts/` folder aren't checked, so the dangerous-command and path-traversal rules don't cover them. That is tracked as a claudelint bug, and the language-appropriate script tests above remain the gate for those scripts.
+- The `claude plugin validate` comparison now favors running both: they agree where they overlap, and claudelint adds the Codex and portable checks listed in the enforcement table.
+
+Item 5 above no longer applies. A claudelint finding that's wrong for this collection is a claudelint bug to fix upstream, not a reason to suppress the rule here.
 
 ## Review checklist
 
