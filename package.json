@@ -27,10 +27,12 @@
     "validate": "uv run --locked python scripts/validate_repository.py",
     "validate:claude-plugin": "claude plugin validate . --strict",
     "validate:external": "skill-validator check --strict --allow-dirs=agents skills/",
-    "verify": "npm run test && npm run test:repair && npm run test:installation && npm run validate && npm run evals:references && npm run validate:claude-plugin && npm run lint:markdown && npm run lint:python && npm run typecheck && npm run format:check && npm run skills:list"
+    "verify": "npm run test && npm run test:repair && npm run test:installation && npm run validate && npm run evals:references && npm run validate:claude-plugin && npm run lint:claudelint && npm run lint:markdown && npm run lint:python && npm run typecheck && npm run format:check && npm run skills:list",
+    "lint:claudelint": "claudelint check-all --strict --no-cache"
   },
   "devDependencies": {
     "@anthropic-ai/claude-code": "2.1.339",
+    "claude-code-lint": "0.15.0",
     "markdownlint-cli2": "0.24.2",
     "prettier": "3.10.2"
   },
