@@ -15,6 +15,7 @@ import unittest
 import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import Any
 
 import run_codex_evals as runner
 from eval_paths import eval_dir
@@ -445,6 +446,67 @@ class CommandAndPlanTests(unittest.TestCase):
 
 
 class BatchTests(unittest.TestCase):
+    def run_with_fake_codex(
+        self, mode: str | None, isolated: bool = False
+    ) -> tuple[list[str], list[str], dict[str, Any]]:
+        """Run one routing case through main() and return its preflight command, agent command and report."""
+        commands: list[list[str]] = []
+        real_run = subprocess.run
+
+        def fake_run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+            if command[0] == "git":
+                return real_run(command, **options)
+            if "--version" in command:
+                return subprocess.CompletedProcess(command, 0, "codex-cli 0", "")
+            commands.append(command)
+            if "prompt-input" not in command:
+                return subprocess.CompletedProcess(
+                    command, 0, event(type="item.completed", item={"type": "agent_message", "text": "done"}), "")
+            shown = "" if "--enable" in command else "Build a spike. "
+            listing = (f"<skills_instructions>\n- `r0` = `{options['cwd']}/.agents/skills`\n### Available skills\n"
+                       f"- feature-spike: {shown}(file: r0/feature-spike/SKILL.md)\n</skills_instructions>")
+            prompt = [{"role": "developer", "content": [{"type": "input_text", "text": listing}]}]
+            return subprocess.CompletedProcess(command, 0, json.dumps(prompt), "")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "auth.json").write_text("{}")
+            isolation = runner.Isolation(Path("/c/codex"), Path("/c"), root / "auth.json", root / "AGENTS.md")
+            argv = ["--skill", "feature-spike", "--kind", "routing", "--case", "7", "--max-runs", "1",
+                    "--output", str(root / "out"), *(["--isolated"] if isolated else []),
+                    *(["--skill-descriptions", mode] if mode else [])]
+            with (
+                unittest.mock.patch.object(subprocess, "run", side_effect=fake_run),
+                unittest.mock.patch.object(runner, "find_isolation", return_value=isolation),
+                unittest.mock.patch.object(runner, "installed_skill_files", return_value=[]),
+                redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(runner.main(argv), 0)
+            report = json.loads((root / "out" / "results.json").read_text())
+        preflight, agent = commands
+        return preflight, agent, report
+
+    def test_description_mode_reaches_preflight_and_agent_and_is_recorded(self) -> None:
+        for isolated in (False, True):
+            for mode, flag, chars in (("include", "--disable", 14), ("omit", "--enable", 0)):
+                with self.subTest(mode=mode, isolated=isolated):
+                    preflight, agent, report = self.run_with_fake_codex(mode, isolated)
+                    for command in (preflight, agent):
+                        self.assertEqual(command.count("omit_skill_descriptions"), 1)
+                        self.assertEqual(command[command.index("omit_skill_descriptions") - 1], flag)
+                    shown = report["description_shown"]
+                    self.assertEqual((shown["mode"], shown["chars"]), (mode, chars))
+
+    def test_default_description_mode_leaves_both_commands_alone(self) -> None:
+        for mode in (None, "default"):
+            with self.subTest(mode=mode):
+                preflight, agent, report = self.run_with_fake_codex(mode)
+                workspace = Path(agent[agent.index("-C") + 1])
+                self.assertEqual(
+                    preflight, ["codex", "debug", "prompt-input", "-c", f'model="{runner.DEFAULT_MODEL}"', "hi"])
+                self.assertEqual(agent, runner.codex_command(workspace, runner.DEFAULT_MODEL, []))
+                self.assertEqual(report["description_shown"]["mode"], "default")
+
     def test_fatal_error_cancels_queued_runs_but_reports_every_executed_run(self) -> None:
         planned = [runner.PlannedRun(case=f"routing-{index:02d}", arm="with-skill", attempt=1, prompt="q", files=[])
                    for index in range(1, 9)]

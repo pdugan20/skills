@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- The Codex evaluator takes `--skill-descriptions {default,include,omit}` to
+  list skills with or without their descriptions in both the preflight and the
+  agent runs. `results.json` records the mode beside the visible character
+  count. The default keeps Codex's own setting.
+
 ### Fixed
 
 - The Codex evaluator reads catalogs with or without descriptions. It checks
