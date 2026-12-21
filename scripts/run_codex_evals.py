@@ -88,6 +88,12 @@ DISABLED_FEATURES = (
     "tool_suggest",
 )
 FEATURE_OVERRIDES = [arg for name in DISABLED_FEATURES for arg in ("-c", f"features.{name}=false")]
+# Whether Codex lists skills with their descriptions. default leaves the choice to the installed client.
+DESCRIPTION_OVERRIDES: dict[str, list[str]] = {
+    "default": [],
+    "include": ["--disable", "omit_skill_descriptions"],
+    "omit": ["--enable", "omit_skill_descriptions"],
+}
 # Dependency and build output a run can create, such as after npm install, which would bury the agent's own changes.
 WORKSPACE_EXCLUDES = ".build/\n.swiftpm/\n__pycache__/\n*.pyc\nnode_modules/\n.next/\n.expo/\n.venv/\n"
 # Lockfiles appear in the change summary, but their bodies are generated noise that would crowd out the agent's edits.
@@ -782,14 +788,16 @@ def preflight(
     expect_visible: bool,
     isolation: Isolation | None = None,
     model: str | None = None,
+    descriptions: str = "default",
 ) -> str:
     """Check skill visibility, and with isolation the absence of global instructions, without calling a model.
 
     Returns the skill's description as the prompt shows it. Codex shortens descriptions to fit a share of the
-    model's context window, so pass the model the runs will use.
+    model's context window, so pass the model and description mode the runs will use.
     """
     env = None
     chosen = ["-c", f"model={json.dumps(model)}"] if model else []
+    chosen += DESCRIPTION_OVERRIDES[descriptions]
     command = ["codex", "debug", "prompt-input", *chosen, *skills_config_override(disabled), "hi"]
     if isolation is not None:
         env = isolated_env(isolation, workspace.parent / "isolation", writable=False)
@@ -949,6 +957,7 @@ def execute(
     disabled: list[str],
     isolation: Isolation | None = None,
     neighbors: Sequence[Path] = (),
+    descriptions: str = "default",
 ) -> dict[str, Any]:
     skill = skill_dir.name
     run_dir = output / "runs" / run.case / f"{run.arm}-{run.attempt}"
@@ -962,7 +971,9 @@ def execute(
             if isolation
             else None
         )
-        command = codex_command(workspace, model, disabled, sandbox=sandbox, isolation=isolation)
+        command = codex_command(
+            workspace, model, disabled, DESCRIPTION_OVERRIDES[descriptions], sandbox=sandbox, isolation=isolation
+        )
         started = time.monotonic()
         exit_code, lines = run_codex(
             command,
@@ -1207,6 +1218,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="with --isolated, install stubs of the skills in evals/neighbors.json beside the skill under test",
     )
+    parser.add_argument(
+        "--skill-descriptions",
+        choices=tuple(DESCRIPTION_OVERRIDES),
+        default="default",
+        help="list skills with or without descriptions in the preflight and agent runs (default: Codex's own setting)",
+    )
     args = parser.parse_args(argv)
     if args.neighbors and not args.isolated:
         parser.error("--neighbors needs --isolated; without it the machine's own skills are already installed")
@@ -1241,7 +1258,10 @@ def main(argv: list[str] | None = None) -> int:
             with scratch_dir("codex-eval-preflight-", isolation) as scratch:
                 workspace = Path(scratch) / "workspace"
                 prepare_workspace(workspace, skill_dir, [], arm == "with-skill", neighbors)
-                visible = preflight(workspace, args.skill, disabled, arm == "with-skill", isolation, args.model)
+                visible = preflight(
+                    workspace, args.skill, disabled, arm == "with-skill", isolation, args.model,
+                    args.skill_descriptions,
+                )
                 shown_description = visible or shown_description
     except (RunnerError, ConversionError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
@@ -1252,7 +1272,10 @@ def main(argv: list[str] | None = None) -> int:
         f"disabled installed copies: {disabled or 'none'}"
     )
     print(f"Plan: {len(planned)} agent runs, {calls} codex exec calls; {scope}; {len(neighbors)} neighbor stubs")
-    print(f"Description shown: {len(shown_description)} of {len(full)} characters")
+    print(
+        f"Description shown: {len(shown_description)} of {len(full)} characters "
+        f"(--skill-descriptions {args.skill_descriptions})"
+    )
     if args.dry_run:
         return 0
 
@@ -1262,7 +1285,10 @@ def main(argv: list[str] | None = None) -> int:
     version = subprocess.run(["codex", "--version"], capture_output=True, text=True, check=False).stdout.strip()
     results = run_all(
         planned,
-        lambda run: execute(run, skill_dir, output, args.model, args.judge_model, disabled, isolation, neighbors),
+        lambda run: execute(
+            run, skill_dir, output, args.model, args.judge_model, disabled, isolation, neighbors,
+            args.skill_descriptions,
+        ),
         args.jobs,
     )
     neighbor_dir.cleanup()
@@ -1279,7 +1305,9 @@ def main(argv: list[str] | None = None) -> int:
         "judge_model": args.judge_model,
         "isolated": isolation is not None,
         "neighbors": {"skills": len(neighbors), "sha256": sha256(NEIGHBORS)} if neighbors else None,
-        "description_shown": {"chars": len(shown_description), "of": len(full)},
+        "description_shown": {
+            "mode": args.skill_descriptions, "chars": len(shown_description), "of": len(full),
+        },
         "runs_per_case": args.runs,
         "planned_calls": calls,
         "planned_runs": len(planned),
