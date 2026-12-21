@@ -9,12 +9,12 @@ name: Schedule watch
 on:
   schedule:
     # Daily 16:45 UTC, the time the Sentry monitor expects.
-    - cron: '45 16 * * *'
+    - cron: "45 16 * * *"
   workflow_dispatch:
     inputs:
       grace-hours:
         description: Hours a scheduled run may be late before it counts as missing
-        default: '26'
+        default: "26"
       dry-run:
         description: Report without opening, editing or closing issues
         type: boolean
