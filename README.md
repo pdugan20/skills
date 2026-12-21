@@ -88,6 +88,7 @@ npm ci
 npm run verify
 ```
 
-You need Node.js 22 and [uv](https://docs.astral.sh/uv/). See
+You need Node.js and [uv](https://docs.astral.sh/uv/). `.nvmrc` has the Node.js version for
+development, and `engines` in `package.json` has the oldest one supported. See
 [CONTRIBUTING.md](https://github.com/pdugan20/skills/blob/main/CONTRIBUTING.md) for setup, common commands, the check only CI
 runs, and the maintainer guides.
