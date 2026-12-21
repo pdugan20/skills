@@ -478,6 +478,9 @@ class BatchTests(unittest.TestCase):
             with (
                 unittest.mock.patch.object(subprocess, "run", side_effect=fake_run),
                 unittest.mock.patch.object(runner, "find_isolation", return_value=isolation),
+                unittest.mock.patch.object(
+                    runner, "scratch_dir",
+                    side_effect=lambda prefix, _: tempfile.TemporaryDirectory(prefix=prefix, dir=root)),
                 unittest.mock.patch.object(runner, "installed_skill_files", return_value=[]),
                 redirect_stdout(io.StringIO()),
             ):
