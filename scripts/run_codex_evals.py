@@ -96,7 +96,7 @@ LOCKFILE_PATHSPECS = tuple(
 )
 NEIGHBORS = ROOT / "evals" / "neighbors.json"
 CATALOG_ROOT = re.compile(r"^- \x60(r\d+)\x60 = \x60([^\x60]+)\x60$", re.M)
-CATALOG_ENTRY = re.compile(r"^- (\S+?): (.*) \(file: (r\d+)/(.+?)\)$", re.M)
+CATALOG_ENTRY = re.compile(r"- (\S+): (?:(.*) )?\(file: (r\d+)/((?:.+/)?SKILL\.md)\)")
 JUDGE_TIMEOUT_SECONDS = 300
 GRADE_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -440,20 +440,47 @@ def skills_config_override(disabled: list[str]) -> list[str]:
     return ["-c", f"skills.config=[{entries}]"]
 
 
-def skill_catalog(prompt_input: str) -> dict[str, tuple[str, Path]]:
-    """Read the skill list from codex debug prompt-input: each name's description as shown and its SKILL.md path."""
-    texts = [
-        str(part.get("text", ""))
-        for message in json.loads(prompt_input)
-        for part in message.get("content", [])
-        if isinstance(part, dict)
+def skill_catalog(prompt_input: str) -> dict[tuple[str, Path], str]:
+    """Map each listed installation to its description, empty when Codex omits descriptions."""
+    hint = "Check the skill listing from codex debug prompt-input before running evals."
+    try:
+        messages = json.loads(prompt_input)
+    except json.JSONDecodeError:
+        raise RunnerError(f"Invalid prompt JSON. {hint}") from None
+    if not isinstance(messages, list):
+        raise RunnerError(f"Expected a list of prompt messages. {hint}")
+    listings = [
+        part["text"].partition("<skills_instructions>")[2]
+        for message in messages
+        if isinstance(message, dict) and message.get("role") in (None, "developer", "system")
+        and isinstance(message.get("content"), list)
+        for part in message["content"]
+        if isinstance(part, dict) and isinstance(part.get("text"), str) and "<skills_instructions>" in part["text"]
     ]
-    listing = next((text for text in texts if "<skills_instructions>" in text), "")
-    roots = dict(CATALOG_ROOT.findall(listing))
-    return {
-        name: (description, Path(roots.get(root, root)) / path)
-        for name, description, root, path in CATALOG_ENTRY.findall(listing)
-    }
+    if len(listings) != 1 or "</skills_instructions>" not in listings[0]:
+        raise RunnerError(f"Expected one complete skill catalog. {hint}")
+    section = listings[0].partition("</skills_instructions>")[0]
+    header, _, rows = section.partition("### Available skills")
+    aliases = CATALOG_ROOT.findall(header)
+    roots = dict(aliases)
+    if len(roots) != len(aliases):
+        raise RunnerError(f"Duplicate skill root. {hint}")
+    catalog: dict[tuple[str, Path], str] = {}
+    for number, row in enumerate(rows.strip().splitlines(), 1):
+        match = CATALOG_ENTRY.fullmatch(row)
+        if not match:
+            raise RunnerError(f"Malformed skill entry {number}. {hint}")
+        name, description, alias, relative = match.groups()
+        root = Path(roots.get(alias, ""))
+        if not root.is_absolute() or Path(relative).is_absolute() or ".." in Path(relative).parts:
+            raise RunnerError(f"Invalid path or unknown root at skill entry {number}. {hint}")
+        key = (name, root / relative)
+        if key in catalog:
+            raise RunnerError(f"Duplicate installation at skill entry {number}. {hint}")
+        catalog[key] = description or ""
+    if not catalog:
+        raise RunnerError(f"No skills found. {hint}")
+    return catalog
 
 
 def write_neighbor_stubs(directory: Path, snapshot: Path = NEIGHBORS) -> list[Path]:
@@ -768,18 +795,24 @@ def preflight(
         env = isolated_env(isolation, workspace.parent / "isolation", writable=False)
         command = [str(isolation.binary), "debug", "prompt-input", *chosen, "hi"]
     result = subprocess.run(command, cwd=workspace, capture_output=True, text=True, check=False, env=env)
-    visible = re.findall(re.escape(skill) + r"/SKILL\.md", result.stdout)
-    if result.returncode != 0 or (len(visible) == 1) != expect_visible or len(visible) > 1:
+    if result.returncode != 0:
+        raise RunnerError(f"preflight: codex debug prompt-input failed (exit {result.returncode})")
+    catalog = skill_catalog(result.stdout)
+    staged = (workspace / ".agents" / "skills" / skill / "SKILL.md").resolve()
+    visible = [(name, path) for name, path in catalog if name == skill or path.parent.name == skill]
+    if len(visible) != int(expect_visible) or (
+        visible and (visible[0][0] != skill or visible[0][1].resolve() != staged)
+    ):
         raise RunnerError(
-            f"preflight: expected {skill} {'once' if expect_visible else 'not at all'} in the prompt, "
-            f"found {len(visible)} (exit {result.returncode})"
+            f"preflight: expected {skill} {'from the staged copy only' if expect_visible else 'not at all'}. "
+            f"Check the {len(visible)} matching installations in codex debug prompt-input."
         )
     if isolation is not None and isolation.global_instructions.is_file():
         lines = isolation.global_instructions.read_text(encoding="utf-8").splitlines()
         marker = next((line.strip() for line in lines if line.strip()), "")
         if marker and json.dumps(marker)[1:-1] in result.stdout:
             raise RunnerError("preflight: the global AGENTS.md still reaches the isolated prompt")
-    return skill_catalog(result.stdout).get(skill, ("", Path()))[0] if expect_visible else ""
+    return catalog[visible[0]] if visible else ""
 
 
 @dataclass

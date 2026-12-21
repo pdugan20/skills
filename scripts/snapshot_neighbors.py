@@ -20,7 +20,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from run_codex_evals import NEIGHBORS, skill_catalog
+from run_codex_evals import NEIGHBORS, RunnerError, skill_catalog
 
 HOME = Path.home()
 PLUGIN_CACHE = HOME / ".codex" / "plugins" / "cache"
@@ -70,14 +70,25 @@ def main(argv: list[str] | None = None) -> int:
     locks = {name: entry["source"] for name, entry in json.loads(args.lock.read_text())["skills"].items()}
     with tempfile.TemporaryDirectory() as empty:
         subprocess.run(["git", "init", "--quiet"], cwd=empty, check=True)
-        listing = subprocess.run(["codex", "debug", "prompt-input", "hi"], cwd=empty, capture_output=True,
-                                 text=True, check=True).stdout
+        # Stubs require descriptions even when the default routing prompt omits them.
+        command = ["codex", "debug", "prompt-input", "--disable", "omit_skill_descriptions", "hi"]
+        listing = subprocess.run(command, cwd=empty, capture_output=True, text=True, check=True).stdout
     version = subprocess.run(["codex", "--version"], capture_output=True, text=True, check=True).stdout.strip()
-    catalog = skill_catalog(listing)
+    try:
+        catalog = skill_catalog(listing)
+    except RunnerError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
     neighbors = []
-    for name, (description, path) in sorted(catalog.items()):
+    seen: set[str] = set()
+    for (name, path), description in sorted(catalog.items()):
         source = source_of(path, locks, args.lock.parent)
         if source is not None:
+            if not description.strip() or name in seen:
+                print("ERROR: public skills need descriptions and unique names. Check codex debug prompt-input.",
+                      file=sys.stderr)
+                return 1
+            seen.add(name)
             neighbors.append({"name": name, "description": description, "source": source})
     if not neighbors:
         print("ERROR: no public skills found; is Codex installed with its usual configuration?", file=sys.stderr)
