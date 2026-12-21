@@ -18,6 +18,7 @@
   "automergeType": "pr",
   "automergeStrategy": "squash",
   "internalChecksFilter": "strict",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
   "vulnerabilityAlerts": {
     "enabled": false
   },

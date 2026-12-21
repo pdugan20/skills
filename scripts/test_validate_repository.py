@@ -73,6 +73,8 @@ class ValidateRepositoryTests(unittest.TestCase):
             "lockfile maintenance": lambda value: value.update(lockFileMaintenance={"enabled": True}),
             "major automerge": lambda value: value["packageRules"][1]["matchUpdateTypes"].append("major"),
             "short release age": lambda value: value["packageRules"][1].update(minimumReleaseAge="1 day"),
+            "release age not enforced": lambda value: value.update(internalChecksFilter="none"),
+            "narrowed native gate": lambda value: value["packageRules"][3].update(matchUpdateTypes=["major"]),
             "missing native gate": lambda value: value["packageRules"].pop(3),
             "native gate before automerge": lambda value: value["packageRules"].insert(
                 0, value["packageRules"].pop(3)

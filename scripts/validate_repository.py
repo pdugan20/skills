@@ -110,7 +110,12 @@ def has_trust_boundary(text: str) -> bool:
     return False
 SKILLS_SH_SCHEMA = "https://skills.sh/schemas/skills.sh.schema.json"
 RENOVATE_SCHEMA = "https://docs.renovatebot.com/renovate-schema.json"
-RENOVATE_MANUAL_PACKAGES = ["@anthropic-ai/claude-code"]
+RENOVATE_NATIVE_RULE = {
+    "matchManagers": ["npm"],
+    "matchPackageNames": ["@anthropic-ai/claude-code"],
+    "dependencyDashboardApproval": True,
+    "automerge": False,
+}
 AUDIT_ISSUE_CODE_RE = re.compile(r"^[A-Z]\d{3}$")
 AUDIT_RISK_LEVELS = {"low", "medium", "high", "critical"}
 
@@ -151,6 +156,11 @@ def validate_renovate_policy(path: Path | None = None) -> list[str]:
         errors.append("renovate.json: eval fixtures must stay out of routine updates")
     if config.get("automerge", False) is not False:
         errors.append("renovate.json: only package rules may automerge")
+    if (
+        config.get("internalChecksFilter") != "strict"
+        or config.get("minimumReleaseAgeBehaviour") != "timestamp-required"
+    ):
+        errors.append("renovate.json: release age must be enforced before a pull request opens")
     if config.get("vulnerabilityAlerts") != {"enabled": False}:
         errors.append("renovate.json: Dependabot must keep npm security updates")
     if config.get("lockFileMaintenance") != {"enabled": False}:
@@ -170,9 +180,7 @@ def validate_renovate_policy(path: Path | None = None) -> list[str]:
             errors.append("renovate.json: automerge must stay on 7-day-old npm patches and minors")
     after_automatic = rules[max(automatic, default=-1) + 1 :]
     if not any(
-        rule.get("matchPackageNames") == RENOVATE_MANUAL_PACKAGES
-        and rule.get("dependencyDashboardApproval") is True
-        and rule.get("automerge") is False
+        {key: value for key, value in rule.items() if key != "description"} == RENOVATE_NATIVE_RULE
         for rule in after_automatic
     ):
         errors.append("renovate.json: native lockfile packages must stay manual")
