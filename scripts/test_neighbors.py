@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import build_plugin_evals
 import run_codex_evals as runner
@@ -30,9 +31,46 @@ class CatalogTests(unittest.TestCase):
             "- feature-spike: Build the smallest decision-producing slice that\u2026 (file: r0/feature-spike/SKILL.md)",
         )
         catalog = runner.skill_catalog(text)
-        wrangler = ("Run or troubleshoot Wrangler", Path("/skills/wrangler/SKILL.md"))
-        self.assertEqual(catalog["cloudflare:wrangler"], wrangler)
-        self.assertTrue(catalog["feature-spike"][0].endswith("\u2026"))
+        self.assertEqual(catalog["cloudflare:wrangler", Path("/skills/wrangler/SKILL.md")],
+                         "Run or troubleshoot Wrangler")
+        self.assertTrue(catalog["feature-spike", Path("/skills/feature-spike/SKILL.md")].endswith("\u2026"))
+
+    def test_default_and_described_catalogs_keep_the_same_name_path_pairs(self) -> None:
+        rows = ["- tools:demo: (file: r0/one/SKILL.md)", "- tools:demo: (file: r0/two words/SKILL.md)"]
+        compact = runner.skill_catalog(prompt_input(*rows))
+        described = runner.skill_catalog(prompt_input(*(row.replace(": (file:", ": Use it: test. (file:")
+                                                        for row in rows)))
+        self.assertEqual(compact, {("tools:demo", Path("/skills/one/SKILL.md")): "",
+                                   ("tools:demo", Path("/skills/two words/SKILL.md")): ""})
+        self.assertEqual(compact.keys(), described.keys())
+        self.assertEqual(set(described.values()), {"Use it: test."})
+
+    def test_invalid_and_partial_catalogs_fail_without_repeating_the_listing(self) -> None:
+        good = "- demo: (file: r0/demo/SKILL.md)"
+        for raw in ("private input", "{}", "[null]", "[]", prompt_input(), prompt_input(good, "private row"),
+                    prompt_input(good, good), prompt_input(good.replace("r0/", "r7/private/")),
+                    prompt_input(good.replace("r0/", "r0/../private/")), prompt_input(good.replace("SKILL.md", "x")),
+                    prompt_input(good).replace("</skills_instructions>", "")):
+            with self.subTest(raw=raw), self.assertRaisesRegex(runner.RunnerError, "prompt-input") as raised:
+                runner.skill_catalog(raw)
+            self.assertNotIn("private", str(raised.exception))
+
+    def test_preflight_uses_the_catalog_instead_of_unrelated_text(self) -> None:
+        with patch("run_codex_evals.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = prompt_input("- other: Mentions demo/SKILL.md (file: r0/other/SKILL.md)")
+            with self.assertRaises(runner.RunnerError):
+                runner.preflight(Path("/work"), "demo", [], True)
+            self.assertEqual(runner.preflight(Path("/work"), "demo", [], False), "")
+            run.return_value.stdout = prompt_input("- demo: (file: r0/demo/SKILL.md)", "- private").replace(
+                "/skills", "/work/.agents/skills", 1)
+            with self.assertRaisesRegex(runner.RunnerError, "prompt-input"):
+                runner.preflight(Path("/work"), "demo", [], True)
+            run.return_value.stdout = prompt_input("- demo: (file: r0/demo/SKILL.md)").replace(
+                "/skills", "/work/.agents/skills", 1)
+            self.assertEqual(runner.preflight(Path("/work"), "demo", [], True), "")
+            with self.assertRaises(runner.RunnerError):
+                runner.preflight(Path("/different"), "demo", [], True)
 
     def test_stubs_keep_plugin_names_and_install_in_both_arms(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -54,6 +92,26 @@ class CatalogTests(unittest.TestCase):
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_snapshot_does_not_replace_described_neighbors_with_empty_or_ambiguous_stubs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lock = root / "lock.json"
+            lock.write_text('{"skills": {}}')
+            target = root / "neighbors.json"
+            target.write_text("preserved")
+            for rows in (["- demo: (file: r0/demo/SKILL.md)"],
+                         ["- demo: One (file: r0/demo/SKILL.md)", "- demo: Two (file: r0/other/SKILL.md)"]):
+                with (
+                    patch.object(snapshot_neighbors, "NEIGHBORS", target),
+                    patch.object(snapshot_neighbors, "source_of", return_value="public"),
+                    patch("snapshot_neighbors.subprocess.run") as run,
+                    patch("sys.stderr"),
+                ):
+                    run.return_value.stdout = prompt_input(*rows)
+                    self.assertEqual(snapshot_neighbors.main(["--lock", str(lock)]), 1)
+                    self.assertEqual(target.read_text(), "preserved")
+                    self.assertIn("omit_skill_descriptions", run.call_args_list[1].args[0])
+
     def test_keeps_only_public_sources(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
