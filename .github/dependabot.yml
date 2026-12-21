@@ -12,15 +12,10 @@ updates:
       semver-patch-days: 7
       semver-minor-days: 7
       semver-major-days: 30
-    open-pull-requests-limit: 5
+    # Renovate owns routine npm updates (renovate.json). Dependabot still opens
+    # npm security updates, which this limit doesn't affect.
+    open-pull-requests-limit: 0
     labels: [dependencies]
-    groups:
-      production-minor-patch:
-        dependency-type: production
-        update-types: [minor, patch]
-      development-minor-patch:
-        dependency-type: development
-        update-types: [minor, patch]
 
   - package-ecosystem: uv
     directory: /

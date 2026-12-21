@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -57,36 +59,32 @@ class ValidateRepositoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=validate_repository.ROOT) as directory:
             path = Path(directory) / "renovate.json"
             path.write_text(contents, encoding="utf-8")
-            return validate_repository.validate_renovate_bootstrap(path)
+            return validate_repository.validate_renovate_policy(path)
 
-    def test_renovate_bootstrap_is_exact_disabled_and_bounded(self) -> None:
-        self.assertEqual(validate_repository.validate_renovate_bootstrap(), [])
+    def test_renovate_policy_rejects_wider_automerge(self) -> None:
+        self.assertEqual(validate_repository.validate_renovate_policy(), [])
+        policy = load_object(validate_repository.ROOT / "renovate.json")
 
-        for enabled in (True, 0, 1, None, "false"):
-            with self.subTest(enabled=enabled):
-                config = {
-                    "$schema": validate_repository.RENOVATE_SCHEMA,
-                    "enabled": enabled,
-                    "enabledManagers": validate_repository.RENOVATE_MANAGERS,
-                }
-                self.assertTrue(self.validate_renovate_text(json.dumps(config)))
-
-        expanded = {
-            "$schema": validate_repository.RENOVATE_SCHEMA,
-            "enabled": False,
-            "enabledManagers": ["npm", "github-actions", "custom.regex"],
+        changes: dict[str, Callable[[dict[str, Any]], object]] = {
+            "Dependabot-owned manager": lambda value: value["enabledManagers"].append("github-actions"),
+            "eval fixtures": lambda value: value.pop("includePaths"),
+            "global automerge": lambda value: value.update(automerge=True),
+            "security ownership": lambda value: value.update(vulnerabilityAlerts={"enabled": True}),
+            "lockfile maintenance": lambda value: value.update(lockFileMaintenance={"enabled": True}),
+            "major automerge": lambda value: value["packageRules"][1]["matchUpdateTypes"].append("major"),
+            "short release age": lambda value: value["packageRules"][1].update(minimumReleaseAge="1 day"),
+            "missing native gate": lambda value: value["packageRules"].pop(3),
+            "native gate before automerge": lambda value: value["packageRules"].insert(
+                0, value["packageRules"].pop(3)
+            ),
         }
-        self.assertTrue(self.validate_renovate_text(json.dumps(expanded)))
+        for description, change in changes.items():
+            with self.subTest(description=description):
+                candidate = copy.deepcopy(policy)
+                change(candidate)
+                self.assertTrue(self.validate_renovate_text(json.dumps(candidate)))
 
-        active_policy = {
-            "$schema": validate_repository.RENOVATE_SCHEMA,
-            "enabled": False,
-            "enabledManagers": validate_repository.RENOVATE_MANAGERS,
-            "automerge": True,
-        }
-        self.assertTrue(self.validate_renovate_text(json.dumps(active_policy)))
-
-    def test_renovate_bootstrap_rejects_duplicate_keys(self) -> None:
+    def test_renovate_policy_rejects_duplicate_keys(self) -> None:
         errors = self.validate_renovate_text(
             '{"$schema":"https://docs.renovatebot.com/renovate-schema.json",'
             '"enabled":true,"enabled":false,'

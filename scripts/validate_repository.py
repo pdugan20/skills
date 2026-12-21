@@ -110,8 +110,7 @@ def has_trust_boundary(text: str) -> bool:
     return False
 SKILLS_SH_SCHEMA = "https://skills.sh/schemas/skills.sh.schema.json"
 RENOVATE_SCHEMA = "https://docs.renovatebot.com/renovate-schema.json"
-RENOVATE_FIELDS = {"$schema", "enabled", "enabledManagers"}
-RENOVATE_MANAGERS = ["npm", "github-actions"]
+RENOVATE_MANUAL_PACKAGES = ["@anthropic-ai/claude-code"]
 AUDIT_ISSUE_CODE_RE = re.compile(r"^[A-Z]\d{3}$")
 AUDIT_RISK_LEVELS = {"low", "medium", "high", "critical"}
 
@@ -129,8 +128,8 @@ def reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, obj
     return result
 
 
-def validate_renovate_bootstrap(path: Path | None = None) -> list[str]:
-    """Require the exact inert updater envelope until activation is reviewed."""
+def validate_renovate_policy(path: Path | None = None) -> list[str]:
+    """Keep Renovate automerge limited to aged npm development patches and minors."""
     path = path or ROOT / "renovate.json"
     try:
         config = json.loads(
@@ -144,14 +143,39 @@ def validate_renovate_bootstrap(path: Path | None = None) -> list[str]:
         return ["renovate.json: root must be an object"]
 
     errors: list[str] = []
-    if set(config) != RENOVATE_FIELDS:
-        errors.append("renovate.json: disabled bootstrap must contain only exact fields")
     if config.get("$schema") != RENOVATE_SCHEMA:
         errors.append(f"renovate.json: $schema must be {RENOVATE_SCHEMA}")
-    if config.get("enabled") is not False:
-        errors.append("renovate.json: enabled must be the boolean false")
-    if config.get("enabledManagers") != RENOVATE_MANAGERS:
-        errors.append("renovate.json: managers must be exactly npm and github-actions")
+    if config.get("enabledManagers") != ["npm"]:
+        errors.append("renovate.json: npm must be the only manager, because Dependabot owns the rest")
+    if config.get("includePaths") != ["package.json"]:
+        errors.append("renovate.json: eval fixtures must stay out of routine updates")
+    if config.get("automerge", False) is not False:
+        errors.append("renovate.json: only package rules may automerge")
+    if config.get("vulnerabilityAlerts") != {"enabled": False}:
+        errors.append("renovate.json: Dependabot must keep npm security updates")
+    if config.get("lockFileMaintenance") != {"enabled": False}:
+        errors.append("renovate.json: lockfile maintenance must stay off")
+
+    rules = config.get("packageRules")
+    if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
+        return [*errors, "renovate.json: packageRules must be a list of objects"]
+    automatic = [index for index, rule in enumerate(rules) if rule.get("automerge") is True]
+    for index in automatic:
+        rule = rules[index]
+        if (
+            rule.get("matchDepTypes") != ["devDependencies"]
+            or rule.get("matchUpdateTypes") not in (["patch"], ["patch", "minor"])
+            or rule.get("minimumReleaseAge") != "7 days"
+        ):
+            errors.append("renovate.json: automerge must stay on 7-day-old npm patches and minors")
+    after_automatic = rules[max(automatic, default=-1) + 1 :]
+    if not any(
+        rule.get("matchPackageNames") == RENOVATE_MANUAL_PACKAGES
+        and rule.get("dependencyDashboardApproval") is True
+        and rule.get("automerge") is False
+        for rule in after_automatic
+    ):
+        errors.append("renovate.json: native lockfile packages must stay manual")
     return errors
 
 
@@ -753,7 +777,7 @@ def validate_eval_results(root: Path = ROOT) -> list[str]:
 
 def validate(release_tag: str | None = None) -> list[str]:
     errors: list[str] = []
-    errors.extend(validate_renovate_bootstrap())
+    errors.extend(validate_renovate_policy())
     package = load_json(ROOT / "package.json")
     package_lock = load_json(ROOT / "package-lock.json")
     portable = load_json(ROOT / "plugin.json")
