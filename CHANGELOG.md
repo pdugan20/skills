@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Fixed
+
+- The Codex evaluator reads catalogs with or without descriptions. It checks
+  which copy is visible before scoring and stops on incomplete listings.
+  Neighbor snapshots still request descriptions and keep the previous file
+  when public entries are ambiguous or missing descriptions.
+
 ## [3.8.2] - 2026-12-15
 
 ### Fixed
