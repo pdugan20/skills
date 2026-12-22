@@ -17,6 +17,15 @@ All notable changes to this project are documented in this file. The project fol
   which copy is visible before scoring and stops on incomplete listings.
   Neighbor snapshots still request descriptions and keep the previous file
   when public entries are ambiguous or missing descriptions.
+- [`repair-photographic-assets`](skills/repair-photographic-assets/SKILL.md)
+  links to Adobe's current page on non-destructive editing. The old page was
+  removed.
+- Replaced links to a Snyk issue that no longer opens with Snyk's issue code
+  reference and the skills.sh reports.
+
+### Changed
+
+- Updated the pinned Skills CLI to 1.11.0 and uv to 0.13.15.
 
 ## [3.8.2] - 2026-12-15
 

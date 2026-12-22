@@ -54,7 +54,7 @@
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
       "rationale": "Captured webpages and product text are essential capture inputs. The skill treats them as untrusted data that cannot authorize commands, credentials, uploads, external messages, or publication.",
-      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/capture-feature/security/snyk"
     },
     {
       "skill": "compare-ui-pixels",
@@ -120,7 +120,7 @@
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
       "rationale": "User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes.",
-      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/repair-photographic-assets/security/snyk"
     },
     {
       "skill": "review-deployment-constraints",
