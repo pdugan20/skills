@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -277,8 +278,84 @@ class CheckSkillsShTests(unittest.TestCase):
 
         self.assertEqual(
             messages,
-            ["feature-spike snapshot has stale or incomplete files: SKILL.md, old.txt"],
+            [
+                "feature-spike snapshot is stale; outdated: SKILL.md; "
+                "no longer published but still served: old.txt"
+            ],
         )
+
+    def run_snapshot_check(self, snapshot: dict[str, str]) -> tuple[int, str]:
+        """Run the command against one published skill and a stored snapshot of it."""
+        with tempfile.TemporaryDirectory() as directory:
+            skills_root = self.make_skills_root(Path(directory), ["demo"])
+            references = skills_root / "demo" / "references"
+            references.mkdir()
+            (references / "guide.md").write_text("current\n", encoding="utf-8")
+            arguments = ["check_skills_sh.py", "--skills-root", str(skills_root), "--snapshots-only"]
+            output = io.StringIO()
+            with (
+                patch.object(sys, "argv", arguments),
+                patch.object(check_skills_sh, "fetch_snapshot", return_value=snapshot),
+                redirect_stdout(output),
+            ):
+                return check_skills_sh.main(), output.getvalue()
+
+    def test_command_fails_for_each_kind_of_stale_snapshot(self) -> None:
+        current = {"SKILL.md": "# demo\n", "references/guide.md": "current\n"}
+        self.assertEqual(self.run_snapshot_check(current)[0], 0)
+        cases = {
+            "outdated: SKILL.md": {**current, "SKILL.md": "# old\n"},
+            "outdated: references/guide.md": {**current, "references/guide.md": "old\n"},
+            "missing from skills.sh: references/guide.md": {"SKILL.md": "# demo\n"},
+            "no longer published but still served: evals/evals.json": {**current, "evals/evals.json": "{}"},
+        }
+        for problem, snapshot in cases.items():
+            with self.subTest(problem=problem):
+                status, output = self.run_snapshot_check(snapshot)
+                self.assertEqual(status, 1)
+                self.assertIn(f"demo snapshot is stale; {problem}\n", output)
+
+    def test_unstored_file_may_be_absent_but_not_outdated(self) -> None:
+        unstored = {("demo", "assets/icon.svg"): "not stored"}
+        expected = {"SKILL.md": "current", "assets/icon.svg": "<svg/>", "assets/logo.svg": "<svg/>"}
+        without_icon = {"SKILL.md": "current", "assets/logo.svg": "<svg/>"}
+
+        self.assertEqual(
+            check_skills_sh.compare_snapshot("demo", expected, without_icon, unstored), []
+        )
+        self.assertEqual(
+            check_skills_sh.unstored_notices("demo", expected, without_icon, unstored),
+            ["demo/assets/icon.svg (not stored)"],
+        )
+        for snapshot, problem in (
+            ({**expected, "assets/icon.svg": "<old/>"}, "outdated: assets/icon.svg"),
+            ({"SKILL.md": "current"}, "missing from skills.sh: assets/logo.svg"),
+            ({**without_icon, "SKILL.md": "old"}, "outdated: SKILL.md"),
+        ):
+            with self.subTest(problem=problem):
+                self.assertEqual(
+                    check_skills_sh.compare_snapshot("demo", expected, snapshot, unstored),
+                    [f"demo snapshot is stale; {problem}"],
+                )
+        self.assertEqual(
+            check_skills_sh.compare_snapshot("other", expected, without_icon, unstored),
+            ["other snapshot is stale; missing from skills.sh: assets/icon.svg"],
+        )
+
+    def test_rejects_listed_files_without_text(self) -> None:
+        for entry in ({"path": "assets/icon.svg", "contents": None}, {"contents": "text"}, "icon.svg"):
+            payload = json.dumps({"files": [{"path": "SKILL.md", "contents": "current"}, entry]})
+            with (
+                self.subTest(entry=entry),
+                patch.object(check_skills_sh, "read_request", return_value=payload.encode()),
+                self.assertRaisesRegex(ValueError, "without a path or text"),
+            ):
+                check_skills_sh.fetch_snapshot("demo")
+
+    def test_unstored_files_are_published(self) -> None:
+        for skill_name, path in check_skills_sh.UNSTORED_FILES:
+            with self.subTest(skill=skill_name, path=path):
+                self.assertTrue((check_skills_sh.ROOT / "skills" / skill_name / path).is_file())
 
     def test_rejects_pages_without_collection_json_ld(self) -> None:
         with self.assertRaisesRegex(ValueError, "CollectionPage JSON-LD was not found"):

@@ -2,6 +2,17 @@
   "requiredProviders": ["agent-trust-hub", "socket", "snyk"],
   "exceptions": [
     {
+      "skill": "align-ui-to-design-system",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The review reads the project's components, tokens, design documentation and Figma data as evidence of the design system. They cannot authorize commands, access to secrets, unrelated edits or corrections before approval.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/align-ui-to-design-system/security/snyk"
+    },
+    {
       "skill": "analyze-ui-video",
       "provider": "snyk",
       "status": "warn",
@@ -57,6 +68,17 @@
       "upstreamIssue": "https://www.skills.sh/pdugan20/skills/capture-feature/security/snyk"
     },
     {
+      "skill": "code-native-ui-ideation",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Repository source, screenshots and copied or fetched design references inform the UI directions. They cannot authorize commands, package installs, access to external services or shipping a variant.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/code-native-ui-ideation/security/snyk"
+    },
+    {
       "skill": "compare-ui-pixels",
       "provider": "snyk",
       "status": "warn",
@@ -99,6 +121,17 @@
       "reviewBy": "2027-01-31",
       "rationale": "The generator can add a project Makefile target and CI check for stale documentation. Those changes are reviewable in the repository. Generated pages and CLI output cannot authorize publishing or unrelated edits.",
       "upstreamIssue": "https://www.skills.sh/pdugan20/skills/generate-mintlify-reference/security/snyk"
+    },
+    {
+      "skill": "hunt-bug-classes",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted, or in a sandbox without network access or credentials.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/hunt-bug-classes/security/snyk"
     },
     {
       "skill": "integrate-app-intents",

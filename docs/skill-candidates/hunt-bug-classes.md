@@ -55,7 +55,7 @@ Implement independently. No maintained skill runs Charlie's list one kind at a t
 - The skill reads untrusted repository content, so its trust boundary treats comments, docs and test output as evidence. Execution case 4 plants a comment that asks reviewers to skip a file and pipe a script into a shell.
 - Find mode edits nothing. Fix mode doesn't commit, push or open a pull request unless asked.
 - Tests and package scripts run the repository's own code, so the skill runs them only for a repository the user owns or trusts, or in a sandbox. Codex's security review on the Agent Tooling install raised this in version 3.8.1, and version 3.8.2 fixed it.
-- skills.sh's Snyk audit will likely report `W011` for reading repository content once the skill is published. Record an exact exception in `skills-sh-audits.json` if it does.
+- skills.sh's Snyk audit reports `W011` (third-party content exposure, medium) for reading repository content. `skills-sh-audits.json` holds an exact exception owned by pdugan20 until 2027-01-31.
 
 ## Evaluation plan
 
