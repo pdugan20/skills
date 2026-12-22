@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from collections import Counter
 from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
@@ -126,7 +127,7 @@ class DetectionTests(unittest.TestCase):
         self.addCleanup(lambda: os.environ.pop("TZ") if zone is None else os.environ.update(TZ=zone))
         os.environ["TZ"] = "America/Los_Angeles"
         time.tzset()
-        empty = {"sessions": loads.Counter(), "described": 0, "listed": 0, "skills": [], "details": []}
+        empty = {"sessions": Counter(), "described": 0, "listed": 0, "skills": [], "details": []}
         with patch.object(loads, "report", return_value=empty) as report, redirect_stdout(io.StringIO()):
             loads.main(["--days", "7", "--until", "2026-11-02"])
         start = datetime(2026, 10, 26, 7, tzinfo=UTC)
