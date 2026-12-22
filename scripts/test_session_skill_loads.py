@@ -3,11 +3,18 @@
 
 from __future__ import annotations
 
+import io
 import json
+import os
+import shutil
+import subprocess
 import tempfile
+import time
 import unittest
+from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 import session_skill_loads as loads
 
@@ -80,27 +87,161 @@ class DetectionTests(unittest.TestCase):
         self.assertIsNotNone(loads.INJECTED.match("<system-reminder> The user named this session"))
         self.assertIsNotNone(loads.INJECTED.match("# AGENTS.md instructions for /tmp"))
 
-    def test_events_before_the_window_are_ignored(self) -> None:
-        events = [
-            {"timestamp": "2020-01-01T00:00:00Z", "type": "response_item", "payload": {"type": "function_call",
-             "arguments": json.dumps({"cmd": "cat ~/.agents/skills/feature-spike/SKILL.md"})}},
-            {"timestamp": "2026-12-10T00:00:00Z", "type": "response_item", "payload": {"type": "function_call",
-             "arguments": json.dumps({"cmd": "cat ~/.agents/skills/feature-delivery/SKILL.md"})}},
-        ]
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "rollout.jsonl"
-            path.write_text("\n".join(json.dumps(event) for event in events) + "\n", encoding="utf-8")
-            session = loads.codex_session(path, NAMES, datetime(2026, 12, 1, tzinfo=UTC))
-        self.assertEqual(session.loaded, {"feature-delivery"})
+    def write_log(self, events: list[dict[str, object]], name: str = "rollout.jsonl") -> Path:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / name
+        path.write_text("\n".join(json.dumps(event) for event in events) + "\n", encoding="utf-8")
+        return path
 
-    def test_authoring_means_a_checkout_of_this_collection(self) -> None:
+    @staticmethod
+    def message(text: str, role: str = "user") -> dict[str, object]:
+        content = [{"type": "input_text", "text": text}]
+        return {"type": "response_item", "payload": {"type": "message", "role": role, "content": content}}
+
+    def test_events_outside_the_window_are_ignored(self) -> None:
+        def read(day: str, skill: str) -> dict[str, object]:
+            command = json.dumps({"cmd": f"cat ~/.agents/skills/{skill}/SKILL.md"})
+            return {"timestamp": f"{day}T00:00:00Z", "type": "response_item",
+                    "payload": {"type": "function_call", "arguments": command}}
+
+        window = (datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 8, tzinfo=UTC))
+        path = self.write_log([read("2026-11-30", "feature-spike"), read("2026-12-07", "feature-delivery"),
+                               read("2026-12-08", "feature-spike")])
+        self.assertEqual(loads.codex_session(path, NAMES, window).loaded, {"feature-delivery"})
+
+    def test_odd_lines_are_skipped(self) -> None:
+        path = self.write_log([self.message("Prove the importer can work")])
+        odd = ['[1, "message"]', '{"payload": "message"}', '{"message": "text", "type": "user"}', "{", ""]
+        path.write_text("\n".join([*odd, path.read_text(encoding="utf-8")]), encoding="utf-8")
+        self.assertEqual(len(loads.codex_session(path, NAMES).requests), 1)
+        self.assertEqual(loads.claude_session(path, NAMES).requests, [])
+        window = (datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 8, tzinfo=UTC))
+        for stamp in ("2026-12-02T00:00:00", "soon", 5):
+            self.assertFalse(loads.recent({"timestamp": stamp}, window))
+
+    def test_a_week_starts_at_local_midnight_across_a_clock_change(self) -> None:
+        zone = os.environ.get("TZ")
+        self.addCleanup(time.tzset)
+        self.addCleanup(lambda: os.environ.pop("TZ") if zone is None else os.environ.update(TZ=zone))
+        os.environ["TZ"] = "America/Los_Angeles"
+        time.tzset()
+        empty = {"sessions": loads.Counter(), "described": 0, "listed": 0, "skills": [], "details": []}
+        with patch.object(loads, "report", return_value=empty) as report, redirect_stdout(io.StringIO()):
+            loads.main(["--days", "7", "--until", "2026-11-02"])
+        start = datetime(2026, 10, 26, 7, tzinfo=UTC)
+        self.assertEqual(report.call_args.args[0], (start, datetime(2026, 11, 2, 8, tzinfo=UTC)))
+
+    @unittest.skipUnless(shutil.which("zstd"), "needs zstd")
+    def test_compressed_logs_are_read(self) -> None:
+        path = self.write_log([self.message("Prove the importer can work")])
+        subprocess.run(["zstd", "-q", str(path)], check=True)
+        session = loads.codex_session(path.with_suffix(".jsonl.zst"), NAMES)
+        self.assertEqual(session.requests, ["Prove the importer can work"])
+
+    def test_a_skill_the_runtime_inserts_counts_as_named(self) -> None:
+        inserted = "<skill>\n<name>patrick-skills:feature-spike</name>\n<path>/x/SKILL.md</path>\n</skill>"
+        session = loads.codex_session(self.write_log([self.message(inserted)]), NAMES)
+        self.assertEqual((session.loaded, session.named, session.requests), ({"feature-spike"}, {"feature-spike"}, []))
+
+    def test_a_shell_loop_counts_the_skills_it_prints(self) -> None:
+        call = {"cmd": 'for s in feature-spike other; do sed -n 1,40p "$HOME/.agents/skills/$s/SKILL.md"; done'}
+        printed = "---\nname: feature-spike\ndescription: Build a spike.\n---"
+        path = self.write_log([
+            {"payload": {"type": "function_call", "call_id": "1", "arguments": json.dumps(call)}},
+            {"payload": {"type": "function_call_output", "call_id": "1", "output": printed}},
+            {"payload": {"type": "function_call", "call_id": "2", "arguments": '{"cmd": "rg name docs"}'}},
+            {"payload": {"type": "function_call_output", "call_id": "2",
+                         "output": "---\nname: feature-delivery\ndescription: Ship it.\n---"}},
+        ])
+        self.assertEqual(loads.codex_session(path, NAMES).loaded, {"feature-spike"})
+
+    def test_attachment_lists_are_not_part_of_the_request(self) -> None:
+        text = "# Files mentioned by the user:\n\n## a.png: /tmp/a.png\n\n## My request:\nMake it calmer"
+        self.assertEqual(loads.typed_request(text), "Make it calmer")
+
+    def test_authoring_means_a_checkout_that_supplies_skills(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             checkout = Path(directory) / "skills"
             (checkout / "scripts").mkdir(parents=True)
-            (checkout / "plugin.json").write_text('{\n  "name": "patrick-skills"\n}\n', encoding="utf-8")
-            self.assertTrue(loads.is_authoring(str(checkout / "scripts")))
-            self.assertFalse(loads.is_authoring(directory))
-            self.assertFalse(loads.is_authoring(""))
+            subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+            remote = "git@github.com:someone/collection.git"
+            subprocess.run(["git", "-C", str(checkout), "remote", "add", "origin", remote], check=True)
+
+            def authoring(cwd: str, repository: str = "") -> bool:
+                session = loads.Session("codex", Path("x"), cwd=cwd, repository=repository)
+                return loads.is_authoring(session, {"collection"})
+
+            self.assertTrue(authoring(str(checkout / "scripts")))
+            self.assertFalse(authoring(""))
+            # The log's own record still answers after a worktree is gone.
+            self.assertTrue(authoring("/gone", "collection"))
+            self.assertFalse(authoring(str(checkout), "app"))
+
+
+class InstalledSkillTests(unittest.TestCase):
+    def test_links_are_followed_to_the_repository_they_come_from(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for repository, skill, header in (
+                ("collection", "spike", "description: >-\n  Build a spike.\n  Skip shipping.\n"),
+                ("team", "release", 'description: "Cut a release"\ndisable-model-invocation: true\n'),
+            ):
+                source = root / repository / "skills" / skill
+                source.mkdir(parents=True)
+                (source / "SKILL.md").write_text(f"---\nname: {skill}\n{header}---\nBody\n", encoding="utf-8")
+                subprocess.run(["git", "init", "-q", str(root / repository)], check=True)
+                remote = f"https://github.com/someone/{repository}.git"
+                subprocess.run(["git", "-C", str(root / repository), "remote", "add", "origin", remote], check=True)
+                (root / "installed").mkdir(exist_ok=True)
+                (root / "installed" / skill).symlink_to(source)
+            (root / "installed" / "broken").symlink_to(root / "missing")
+            self.assertEqual(
+                loads.installed_skills([root / "installed", root / "absent"]),
+                [
+                    loads.Skill("spike", "collection", "Build a spike. Skip shipping."),
+                    loads.Skill("release", "team", "Cut a release", automatic=False),
+                ],
+            )
+
+
+class PossibleMissTests(unittest.TestCase):
+    SKILLS = [
+        loads.Skill("preview-server", "a", "Start a dev server with a private preview link. Skip public deploys."),
+        loads.Skill("release-notes", "a", "Write release notes for a tagged version."),
+        loads.Skill("theme-colors", "b", "Change theme colors and dark mode tokens.", automatic=False),
+    ]
+    REQUEST = "can you start the dev server and send me a preview link"
+
+    def misses(self, session: loads.Session) -> set[str]:
+        return set(loads.possible_misses(session, self.SKILLS, loads.Matcher(self.SKILLS, session.requests)))
+
+    def session(self, request: str = REQUEST) -> loads.Session:
+        return loads.Session("codex", Path("x"), requests=[request])
+
+    def test_a_request_close_to_a_description_is_a_candidate(self) -> None:
+        self.assertEqual(self.misses(self.session()), {"preview-server"})
+        self.assertEqual(self.misses(self.session("yes, do that next")), set())
+        # Exclusions and skills that never load by themselves don't match.
+        self.assertNotIn("public", loads.terms(loads.purpose(self.SKILLS[0])))
+        self.assertEqual(self.misses(self.session("change the theme colors and dark mode tokens")), set())
+        self.assertEqual(self.misses(self.session("use $theme-colors here")), {"theme-colors"})
+
+    def test_sessions_that_had_no_reason_to_load_it_are_left_out(self) -> None:
+        loaded, unavailable, automated = self.session(), self.session(), self.session()
+        loaded.loaded = {"preview-server"}
+        unavailable.offered = {"release-notes"}
+        automated.typed = False
+        for session in (loaded, unavailable, automated):
+            self.assertEqual(self.misses(session), set())
+
+    def test_a_subagent_load_counts_for_the_chat_that_started_it(self) -> None:
+        chat, child, grandchild = self.session(), self.session(), self.session()
+        chat.identifier, child.identifier, grandchild.identifier = "1", "2", "3"
+        child.parent, grandchild.parent = "1", "2"
+        grandchild.loaded = {"preview-server"}
+        loads.share_loads([chat, child, grandchild])
+        self.assertEqual(self.misses(chat), set())
 
 
 if __name__ == "__main__":

@@ -11,8 +11,17 @@ All notable changes to this project are documented in this file. The project fol
   agent runs. `results.json` records the mode beside the visible character
   count. The default keeps Codex's own setting.
 
+- `scripts/session_skill_loads.py` covers every installed skill, grouped by
+  the repository it comes from. It lists requests that resemble a skill's
+  description but didn't load it, as candidates to review, and replaces the
+  hand-written terms. `--until` sets the end of the period and `--json` prints
+  counts for other tools.
+
 ### Fixed
 
+- `scripts/session_skill_loads.py` reads compressed and archived Codex logs,
+  which it used to skip. It also counts skills that Codex inserts when a
+  request names them, and skills read through a shell loop.
 - The Codex evaluator reads catalogs with or without descriptions. It checks
   which copy is visible before scoring and stops on incomplete listings.
   Neighbor snapshots still request descriptions and keep the previous file
