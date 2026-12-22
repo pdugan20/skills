@@ -73,6 +73,8 @@ class Session:
     parent: str = ""
     # False when an agent, a schedule or a script started the session, so its requests aren't typed.
     typed: bool = True
+    # Whether anything happened inside the reporting window.
+    active: bool = False
     # The skills the session's own list offered, and whether that list described them.
     offered: set[str] | None = None
     described: bool | None = None
@@ -106,6 +108,13 @@ def frontmatter(text: str) -> dict[str, str]:
     return {name: value.strip("\"'") for name, value in values.items()}
 
 
+def repository_of(directory: Path) -> str:
+    """The name of the repository a folder is in, from its remote or else its own folder."""
+    return repository_name(
+        git(directory, "remote", "get-url", "origin") or git(directory, "rev-parse", "--show-toplevel")
+    )
+
+
 def installed_skills(folders: Iterable[Path] = SKILL_FOLDERS) -> list[Skill]:
     """Every installed skill, with the repository its real files are in. The first copy of a name wins."""
     skills: dict[str, Skill] = {}
@@ -116,10 +125,8 @@ def installed_skills(folders: Iterable[Path] = SKILL_FOLDERS) -> list[Skill]:
                 continue
             real = (entry / "SKILL.md").resolve().parent
             if real.parent not in sources:
-                url = git(real, "remote", "get-url", "origin")
-                top = git(real, "rev-parse", "--show-toplevel")
                 fallback = "codex-system" if real.parent.name == ".system" else real.parent.name
-                sources[real.parent] = repository_name(url or top) or fallback
+                sources[real.parent] = repository_of(real) or fallback
             header = frontmatter((real / "SKILL.md").read_text(encoding="utf-8", errors="ignore"))
             metadata = real / "agents" / "openai.yaml"
             policy = metadata.read_text(encoding="utf-8", errors="ignore") if metadata.is_file() else ""
@@ -252,7 +259,9 @@ def codex_session(path: Path, names: list[str], window: Window | None = None) ->
                 session.described = bool(session.described) or any(text for _, text in listed)
         elif not recent(event, window):
             continue
-        elif kind == "message" and payload.get("role") == "user":
+        else:
+            session.active = True
+        if kind == "message" and payload.get("role") == "user":
             request = typed_request(text_of(payload.get("content")))
             named = NAMED_SKILL.match(request)
             if named:
@@ -284,6 +293,7 @@ def claude_session(path: Path, names: list[str], window: Window | None = None) -
         session.typed = session.typed and not str(event.get("entrypoint", "")).startswith("sdk")
         if not recent(event, window):
             continue
+        session.active = True
         message = record(event.get("message"))
         request = text_of(message.get("content")).strip()
         if event.get("type") == "user" and request and not INJECTED.match(request):
@@ -314,7 +324,7 @@ def is_authoring(session: Session, repositories: set[str]) -> bool:
     directory = Path(session.cwd) if session.cwd else None
     while directory is not None and directory != directory.parent:
         if (directory / ".git").exists():
-            return repository_name(git(directory, "remote", "get-url", "origin")) in repositories
+            return repository_of(directory) in repositories
         directory = directory.parent
     return False
 
@@ -433,8 +443,7 @@ def report(window: Window) -> dict[str, Any]:
     share_loads(found)
     repositories = {skill.source for skill in skills}
     authoring = {session.path: is_authoring(session, repositories) for session in found}
-    # A session that saw no request or activity in the window only has a new file time.
-    active = [session for session in found if session.requests or session.loaded or not session.typed]
+    active = [session for session in found if session.active]
     using = [session for session in active if not authoring[session.path]]
     matcher = Matcher(skills, [request for session in using if session.typed for request in session.requests])
     counts: dict[str, Counter[str]] = {name: Counter() for name in names}

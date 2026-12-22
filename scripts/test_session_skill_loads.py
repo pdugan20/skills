@@ -109,7 +109,10 @@ class DetectionTests(unittest.TestCase):
         window = (datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 8, tzinfo=UTC))
         path = self.write_log([read("2026-11-30", "feature-spike"), read("2026-12-07", "feature-delivery"),
                                read("2026-12-08", "feature-spike")])
-        self.assertEqual(loads.codex_session(path, NAMES, window).loaded, {"feature-delivery"})
+        session = loads.codex_session(path, NAMES, window)
+        self.assertEqual((session.loaded, session.active), ({"feature-delivery"}, True))
+        later = (datetime(2027, 1, 1, tzinfo=UTC), datetime(2027, 1, 8, tzinfo=UTC))
+        self.assertFalse(loads.codex_session(path, NAMES, later).active)
 
     def test_odd_lines_are_skipped(self) -> None:
         path = self.write_log([self.message("Prove the importer can work")])
@@ -128,7 +131,8 @@ class DetectionTests(unittest.TestCase):
         os.environ["TZ"] = "America/Los_Angeles"
         time.tzset()
         empty = {"sessions": Counter(), "described": 0, "listed": 0, "skills": [], "details": []}
-        with patch.object(loads, "report", return_value=empty) as report, redirect_stdout(io.StringIO()):
+        installed = patch.object(shutil, "which", return_value="/usr/bin/zstd")
+        with installed, patch.object(loads, "report", return_value=empty) as report, redirect_stdout(io.StringIO()):
             loads.main(["--days", "7", "--until", "2026-11-02"])
         start = datetime(2026, 10, 26, 7, tzinfo=UTC)
         self.assertEqual(report.call_args.args[0], (start, datetime(2026, 11, 2, 8, tzinfo=UTC)))
@@ -175,6 +179,9 @@ class DetectionTests(unittest.TestCase):
 
             self.assertTrue(authoring(str(checkout / "scripts")))
             self.assertFalse(authoring(""))
+            subprocess.run(["git", "-C", str(checkout), "remote", "remove", "origin"], check=True)
+            local = loads.Session("codex", Path("x"), cwd=str(checkout / "scripts"))
+            self.assertTrue(loads.is_authoring(local, {"skills"}))
             # The log's own record still answers after a worktree is gone.
             self.assertTrue(authoring("/gone", "collection"))
             self.assertFalse(authoring(str(checkout), "app"))
