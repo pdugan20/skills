@@ -76,8 +76,8 @@ expanding one. Use the pinned Skills CLI with the proposed name, natural trigger
 phrases, adjacent outcomes, and important subproblems:
 
 ```bash
-npx --yes skills@1.10.1 find "<query>"
-npx --yes skills@1.10.1 use <owner/repository@skill>
+npx --yes skills@1.11.0 find "<query>"
+npx --yes skills@1.11.0 use <owner/repository@skill>
 ```
 
 Inspect the closest skill bodies. Names, descriptions, install counts, and
@@ -394,10 +394,12 @@ This assessment was last reviewed on 2026-12-11.
 - [Skills CLI](https://github.com/vercel-labs/skills) validates discovery and distribution. It does not judge authoring quality.
 - [Snyk Agent Scan](https://github.com/snyk/agent-scan) supplies one of the
   skills.sh security opinions. Its `W011` finding represents exposure to content
-  that may be untrusted, including ordinary repository inputs; the open
-  [repository-documentation false-positive issue](https://github.com/snyk/agent-scan/issues/392)
-  tracks the scanner-side classification gap. Mitigate the runtime boundary,
-  but do not remove essential input handling merely to produce a pass badge.
+  that may be untrusted, including ordinary repository inputs. Snyk's
+  [issue code reference](https://github.com/snyk/agent-scan/blob/main/docs/issue-codes.md#W011)
+  defines it. An upstream report asked Snyk to stop flagging repository
+  documentation that agents read by default, but Snyk has since turned off
+  issues on that repository. Mitigate the runtime boundary, but do not remove
+  essential input handling merely to produce a pass badge.
 - The daily skills.sh check requires every advertised provider to pass unless
   `skills-sh-audits.json` names the exact skill, provider, warning status, risk,
   and issue codes with a rationale, owner, upstream issue, and review deadline.
