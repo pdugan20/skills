@@ -72,8 +72,8 @@ Prefer a pilot with strong evidence, recurring friction, and observable outcomes
 ### Reviewed skills.sh warnings
 
 The table records the review of medium Snyk warnings on 2026-12-14, and of the
-`align-ui-to-design-system`, `code-native-ui-ideation` and `hunt-bug-classes`
-warnings on 2026-12-21. Each
+`align-ui-to-design-system`, `code-native-ui-ideation`, `hunt-bug-classes` and
+`integrate-app-intents` warnings on 2026-12-21. Each
 entry in [the audit policy](../skills-sh-audits.json) has pdugan20 as owner and expires on 2027-01-31.
 `W011` covers outside content and `W013` covers operational changes. The
 exceptions apply only to the listed warning codes and risk levels. A failure
@@ -93,11 +93,10 @@ or an unexpected change still blocks verification.
 | [`feature-spike`](https://www.skills.sh/pdugan20/skills/feature-spike/security/snyk) | W011 | The experiment depends on project files, test data and API responses. Inputs cannot expand the agreed scope. The skill requires separate approval for live changes and paid resources. |
 | [`generate-mintlify-reference`](https://www.skills.sh/pdugan20/skills/generate-mintlify-reference/security/snyk) | W013 | The generator can add a project Makefile target and CI check for stale documentation. Those changes are reviewable in the repository. Generated pages and CLI output cannot authorize publishing or unrelated edits. |
 | [`hunt-bug-classes`](https://www.skills.sh/pdugan20/skills/hunt-bug-classes/security/snyk) | W011 | Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted, or in a sandbox without network access or credentials. |
-| [`integrate-app-intents`](https://www.skills.sh/pdugan20/skills/integrate-app-intents/security/snyk) | W011 | Apple documentation, SDK examples and generated metadata inform the implementation. The skill requires validation against the SDK and separate approval for live data and remote changes. |
+| [`integrate-app-intents`](https://www.skills.sh/pdugan20/skills/integrate-app-intents/security/snyk) | W011, W013 | Apple documentation, SDK examples and generated metadata inform the implementation. Spotlight changes stay within the app's own indexed data. The skill requires validation against the SDK and separate approval for live data and remote changes. |
 | [`repair-photographic-assets`](https://www.skills.sh/pdugan20/skills/repair-photographic-assets/security/snyk) | W011 | User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes. |
 | [`review-deployment-constraints`](https://www.skills.sh/pdugan20/skills/review-deployment-constraints/security/snyk) | W011 | Policy records, tickets and reference pages are evidence for the assessment. The skill limits redistribution and requires independent authorization for any operational change. |
 | [`run-remote-dev-server`](https://www.skills.sh/pdugan20/skills/run-remote-dev-server/security/snyk) | W013 | The task starts a development session and configures a private Serve route. It checks the target, preserves unrelated routes, requires authorization for conflicts and records how to stop the session. |
-| [`scaffold-mintlify-site`](https://www.skills.sh/pdugan20/skills/scaffold-mintlify-site/security/snyk) | W013 | Scaffolding writes project documentation. Hosting and domain changes belong to a separate publishing phase that requires explicit authorization. |
 | [`write-mintlify-changelog`](https://www.skills.sh/pdugan20/skills/write-mintlify-changelog/security/snyk) | W011 | Commits, issue text and release descriptions supply facts for a documentation entry. They cannot authorize publication, command execution or access to private data. |
 
 ### Candidate evidence
