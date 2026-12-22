@@ -412,6 +412,12 @@ This assessment was last reviewed on 2026-12-11.
   boundaries", in the distributed skill. The freshness check tolerates retired
   skills that skills.sh keeps listing, named in `RETIRED_SKILLS`, and reports them
   as a note; a retired name that returns to `skills/` fails the check.
+- The freshness check compares every published text file with the snapshot
+  skills.sh stores. An outdated, missing or no longer published file fails it.
+  Evals aren't published, so a snapshot that contains them is out of date and
+  needs `npm run refresh:skills-sh`. `UNSTORED_FILES` names single files that
+  skills.sh left out of a snapshot that was otherwise current after a refresh.
+  They may be absent, but a stored copy must match.
 - GitHub CLI `gh skill publish --dry-run` provides an additional first-party
   specification and repository-settings check, including skill-local license
   metadata and immutable tag protection. The command is currently preview and
