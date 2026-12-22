@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -340,6 +341,16 @@ class CheckSkillsShTests(unittest.TestCase):
             check_skills_sh.compare_snapshot("other", expected, without_icon, unstored),
             ["other snapshot is stale; missing from skills.sh: assets/icon.svg"],
         )
+
+    def test_rejects_listed_files_without_text(self) -> None:
+        for entry in ({"path": "assets/icon.svg", "contents": None}, {"contents": "text"}, "icon.svg"):
+            payload = json.dumps({"files": [{"path": "SKILL.md", "contents": "current"}, entry]})
+            with (
+                self.subTest(entry=entry),
+                patch.object(check_skills_sh, "read_request", return_value=payload.encode()),
+                self.assertRaisesRegex(ValueError, "without a path or text"),
+            ):
+                check_skills_sh.fetch_snapshot("demo")
 
     def test_unstored_files_are_published(self) -> None:
         for skill_name, path in check_skills_sh.UNSTORED_FILES:

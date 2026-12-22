@@ -130,7 +130,7 @@
       "issueCodes": ["W011"],
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
-      "rationale": "Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted or the session is sandboxed.",
+      "rationale": "Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted, or in a sandbox without network access or credentials.",
       "upstreamIssue": "https://www.skills.sh/pdugan20/skills/hunt-bug-classes/security/snyk"
     },
     {

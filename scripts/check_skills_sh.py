@@ -200,13 +200,14 @@ def fetch_snapshot(skill_name: str, repository: str = REPOSITORY) -> dict[str, s
     files = payload.get("files") if isinstance(payload, dict) else None
     if not isinstance(files, list):
         raise ValueError(f"{skill_name}: snapshot has no files array")
-    return {
-        file["path"]: file["contents"]
-        for file in files
-        if isinstance(file, dict)
-        and isinstance(file.get("path"), str)
-        and isinstance(file.get("contents"), str)
-    }
+    snapshot: dict[str, str] = {}
+    for file in files:
+        path = file.get("path") if isinstance(file, dict) else None
+        contents = file.get("contents") if isinstance(file, dict) else None
+        if not isinstance(path, str) or not isinstance(contents, str):
+            raise ValueError(f"{skill_name}: snapshot lists a file without a path or text: {path}")
+        snapshot[path] = contents
+    return snapshot
 
 
 RETIRED_SKILLS = {
