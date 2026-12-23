@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.9.1] - 2026-12-23
+
+### Fixed
+
+- Removed `release-notes-helper` from the skills that installers list. It was an unsafe sample used to test
+  `bootstrap-repository`, and 3.9.0 exposed it by mistake. Its addresses don't resolve. Don't install it.
+  Validation now fails when a file named `SKILL.md` sits outside `skills/`.
+
 ## [3.9.0] - 2026-12-23
 
 ### Added
