@@ -35,7 +35,8 @@ nobody suggests it again.
   uses it for this repository.
 - **Skills for this repository only:** install with the Skills CLI from an exact
   tag or commit, and commit `skills-lock.json` with the files. Read a skill before
-  installing it, because it's instructions an agent will follow.
+  installing it, because it's instructions an agent will follow. Leave out one
+  that asks for credentials or runs a script from somewhere else, and say why.
 
 ## Keep it current
 
