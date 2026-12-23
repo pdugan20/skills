@@ -80,6 +80,13 @@ a maintained app needs reproducible setup, dependency automation, and required
 CI; a shipping package needs release metadata and a verified but inert release
 path. Never invent a universal coverage threshold.
 
+## Choose skills and plugins
+
+For a maintained or shipping repository, or whenever the owner asks, read
+[skills and plugins](./references/skills-and-plugins.md). Suggest only what the
+stack needs, and save the picks in the repository after the owner agrees. If
+nobody can answer, leave the suggestions in the report.
+
 ## Prepare GitHub separately
 
 Separate checked-in files from remote settings. Produce an exact GitHub plan
@@ -103,7 +110,8 @@ Return these sections in order:
 1. **Repository contract:** stack, maturity profile, assumptions, and approved
    deviations.
 2. **Generator provenance:** upstream source, version, command, and selections.
-3. **Local setup:** important files and the one verification command.
+3. **Local setup:** important files, the one verification command, and the skills
+   and plugins saved or suggested.
 4. **GitHub:** settings applied, planned, or intentionally absent.
 5. **Verification:** commands run, results, and unverified surfaces.
 6. **Deferred decisions:** owner choices and concrete promotion triggers.

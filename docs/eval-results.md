@@ -20,7 +20,7 @@ used the skill's current `SKILL.md`.
 | audit-design-system-health | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
 | audit-design-system-health | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 83% / 100% | yes |
 | bootstrap-repository | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 91% | older SKILL.md |
-| bootstrap-repository | codex | 2026-12-12 | gpt-6-astra | 1 | 64% | 51% | +13 (-33 to +59) | – / – | yes |
+| bootstrap-repository | codex | 2026-12-12 | gpt-6-astra | 1 | 64% | 51% | +13 (-33 to +59) | – / – | older SKILL.md |
 | bootstrap-repository | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 89% / 100% | older SKILL.md |
 | capture-feature | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
 | capture-feature | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 75% / 100% | yes |
