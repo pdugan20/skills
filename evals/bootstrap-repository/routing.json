@@ -94,5 +94,23 @@
   {
     "query": "Initialize a new Swift package called TimeCodeKit in this empty folder as a maintained open-source library with CI and a sensible repository setup. Don't create the GitHub remote yet.",
     "should_trigger": true
+  },
+  {
+    "query": "Our established Next.js repo loads far too many Codex plugins. Trim its list to what it uses.",
+    "should_trigger": false
+  },
+  {
+    "query": "Turn on the Firebase plugin for every project on my Mac.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "I'm starting a brand new Expo and Firebase app. Set up the repository, including which agent skills and plugins it should load.",
+    "should_trigger": true
+  },
+  {
+    "query": "Create the repository for our new Supabase dashboard and pick only the agent plugins its stack needs.",
+    "should_trigger": true,
+    "held_out": true
   }
 ]

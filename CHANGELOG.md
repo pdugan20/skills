@@ -4,7 +4,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-23
+
 ### Added
+
+- [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) now picks skills
+  and plugins for a new repository. It suggests what the stack needs, waits for the
+  owner's answer, and saves the picks in the repository's own settings.
 
 - The Codex evaluator takes `--skill-descriptions {default,include,omit}` to
   list skills with or without their descriptions in both the preflight and the
