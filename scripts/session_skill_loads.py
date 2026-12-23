@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Count how often each installed skill loads in real local Codex and Claude Code sessions.
 
-Covers every skill linked into ~/.agents/skills and ~/.codex/skills, grouped by the repository
-its files come from. Reads the session logs on this machine (~/.codex/sessions,
+Covers every skill linked into ~/.agents/skills, ~/.codex/skills and the local skill groups, grouped
+by the repository its files come from. Reads the session logs on this machine (~/.codex/sessions,
 ~/.codex/archived_sessions and ~/.claude/projects) and prints counts and skill names only.
 
 A session counts as a load when one of its tool calls reads or invokes the skill, or when the
@@ -39,6 +39,8 @@ CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
 SKILL_FOLDERS = (
     Path.home() / ".agents" / "skills",
     Path.home() / ".codex" / "skills",
+    # Links to the skills that load through local plugin groups.
+    Path.home() / ".codex" / "local" / "skill-groups" / "sources",
     Path.home() / ".codex" / "skills" / ".system",
 )
 # Messages the runtime adds in the user's turn start with instructions or a tag such as <hook_prompt>,
