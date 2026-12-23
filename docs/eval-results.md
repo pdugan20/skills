@@ -26,7 +26,7 @@ used the skill's current `SKILL.md`.
 | capture-feature | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 75% / 100% | yes |
 | code-native-ui-ideation | claude | 2026-12-11 | claude-opus-5-5 | 3 | 86% | 86% | -1 (-8 to +7) | – / – | older SKILL.md |
 | code-native-ui-ideation | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 95% | older SKILL.md |
-| code-native-ui-ideation | codex | 2026-12-12 | gpt-6-astra | 1 | 77% | 79% | -1 (-19 to +16) | – / – | yes |
+| code-native-ui-ideation | codex | 2026-12-12 | gpt-6-astra | 1 | 77% | 79% | -1 (-19 to +16) | – / – | older SKILL.md |
 | code-native-ui-ideation | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 98% / 100% | older SKILL.md |
 | compare-ui-pixels | – | – | – | – | – | – | – | – | no recorded run |
 | feature-delivery | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | older SKILL.md |

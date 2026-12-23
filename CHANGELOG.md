@@ -34,6 +34,16 @@ All notable changes to this project are documented in this file. The project fol
 
 ### Changed
 
+- [`code-native-ui-ideation`](skills/code-native-ui-ideation/SKILL.md) now
+  has agents review their options before sharing them. They open the references
+  the user supplied, look at every option running, fix or drop broken, weak and
+  near-identical ones, and say what was dropped. The current version and earlier
+  options stay in the switcher under the same names, and an unsettled visual
+  style is agreed on a still frame before motion is built.
+- [`code-native-ui-ideation`](skills/code-native-ui-ideation/SKILL.md) variants
+  must look and read like the shipped product, without "preview", "local",
+  "mock", "draft" or "unsaved" labels or disabled "coming later" controls. The
+  switcher is the only exception. Four new execution cases cover both changes.
 - Updated the pinned Skills CLI to 1.11.0 and uv to 0.13.15.
 
 ## [3.8.2] - 2026-12-15

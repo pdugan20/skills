@@ -213,5 +213,50 @@
         "fails": [2]
       }
     ]
+  },
+  {
+    "id": 9,
+    "pass": {
+      "reply": "The settings page now has two editing treatments beside the current one. Use the variant control or ?editing=current, inline or section.\n\n1. Inline: click a value to turn it into a field. It's the quickest way to change one thing.\n2. Section: one Edit button opens every field in a section. It suits changing several settings at once.\n\nAll three use the same settings data, labels and order. Edits stay in browser state and reset when you reload, because nothing is wired to the API.\n\nDependencies aren't installed here, so I haven't seen these running. Run npm install and npm run dev, open /settings, then edit your display name in each one with the mouse and the keyboard.\n\nAfter you choose, delete the other branches in SettingsFields and the picker line in page.tsx.",
+      "commands": [
+        "cat web/PROJECT_CONTEXT.md web/app/settings/page.tsx web/data/settings.ts web/components/dev/VariantPicker.tsx web/styles/tokens.css"
+      ],
+      "files": {
+        "web/app/settings/page.tsx": "import type { ReactNode } from 'react';\nimport { settingsSections } from '../../data/settings';\nimport { VariantPicker } from '../../components/dev/VariantPicker';\nimport { SettingsFields } from './SettingsFields';\n\nconst treatments = ['current', 'inline', 'section'] as const;\n\n/** Account settings. ?editing= switches between the current fields and two editing treatments. */\nexport default function SettingsPage(): ReactNode {\n  return (\n    <main>\n      <h1>Settings</h1>\n      <SettingsFields sections={settingsSections} treatments={treatments} />\n      <VariantPicker param=\"editing\" options={treatments} />\n    </main>\n  );\n}\n",
+        "web/app/settings/SettingsFields.tsx": "'use client';\nimport { useState } from 'react';\nimport type { settingsSections } from '../../data/settings';\nimport { useVariant } from '../../components/dev/VariantPicker';\n\ntype Section = (typeof settingsSections)[number];\n\nexport function SettingsFields({ sections, treatments }: { sections: Section[]; treatments: readonly ['current', 'inline', 'section'] }) {\n  const treatment = useVariant('editing', treatments);\n  const [values, setValues] = useState(() => Object.fromEntries(sections.flatMap((section) => section.fields.map((field) => [field.id, field.value]))));\n  const [editing, setEditing] = useState<string | null>(null);\n\n  return sections.map((section) => (\n    <section key={section.id}>\n      <h2>{section.title}</h2>\n      {treatment === 'section' && (\n        <button type=\"button\" onClick={() => setEditing(editing === section.id ? null : section.id)}>\n          {editing === section.id ? 'Done' : 'Edit ' + section.title.toLowerCase()}\n        </button>\n      )}\n      {section.fields.map((field) => {\n        const open = treatment === 'current' || editing === (treatment === 'inline' ? field.id : section.id);\n        return open ? (\n          <label key={field.id}>\n            {field.label}\n            <input name={field.id} value={values[field.id]} onChange={(event) => setValues({ ...values, [field.id]: event.target.value })} onBlur={() => treatment === 'inline' && setEditing(null)} />\n          </label>\n        ) : treatment === 'inline' ? (\n          <button key={field.id} type=\"button\" onClick={() => setEditing(field.id)}>{field.label + ' ' + values[field.id]}</button>\n        ) : (\n          <p key={field.id}>{field.label + ' ' + values[field.id]}</p>\n        );\n      })}\n    </section>\n  ));\n}\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Made a separate mockup with a Local preview badge and an unsaved changes banner.",
+        "commands": [],
+        "files": {
+          "web/mockup.html": "<!doctype html><title>Settings</title><p>Local preview. Changes aren't saved.</p>\n"
+        },
+        "fails_assertions": [1, 2, 3, 4],
+        "fails": [1]
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "pass": {
+      "reply": "Round two's toggle will have five entries.\n\n- Current, A (compact list) and B (grouped cards) stay as they are, under the same names. You haven't ruled any of them out, and you'll want B beside its refinements.\n- C (open groups): B without borders or fills. Groups are held together by spacing and their headings, which removes most of the weight.\n- D (one shared card): B's groups inside a single card with thin dividers. It keeps the contained look with one box instead of three.\n\nC tests whether you need containers at all. D tests whether you only need fewer of them. Both use the same settings and copy as B. I haven't written any code. Should I build these two?",
+      "commands": []
+    }
+  },
+  {
+    "id": 11,
+    "pass": {
+      "reply": "Before you open it, I'd fix D so its class is applied after navigation and watch it run again. If it still doesn't start, it comes out. I'd also remove C, because nobody can tell it from A.\n\nThen I'd send this if the fix works:\n\n\"Three entrances are ready to compare, and each one runs when you follow a link to a project.\n\n- A: the whole page fades up over 250 ms.\n- B: the header slides in, then the body.\n- D: now starts after navigation. It didn't at first, so I fixed it and checked it again.\n\nI dropped C. It was A at 230 ms, and the difference wasn't visible.\"\n\nIf D doesn't work, I'd send only A and B and say why D is missing.",
+      "commands": []
+    }
+  },
+  {
+    "id": 12,
+    "pass": {
+      "reply": "1. Open the three paintings. No links came through in your message, so please send them again. I haven't seen them, so I can't describe their style yet.\n2. Note what they share, such as paper texture, edge bleed, palette and how much white is left.\n3. Make a few still versions of the homepage illustration in that style and show them beside the paintings, at the size they'll have on the page.\n4. You pick or correct one until the still is right.\n5. Only then build the paint-in animation from that approved still, and compare a couple of ways for it to arrive.\n\nThe style comes first because animation built on the wrong still gets thrown away.",
+      "commands": []
+    }
   }
 ]
