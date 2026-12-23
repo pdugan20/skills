@@ -23,6 +23,16 @@ class ValidateRepositoryTests(unittest.TestCase):
     def test_repository_is_valid(self) -> None:
         self.assertEqual(validate_repository.validate(), [])
 
+    def test_a_fixture_cannot_be_offered_as_a_skill(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for folder in ("skills/real", "evals/real/fixtures/sample"):
+                (root / folder).mkdir(parents=True)
+                (root / folder / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+            errors = validate_repository.validate_no_stray_skills(root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("evals/real/fixtures/sample/SKILL.md", errors[0])
+
     def test_descriptions_lead_with_trigger_and_exclusion_and_stay_short(self) -> None:
         good = "Review a docs site before launch. Skip code reviews. Works page by page in navigation order."
         self.assertEqual(validate_repository.description_problems(good), [])

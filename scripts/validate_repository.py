@@ -728,6 +728,16 @@ def validate_readme_skill_groups(readme: str, config: Mapping[str, object]) -> l
     return errors
 
 
+def validate_no_stray_skills(root: Path = ROOT) -> list[str]:
+    """Installers list any SKILL.md in the repository, including a test fixture."""
+    ignored = {".git", "node_modules", ".venv", "agent-skills-workspace"}
+    return [
+        f"{path.relative_to(root)}: rename it, because installers would offer it as a skill"
+        for path in sorted(root.rglob("SKILL.md"))
+        if path.relative_to(root).parts[0] != "skills" and not ignored & set(path.relative_to(root).parts)
+    ]
+
+
 def validate_eval_results(root: Path = ROOT) -> list[str]:
     """Reject unreadable or incomplete recorded runs and a results table that no longer matches them."""
     errors: list[str] = []
@@ -802,6 +812,7 @@ def validate(release_tag: str | None = None) -> list[str]:
     errors.extend(validate_overlap_groups(OVERLAPS_PATH, EXPECTED_SKILLS))
     errors.extend(validate_overlap_results(OVERLAP_RESULTS_PATH))
     errors.extend(validate_eval_results())
+    errors.extend(validate_no_stray_skills())
     errors.extend(validate_neighbors(NEIGHBORS_PATH, EXPECTED_SKILLS))
 
     skills_config = load_json(ROOT / "skills.sh.json")
