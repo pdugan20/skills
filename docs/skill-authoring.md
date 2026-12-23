@@ -25,6 +25,25 @@ Use the lightest mechanism that can reliably produce the desired behavior.
 
 A good skill candidate has a recognizable trigger, a repeatable outcome, non-obvious reusable guidance, and enough variation that an agent should still exercise judgment. If a process is both deterministic and agent-guided, put the fragile operation in a tested script and let the skill decide when and how to use it.
 
+## Decide whether a skill should exist
+
+This applies to every repository's own skills as well as this collection. Keep or add a skill only
+if all four are true:
+
+1. A script, a test or a lint rule couldn't do the job.
+2. It says something an agent wouldn't get from the code or the docs.
+3. No other skill covers the same job.
+4. It was opened in the last 90 days, or it's for something rare and risky, like a rollback. Low use
+   is a reason to look again. It isn't enough on its own to remove a skill.
+
+A repository skill does one job in under 150 lines, with no invented sample output. Run each command
+before you write it down, read limits and settings from the code, and link to the docs instead of
+copying them.
+
+claudelint 1.1.0 and later fails a skill that names an npm script or file that doesn't exist. Set
+`skill-command-path-not-found` to `error` and `skill-body-too-long` to 150 lines in each repository.
+Someone still has to read a skill to judge whether its advice is right.
+
 ## Classify the skill
 
 Classification determines the appropriate level of prescription and evaluation.
