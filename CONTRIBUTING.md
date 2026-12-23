@@ -7,7 +7,8 @@ These notes are for maintaining the collection. To install the skills, see the
 
 Install two tools:
 
-- [Node.js](https://nodejs.org/) 22.22.2 or later. `.nvmrc` pins the version CI uses.
+- [Node.js](https://nodejs.org/) 22.22.2 or later. `.nvmrc` pins Node 26.15.1 for development
+  and CI, and CI also verifies the 22.22.2 minimum.
 - [uv](https://docs.astral.sh/uv/) 0.11 or later. You don't need to install
   Python yourself.
 
@@ -40,7 +41,7 @@ CI also runs `npm run validate:external`, which needs
 your `PATH`. To run it locally without installing it:
 
 ```bash
-go run github.com/agent-ecosystem/skill-validator/cmd/skill-validator@v1.8.0 check --strict --allow-dirs=agents,evals skills/
+go run github.com/agent-ecosystem/skill-validator/cmd/skill-validator@v1.8.0 check --strict --allow-dirs=agents skills/
 ```
 
 ## Guides

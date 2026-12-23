@@ -52,7 +52,7 @@ try {
     npxCommand,
     [
       "--yes",
-      "skills@1.5.21",
+      "skills@1.11.0",
       "add",
       repositoryRoot,
       "--agent",
@@ -106,6 +106,10 @@ try {
 
   for (const skillName of skillNames) {
     const sourceFiles = listFiles(join(sourceSkillsRoot, skillName));
+    assert.ok(
+      !sourceFiles.some((path) => path.split(/[\\/]/).includes("evals")),
+      `${skillName} includes repository-only evaluation files`
+    );
 
     assert.deepEqual(
       listFiles(join(portablePluginRoot, "skills", skillName)),

@@ -1,6 +1,6 @@
 {
   "name": "patrick-skills",
-  "version": "3.5.0",
+  "version": "3.8.2",
   "private": true,
   "description": "Portable repository, design, UI analysis, mobile performance, Apple system integration, development, and documentation skills for Agent Skills clients.",
   "license": "MIT",
@@ -9,26 +9,32 @@
     "format:check": "prettier --check \"**/*.{json,yaml,yml}\"",
     "lint:markdown": "markdownlint-cli2 \"**/*.md\" \"#node_modules\"",
     "lint:python": "uv run --locked ruff check .",
-    "skills:list": "DISABLE_TELEMETRY=1 npx --yes skills@1.5.21 add . --list",
+    "skills:list": "DISABLE_TELEMETRY=1 npx --yes skills@1.11.0 add . --list",
     "check:skills-sh": "uv run --locked python scripts/check_skills_sh.py && uv run --locked python scripts/check_skills_sh_security.py",
     "check:skills-sh-security": "uv run --locked python scripts/check_skills_sh_security.py",
     "evals:build": "uv run --locked python scripts/build_plugin_evals.py",
     "evals:check": "uv run --locked python scripts/build_plugin_evals.py --check",
     "evals:codex": "uv run --locked python scripts/run_codex_evals.py",
+    "evals:neighbors": "uv run --locked python scripts/snapshot_neighbors.py",
+    "evals:overlaps": "uv run --locked python scripts/run_overlap_evals.py",
+    "evals:record": "uv run --locked python scripts/record_eval_run.py",
+    "evals:references": "uv run --locked python scripts/check_references.py",
     "refresh:skills-sh": "node scripts/refresh_skills_sh.mjs",
     "test": "uv run --locked python -B -m unittest discover -s scripts -p 'test_*.py' -v",
-    "test:repair": "uv run --locked python -B -m unittest discover -s skills/repair-photographic-assets/scripts -p 'test_*.py' -v",
+    "test:repair": "PYTHONPATH=skills/repair-photographic-assets/scripts uv run --locked python -B -m unittest discover -s evals/repair-photographic-assets -p 'test_*.py' -v",
     "test:installation": "node scripts/test_installation.mjs",
     "typecheck": "uv run --locked mypy --strict scripts && uv run --locked mypy skills/*/scripts",
     "validate": "uv run --locked python scripts/validate_repository.py",
     "validate:claude-plugin": "claude plugin validate . --strict",
-    "validate:external": "skill-validator check --strict --allow-dirs=agents,evals skills/",
-    "verify": "npm run test && npm run test:repair && npm run test:installation && npm run validate && npm run validate:claude-plugin && npm run lint:markdown && npm run lint:python && npm run typecheck && npm run format:check && npm run skills:list"
+    "validate:external": "skill-validator check --strict --allow-dirs=agents skills/",
+    "verify": "npm run test && npm run test:repair && npm run test:installation && npm run validate && npm run evals:references && npm run validate:claude-plugin && npm run lint:claudelint && npm run lint:markdown && npm run lint:python && npm run typecheck && npm run format:check && npm run skills:list",
+    "lint:claudelint": "claudelint check-all --strict --no-cache"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-code": "2.1.312",
-    "markdownlint-cli2": "0.24.0",
-    "prettier": "3.9.10"
+    "@anthropic-ai/claude-code": "2.1.339",
+    "claude-code-lint": "0.17.0",
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.10.2"
   },
   "engines": {
     "node": ">=22.22.2"

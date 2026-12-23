@@ -44,12 +44,13 @@ Explore interface directions, capture review evidence, understand existing syste
 - [`audit-design-system-health`](skills/audit-design-system-health/SKILL.md) — Audit repository-wide design drift, missing system capabilities, consolidation candidates, and enforceable rules.
 - [`analyze-ui-video`](skills/analyze-ui-video/SKILL.md) — Dissect UI recordings against a target repository before diagnosing or reconstructing behavior.
 - [`capture-feature`](skills/capture-feature/SKILL.md) — Record reproducible feature-review bundles for Slack with optional Figma publication. Pilot.
+- [`compare-ui-pixels`](skills/compare-ui-pixels/SKILL.md) — Check exact pixel parity between UI screenshots and locate changes in matched PNG files.
 - [`animate-watercolor`](skills/animate-watercolor/SKILL.md) — Extend an existing watercolor illustration family with matching still art, authored reveals, and quiet ambient motion. Local pilot.
 - [`repair-photographic-assets`](skills/repair-photographic-assets/SKILL.md) — Repair localized defects in photographic product assets while preserving approved detail, geometry, materials, typography, and alpha. Local pilot.
 
 ### Product Development
 
-Start repositories, run private remote previews, validate ideas, tune mobile interactions, integrate platform experiences, and deliver production software.
+Start repositories, run private remote previews, validate ideas, tune mobile interactions, integrate platform experiences, hunt hidden bugs, and deliver production software.
 
 - [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) — Scaffold new repositories with proportional local tooling, CI, conventions, and GitHub policy.
 - [`run-remote-dev-server`](skills/run-remote-dev-server/SKILL.md) — Run an existing project on a remote development host and expose a verified private preview through Tailscale Serve.
@@ -57,6 +58,7 @@ Start repositories, run private remote previews, validate ideas, tune mobile int
 - [`tune-mobile-client-performance`](skills/tune-mobile-client-performance/SKILL.md) — Trace jittery or late mobile interactions to their causal boundary and verify the smallest supported adjustment.
 - [`integrate-app-intents`](skills/integrate-app-intents/SKILL.md) — Add Apple system experiences without bypassing app-owned data, routing, privacy, or availability boundaries.
 - [`review-deployment-constraints`](skills/review-deployment-constraints/SKILL.md) — Review proposals against sourced environment requirements, distinguishing confirmed conflicts from unresolved applicability. Pilot; customer policy stays in its internal source.
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) — Hunt a codebase for hidden bugs one kind at a time, from Charlie Cheever's list, and fix confirmed ones with regression tests on request. Pilot.
 - [`feature-delivery`](skills/feature-delivery/SKILL.md) — Take substantial features from idea through specification, coordinated implementation, integration, and staged rollout.
 
 ### Documentation
@@ -76,11 +78,17 @@ Releases version the collection as a whole. Install a release tag when reproduci
 
 ## Development
 
+Use a source checkout for development. Test cases, synthetic inputs and
+recorded results live in `evals/<skill>/` alongside the installable `skills/`
+tree. The plugin archive includes only the runtime skills and plugin metadata,
+license, readme and changelog.
+
 ```bash
 npm ci
 npm run verify
 ```
 
-You need Node.js 22 and [uv](https://docs.astral.sh/uv/). See
-[CONTRIBUTING.md](CONTRIBUTING.md) for setup, common commands, the check only CI
+You need Node.js and [uv](https://docs.astral.sh/uv/). `.nvmrc` has the Node.js version for
+development, and `engines` in `package.json` has the oldest one supported. See
+[CONTRIBUTING.md](https://github.com/pdugan20/skills/blob/main/CONTRIBUTING.md) for setup, common commands, the check only CI
 runs, and the maintainer guides.

@@ -1,6 +1,6 @@
 ---
 name: integrate-app-intents
-description: Design or repair one Apple App Intents system integration while preserving app-owned data, concurrency, routing, privacy, and availability boundaries. Use for AppIntent and AppEntity work that exposes an action or entity through Siri and Shortcuts; Spotlight; widgets or controls; snippets; the Action button; App Schemas; onscreen context; or AppIntentsTesting. Do not use for ordinary in-app SwiftUI work or broad Apple-platform setup that does not cross an App Intents surface.
+description: Design or repair an Apple App Intents integration. Skip ordinary in-app SwiftUI work. Covers AppIntent and AppEntity work that exposes an action or entity to Siri and Shortcuts, Spotlight, widgets and controls or another system surface, and keeps app-owned data, concurrency and privacy boundaries intact. Do not use for broad Apple-platform setup.
 license: MIT
 ---
 

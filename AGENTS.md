@@ -13,7 +13,7 @@
 - `docs/skill-authoring.md` defines the authoring and review standard for this collection.
 - `docs/skill-candidates.md` is the durable source of truth for skill candidates and classification decisions.
 - `docs/skill-candidates/` contains evidence-backed briefs for candidates that are developed beyond initial capture.
-- Every skill keeps execution evals in `evals/evals.json` and routing evals in `evals/routing.json`.
+- Keep each skill’s execution and routing cases, fixtures, references, and results under `evals/<skill>/` at the repository root. Only runtime files belong in `skills/<skill>/`.
 - Keep manifest and package versions synchronized. Release tags use `v<version>`.
 
 ## Code Review Rules

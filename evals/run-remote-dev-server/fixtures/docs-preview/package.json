@@ -1,0 +1,11 @@
+{
+  "name": "product-docs",
+  "private": true,
+  "scripts": {
+    "docs:build": "vite build",
+    "docs:preview": "vite preview --port 4173 --strictPort"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}

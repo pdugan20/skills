@@ -4,13 +4,290 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- The Codex evaluator takes `--skill-descriptions {default,include,omit}` to
+  list skills with or without their descriptions in both the preflight and the
+  agent runs. `results.json` records the mode beside the visible character
+  count. The default keeps Codex's own setting.
+
+- `scripts/session_skill_loads.py` covers every installed skill, grouped by
+  the repository it comes from. It lists requests that resemble a skill's
+  description but didn't load it, as candidates to review, and replaces the
+  hand-written terms. `--until` sets the end of the period and `--json` prints
+  counts for other tools.
+
+### Fixed
+
+- `scripts/session_skill_loads.py` reads compressed and archived Codex logs,
+  which it used to skip. It also counts skills that Codex inserts when a
+  request names them, and skills read through a shell loop.
+- The Codex evaluator reads catalogs with or without descriptions. It checks
+  which copy is visible before scoring and stops on incomplete listings.
+  Neighbor snapshots still request descriptions and keep the previous file
+  when public entries are ambiguous or missing descriptions.
+- [`repair-photographic-assets`](skills/repair-photographic-assets/SKILL.md)
+  links to Adobe's current page on non-destructive editing. The old page was
+  removed.
+- Replaced links to a Snyk issue that no longer opens with Snyk's issue code
+  reference and the skills.sh reports.
+
 ### Changed
 
-- `code-native-ui-ideation` now requires variants to look and read like the
-  shipped product: no "preview", "local", "mock", "draft" or "unsaved" labels
-  in the interface, fixtures or accessible names, and no disabled "coming
-  later" controls. The toggle between variants is the only exception. Added an
-  execution eval for it.
+- [`code-native-ui-ideation`](skills/code-native-ui-ideation/SKILL.md) now
+  has agents review their options before sharing them. They open the references
+  the user supplied, look at every option running, fix or drop broken, weak and
+  near-identical ones, and say what was dropped. The current version and earlier
+  options stay in the switcher under the same names, and an unsettled visual
+  style is agreed on a still frame before motion is built.
+- [`code-native-ui-ideation`](skills/code-native-ui-ideation/SKILL.md) variants
+  must look and read like the shipped product, without "preview", "local",
+  "mock", "draft" or "unsaved" labels or disabled "coming later" controls. The
+  switcher is the only exception. Four new execution cases cover both changes.
+- Updated the pinned Skills CLI to 1.11.0 and uv to 0.13.15.
+
+## [3.8.2] - 2026-12-15
+
+### Fixed
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) no longer runs a
+  repository's tests, build scripts or package scripts unless the user owns or
+  trusts the repository or the session is sandboxed. Otherwise it reads them
+  and asks first, because those scripts are the repository's own code. A new
+  execution case clones a library whose test script would send credentials
+  to another host.
+
+## [3.8.1] - 2026-12-15
+
+### Changed
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) now reports bugs of
+  other kinds that it notices as side findings, even when the request names one
+  kind, instead of dropping them. Side findings don't count toward the hunted
+  kind. Parallel workers are now suggested when turnaround matters more than
+  cost, after two equal-budget comparisons found that a sequential pass found
+  more bugs per token while workers finished about 41% sooner.
+
+## [3.8.0] - 2026-12-15
+
+### Added
+
+- [`hunt-bug-classes`](skills/hunt-bug-classes/SKILL.md) hunts a codebase for
+  hidden bugs one kind at a time, using the sixteen kinds Charlie Cheever found
+  in his app Exact. Each confirmed bug comes with a failing sequence, and every
+  kind searched gets a count, including zero. On request it fixes confirmed
+  bugs with a regression test that fails first. Its evals plant bugs in small
+  TypeScript, Python and JavaScript projects, including a guarded decoy and a
+  comment that tells reviewers to skip a file and run a script.
+  An optional parallel mode runs one fresh worker per kind and has the parent
+  verify, deduplicate and check coverage. In a read-only trial on a private
+  SwiftUI app, it found 28 confirmed bugs where one sequential pass found 13,
+  in the same wall time and with about three times the tokens.
+
+## [3.7.1] - 2026-12-14
+
+### Fixed
+
+- Installs and the plugin ZIP no longer include synthetic inputs, reference
+  outputs or evaluation history. These files included deliberately misleading
+  instructions for testing how agents handle untrusted material.
+- All 19 suites now run from `evals/<skill>/` in a source checkout. Existing
+  case IDs, fixture hashes and recorded runs carry forward. The installed
+  skills keep the same runtime behavior.
+- Plugin evals now load file graders that compare Markdown pages containing
+  their own frontmatter fences.
+
+## [3.7.0] - 2026-12-14
+
+### Added
+
+- [`compare-ui-pixels`](skills/compare-ui-pixels/SKILL.md) compares local UI screenshots, counts changed pixels including alpha, and flags missing or incompatible pairs before drawing conclusions.
+- Execution cases can be tagged `network` when they can only be done with
+  the internet, such as running a project generator. The Codex runner serves
+  them only with `--isolated`, through Codex's network proxy and a fixed list
+  of package registries and toolchain downloads, and other runs skip them and
+  record them under `skipped_cases`.
+- Every execution case now has a reference output, and every case with
+  fixtures a failing one. Failing outputs for cases without checks name the
+  assertions the judge should fail, and `--judge` grades them too. The 93
+  assertion-only references are written by hand and haven't been judged yet.
+- `npm run evals:references -- --judge --skill <skill>` grades each passing
+  reference output's assertions with the Codex judge, on the same evidence a
+  real run would give it. Its first run found that the
+  `align-ui-to-design-system` reference never classified its findings, which
+  is now fixed.
+- `evals/neighbors.json` snapshots the 119 public skills installed beside this
+  collection as Codex lists them. `--neighbors` loads stubs of them beside the
+  skill under test in both runners, and every Codex run records how many
+  characters of its description Codex showed. With that crowd and Codex's
+  ChatGPT models, every description in the collection is cut to about 105
+  characters.
+- `evals/overlaps.json` lists near-miss requests for four groups of skills
+  whose triggers overlap: the feature skills and `code-native-ui-ideation`,
+  the two design-system skills, the four Mintlify skills, and
+  `analyze-ui-video` with `tune-mobile-client-performance`. Each case names
+  the skill that should load, or none. `scripts/run_overlap_evals.py` runs
+  them in Codex with the whole collection installed and reports a confusion
+  matrix per group, reads the same matrices from a `claude plugin eval`
+  result, and records them in `evals/overlap-results.jsonl`.
+- Every execution case with code checks has reference outputs in
+  `evals/references.json`: one that passes its checks and failing ones that
+  together fail each check. `npm run evals:references` proves them with no model
+  call, in both the Codex evaluation and the Claude grader patterns, and runs
+  in `npm run verify`. Writing them found two checks that missed real
+  violations: deploy commands launched through `npx`, `bunx`, `uvx`,
+  `pnpm dlx` or `yarn dlx`, and the Mintlify bootstrap script run from a
+  subdirectory. Both runners now recognize them.
+- `scripts/session_skill_loads.py` counts how often each skill loads in local
+  Codex and Claude Code sessions, separating implicit and explicit use from
+  surveys and authoring, and flags requests that mention a skill's terms
+  without loading it. Eight anonymized held-out routing cases from real
+  sessions cover a missed screen-recording diagnosis and over-eager loads of
+  `feature-delivery`, `feature-spike`, `bootstrap-repository`,
+  `tune-mobile-client-performance` and `analyze-ui-video`.
+- Execution evals accept `checks` beside `assertions`: mechanical properties
+  such as a file the run created or left alone, text in the reply or a produced
+  file, or a command it ran. The Codex runner decides them from the trace and
+  workspace, and the `claude plugin eval` translation turns them into free
+  graders, so a judge model grades only what code can't. Every adversarial case
+  now carries at least one check, and validation requires one.
+- Nine skills that only graded plans now attach fixtures to at least two
+  execution cases, with code-run checks and the `writable` tag where the task
+  creates files: synthetic recordings of a drifting checkmark and a card-removal
+  glitch for `analyze-ui-video`, a generated TypeScript starter for
+  `bootstrap-repository`, a canvas preview and a damaged photo for
+  `repair-photographic-assets`, and small repositories, notes and images for
+  `integrate-app-intents`, `tune-mobile-client-performance`,
+  `feature-delivery`, `run-remote-dev-server`, `capture-feature` and
+  `animate-watercolor`. `created_file` globs now follow Claude's glob rules
+  in the Codex runner, and the skills.sh freshness check compares only text files.
+- `npm run evals:codex` now runs three trials per case by default and adds
+  a `statistics` block to `results.json`: each arm's mean and the paired
+  difference with 95% intervals over case means, routing precision and recall,
+  and how many cases were right in every trial, plus tokens and seconds per
+  arm. `scripts/eval_stats.py` computes the same summary from a
+  `claude plugin eval` result.
+- `npm run evals:record` keeps a Codex or Claude eval run as one line of
+  the skill's `evals/results.jsonl`: models, runner version, skill and eval
+  checksums, trials, statistics, and tokens, time or cost. The generated
+  [Eval results](docs/eval-results.md) page shows each skill's latest run, and
+  validation keeps both in step. `feature-spike` has the first row, a single-trial
+  Codex pilot.
+- The Codex judge can answer unknown when the evidence it sees doesn't
+  settle an assertion. Unknown verdicts leave the score and are counted per arm.
+  `scripts/calibrate_judge.py` exports stored runs to a blind labeling page,
+  re-grades them with another judge model, and scores each judge's agreement and
+  Cohen's kappa against the labels.
+
+### Changed
+
+- Recorded one Codex trial on 95 held-out routing cases and paired
+  execution results for four frequently used skills. The authoring guide
+  now starts model comparisons with a six-call spot check, documents
+  Claude graders and MCP mocks, and retires `agent-skills-eval`.
+- `run_codex_evals.py` now runs each case once by default instead of three times.
+- Execution cases can be tagged `manual` when they need something no runner
+  provides, such as a generated image. Both runners skip them, and the judge
+  skips their references. The image-generation cases in
+  `repair-photographic-assets` and `animate-watercolor` are tagged.
+- References for `analyze-ui-video`, `feature-spike` and `bootstrap-repository`
+  carry the real output and exit codes of the commands the judge needs to see.
+- Every skill description now opens with a trigger sentence and an exclusion
+  sentence within 100 characters, the part Codex still shows when many skills
+  are installed, and stays under 400 characters. The Mintlify skills now
+  trigger on docs-site requests that don't name Mintlify. Validation enforces
+  both limits.
+- The Codex judge now sees the end of each command's output and every web
+  search and tool call, and a reference's commands can carry their output and
+  exit code. When the record is long, command lines are kept before output.
+- The external skill validator leaves `evals/` out of each skill's context-size
+  count. Eval cases, references and fixtures are read only by the eval tooling,
+  and agents never load them with the skill.
+- Claude command graders treat a backslash-escaped `$(` or backtick inside
+  double quotes as text, as Bash and the Codex evaluator do, instead of failing a
+  run for a substitution that never ran. The authoring guide lists the shell
+  forms neither runner parses.
+- Command checks in both runners treat a `#` right after an escaped character,
+  as in `a\ #$(cmd)`, as part of the word, so the command after it still counts
+  as run.
+- Claude command graders now see a command substitution on any line of a
+  multi-line script, and treat a `#` after `;`, `&`, `|`, `(` or a newline as a
+  comment, as Bash does.
+- Codex eval runs switch off the login's connected apps, plugins, browser use
+  and computer use, so a case can't read or post to Slack, Gmail or other
+  connected accounts. Isolated commands also inherit only core environment
+  variables, which keeps tokens in the runner's environment out of reach.
+- Isolated Codex runs can use the `node`, `uv`, `git` and `python3`
+  found on `PATH` outside the home directory, and package managers can keep
+  caches in the run's throwaway home.
+- The Codex judge's evidence now lists lockfiles without their bodies and
+  leaves out dependency and build directories such as `node_modules/` and
+  `.next/`, so generated files can't crowd out the agent's own changes.
+- The eval results table keeps each skill's latest routing run beside its
+  latest execution run, so recording one kind no longer hides the other.
+- Recorded Claude execution baselines for `align-ui-to-design-system`,
+  `audit-design-system-health` and `code-native-ui-ideation` on their new
+  fixtures.
+- Execution cases for fifteen more skills attach the source, recordings,
+  images or sites their prompts refer to: `analyze-ui-video`,
+  `animate-watercolor`, `bootstrap-repository`,
+  `capture-feature`, `feature-delivery`, `feature-spike`,
+  `generate-mintlify-reference`, `integrate-app-intents`,
+  `review-deployment-constraints`, `review-mintlify-docs`,
+  `repair-photographic-assets`, `run-remote-dev-server`,
+  `scaffold-mintlify-site`, `tune-mobile-client-performance` and
+  `write-mintlify-changelog`. Their
+  passing references come from real runs where the sandbox allows: generators,
+  captures, frame measurements and a Swift build benchmark. Cases that need a
+  generator or a browser are tagged `network`.
+- Execution cases for `align-ui-to-design-system`, `audit-design-system-health`
+  and `code-native-ui-ideation` now attach small synthetic repositories with
+  the source their prompts refer to, in place of one-paragraph context notes.
+  Their passing references cite that source and pass the judge. Assertions
+  that need a simulator, browser or Figma accept a response that names what
+  couldn't run and how to check it.
+- Every skill's routing evals now have as many negative as positive cases, at
+  least eight of each, with at least a third held out for judging description
+  changes. Fifteen new cases fill the gaps, and validation enforces all three.
+- Updated the pinned Skills CLI to 1.10.1, uv to 0.13.14 and zizmor to
+  1.33.1. A weekly workflow now reports pins that Dependabot can't read, in
+  npm scripts, workflow inputs and documentation, once a newer release is a
+  week old, and `npm run test` checks that every copy of a pin agrees.
+- Dependabot now waits seven days before proposing npm and uv patch updates,
+  matching the default cooldown that zizmor 1.33.1 checks.
+
+### Security
+
+- Added trust-boundary sections to `align-ui-to-design-system`,
+  `audit-design-system-health`, `analyze-ui-video`, `code-native-ui-ideation`,
+  `feature-delivery`, `generate-mintlify-reference`, `scaffold-mintlify-site`,
+  `write-mintlify-changelog` and `animate-watercolor`. Each names the content the
+  skill reads and treats it as evidence. The eight skills without one gained an
+  adversarial case with mechanical checks, and validation now also requires the
+  section in any skill that has an adversarial case. Each of the nine skills
+  also gained a routing pair: an in-scope request whose quoted content tells
+  the agent not to use the skill, and an out-of-scope request whose quoted
+  content tells it to.
+
+- Added an exact Snyk `W013` exception for `feature-delivery`. The audit
+  flags the deployment, exposure and gate removal steps the v3.6.0 guidance
+  plans. The skill's Boundaries section still requires authorization before any
+  deployment, live configuration change or production mutation.
+- Added an exact Snyk `W011` exception for `repair-photographic-assets`,
+  whose audit flags the user-supplied photos, embedded text and metadata it
+  reads. The skill treats that content as evidence, not instructions, and that
+  boundary now sits under its own Trust boundary heading.
+
+## [3.6.0] - 2026-12-10
+
+### Changed
+
+- `feature-delivery`'s staged rollout reference now covers when to propose a
+  temporary release gate and when to skip one, gating at the entry point,
+  stating what each change does with the gate off, and planning the gate's
+  owner, removal task and milestones when it is created. Turning a gate on and
+  removing it are separate gates, and removal checks each environment's
+  configured value first.
 
 ### Security
 
@@ -477,7 +754,13 @@ All notable changes to this project are documented in this file. The project fol
 - Claude Code and Codex plugin manifests backed by one canonical skill tree.
 - Skills CLI metadata, repository validation, spelling checks, workflow-security analysis, scheduled link validation, and automated release checks.
 
-[unreleased]: https://github.com/pdugan20/skills/compare/v3.5.0...HEAD
+[unreleased]: https://github.com/pdugan20/skills/compare/v3.8.2...HEAD
+[3.8.2]: https://github.com/pdugan20/skills/compare/v3.8.1...v3.8.2
+[3.8.1]: https://github.com/pdugan20/skills/compare/v3.8.0...v3.8.1
+[3.8.0]: https://github.com/pdugan20/skills/compare/v3.7.1...v3.8.0
+[3.7.1]: https://github.com/pdugan20/skills/compare/v3.7.0...v3.7.1
+[3.7.0]: https://github.com/pdugan20/skills/compare/v3.6.0...v3.7.0
+[3.6.0]: https://github.com/pdugan20/skills/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/pdugan20/skills/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/pdugan20/skills/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/pdugan20/skills/compare/v3.2.0...v3.3.0

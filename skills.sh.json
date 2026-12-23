@@ -11,13 +11,14 @@
         "audit-design-system-health",
         "analyze-ui-video",
         "capture-feature",
+        "compare-ui-pixels",
         "animate-watercolor",
         "repair-photographic-assets"
       ]
     },
     {
       "title": "Product Development",
-      "description": "Start repositories, run private remote previews, validate ideas, tune mobile interactions, integrate platform experiences, and deliver production software.",
+      "description": "Start repositories, run private remote previews, validate ideas, tune mobile interactions, integrate platform experiences, hunt hidden bugs, and deliver production software.",
       "skills": [
         "bootstrap-repository",
         "run-remote-dev-server",
@@ -25,6 +26,7 @@
         "tune-mobile-client-performance",
         "integrate-app-intents",
         "review-deployment-constraints",
+        "hunt-bug-classes",
         "feature-delivery"
       ]
     },

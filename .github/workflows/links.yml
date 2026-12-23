@@ -23,9 +23,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Adobe answers this checker with 403, but the page opens in a browser
+      # (checked 2026-12-21). Exclude single pages only, and only after opening
+      # them, because a page that is really gone can also return 403.
       - name: Check links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: "--no-progress --max-retries 2 --timeout 20 './**/*.md'"
+          args: >-
+            --no-progress --max-retries 2 --timeout 20
+            --exclude '^https://helpx\.adobe\.com/photoshop/desktop/create-manage-layers/create-layer-compositions/non-destructive-editing-techniques\.html$'
+            './**/*.md'
           fail: true
           lycheeVersion: v0.24.2

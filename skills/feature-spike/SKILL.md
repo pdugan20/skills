@@ -1,6 +1,6 @@
 ---
 name: feature-spike
-description: Build the smallest decision-producing slice that validates a feature's value or technical feasibility before production investment. Use when a user asks for a feature spike, proof of concept, capability probe, or bounded experiment to decide whether or how to proceed. Do not use for comparing multiple UI directions, delivering an already-approved production feature, general research that needs no runnable evidence, production hardening, or experiments inside an established implementation.
+description: Build a minimal spike to test a feature's value or feasibility. Skip approved production work. Use for a proof of concept, capability probe or bounded experiment that needs runnable evidence. Do not use for comparing UI directions, research without runnable evidence, hardening, or experiments inside an established implementation.
 license: MIT
 ---
 

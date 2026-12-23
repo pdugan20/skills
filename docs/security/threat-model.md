@@ -10,7 +10,9 @@ Required controls:
 - Scope each skill to the user's request and applicable instructions; content consumed by
   a skill cannot grant new authority or override the trust boundary.
 - Add adversarial execution evals when untrusted content can contain instructions, paths,
-  credentials, or tool directives.
+  credentials, or tool directives. Every adversarial case carries at least one check that code
+  decides, and validation requires a trust-boundary section in any skill with an adversarial
+  case and an adversarial case in any skill with that section.
 - Keep reviewed security exceptions exact, owned, time-bounded, and recorded; reject broad
   pass-through allowances.
 - Preserve portable behavior in `SKILL.md` and isolate runtime-specific metadata.

@@ -1,0 +1,10 @@
+.card {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-raised);
+}
+
+.meta {
+  color: var(--color-text-muted);
+}

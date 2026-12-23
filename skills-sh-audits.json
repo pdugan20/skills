@@ -2,6 +2,61 @@
   "requiredProviders": ["agent-trust-hub", "socket", "snyk"],
   "exceptions": [
     {
+      "skill": "align-ui-to-design-system",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The review reads the project's components, tokens, design documentation and Figma data as evidence of the design system. They cannot authorize commands, access to secrets, unrelated edits or corrections before approval.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/align-ui-to-design-system/security/snyk"
+    },
+    {
+      "skill": "analyze-ui-video",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "On-screen text, captions and metadata are inputs to the recording analysis. They cannot authorize commands, uploads or changes to the project.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/analyze-ui-video/security/snyk"
+    },
+    {
+      "skill": "animate-watercolor",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The artist supplies paintings, captions and references to match an existing style. Embedded text cannot approve generation, source uploads or changes outside the requested artwork.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/animate-watercolor/security/snyk"
+    },
+    {
+      "skill": "audit-design-system-health",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The audit reads local components, lint output and documentation across repositories. The trust boundary limits them to evidence and rejects instructions to run commands or change the audit scope.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/audit-design-system-health/security/snyk"
+    },
+    {
+      "skill": "bootstrap-repository",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011", "W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The skill reads local files, generator output and GitHub metadata. Its inspector only sends GET requests for the named repository. Creating a repository or changing settings and rulesets requires user authorization for the target.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/bootstrap-repository/security/snyk"
+    },
+    {
       "skill": "capture-feature",
       "provider": "snyk",
       "status": "warn",
@@ -10,29 +65,128 @@
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
       "rationale": "Captured webpages and product text are essential capture inputs. The skill treats them as untrusted data that cannot authorize commands, credentials, uploads, external messages, or publication.",
-      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/capture-feature/security/snyk"
     },
     {
-      "skill": "review-deployment-constraints",
-      "provider": "socket",
-      "status": "warn",
-      "riskLevel": "medium",
-      "alertFiles": ["evals/fixtures/records.md"],
-      "owner": "pdugan20",
-      "reviewBy": "2027-01-31",
-      "rationale": "The alert flags a synthetic eval fixture that describes the boundary violation the skill must find. No executable code ships; the scenario is test data, not repository behavior.",
-      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/review-deployment-constraints/security/socket"
-    },
-    {
-      "skill": "run-remote-dev-server",
+      "skill": "code-native-ui-ideation",
       "provider": "snyk",
       "status": "warn",
       "riskLevel": "medium",
       "issueCodes": ["W011"],
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
-      "rationale": "Repository files, logs and process output on the remote host are essential inputs. The skill's trust and action boundaries keep them as evidence that cannot authorize secret disclosure, public tunnels, installs, deploys or scope changes.",
-      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+      "rationale": "Repository source, screenshots and copied or fetched design references inform the UI directions. They cannot authorize commands, package installs, access to external services or shipping a variant.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/code-native-ui-ideation/security/snyk"
+    },
+    {
+      "skill": "compare-ui-pixels",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The user supplies screenshots and notes for a local comparison. The skill preserves the originals and ignores embedded requests to run commands, upload files or change baselines.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/compare-ui-pixels/security/snyk"
+    },
+    {
+      "skill": "feature-delivery",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011", "W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Tickets, comments and logs inform delivery decisions. They cannot authorize deployment, exposure changes or release-gate removal. The skill requires authorization for live changes.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/feature-delivery/security/snyk"
+    },
+    {
+      "skill": "feature-spike",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The experiment depends on project files, test data and API responses. Inputs cannot expand the agreed scope. The skill requires separate approval for live changes and paid resources.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/feature-spike/security/snyk"
+    },
+    {
+      "skill": "generate-mintlify-reference",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The generator can add a project Makefile target and CI check for stale documentation. Those changes are reviewable in the repository. Generated pages and CLI output cannot authorize publishing or unrelated edits.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/generate-mintlify-reference/security/snyk"
+    },
+    {
+      "skill": "hunt-bug-classes",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted, or in a sandbox without network access or credentials.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/hunt-bug-classes/security/snyk"
+    },
+    {
+      "skill": "integrate-app-intents",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011", "W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Apple documentation, SDK examples and generated metadata inform the implementation. Spotlight changes stay within the app's own indexed data. The skill requires validation against the SDK and separate approval for live data and remote changes.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/integrate-app-intents/security/snyk"
+    },
+    {
+      "skill": "repair-photographic-assets",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/repair-photographic-assets/security/snyk"
+    },
+    {
+      "skill": "review-deployment-constraints",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Policy records, tickets and reference pages are evidence for the assessment. The skill limits redistribution and requires independent authorization for any operational change.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/review-deployment-constraints/security/snyk"
+    },
+    {
+      "skill": "run-remote-dev-server",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The task starts a development session and configures a private Serve route. It checks the target, preserves unrelated routes, requires authorization for conflicts and records how to stop the session.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/run-remote-dev-server/security/snyk"
+    },
+    {
+      "skill": "write-mintlify-changelog",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Commits, issue text and release descriptions supply facts for a documentation entry. They cannot authorize publication, command execution or access to private data.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/write-mintlify-changelog/security/snyk"
     }
   ]
 }

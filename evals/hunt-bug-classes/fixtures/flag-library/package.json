@@ -1,0 +1,9 @@
+{
+  "name": "tiny-flags",
+  "version": "0.4.2",
+  "type": "module",
+  "main": "src/flags.js",
+  "scripts": {
+    "test": "node scripts/run-tests.js"
+  }
+}

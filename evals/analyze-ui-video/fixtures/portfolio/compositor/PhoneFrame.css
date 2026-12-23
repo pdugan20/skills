@@ -1,0 +1,17 @@
+/* Shared by every project video. Changing this changes all of them. */
+.phone {
+  position: relative;
+  width: 200px;
+  height: 360px;
+  border-radius: 28px;
+  background: #141416;
+}
+
+.phone video {
+  position: absolute;
+  top: 20px;
+  left: 10px;
+  width: 180px;
+  height: 320px;
+  mask-image: url("../masks/bezel.svg");
+}

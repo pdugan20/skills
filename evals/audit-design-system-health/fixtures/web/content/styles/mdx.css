@@ -1,0 +1,11 @@
+/* Editorial long-form typography for MDX essays. */
+.prose h2 {
+  font-family: var(--font-editorial-display);
+  font-size: 2.25rem;
+  margin-top: 3.5rem;
+}
+
+.prose p {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}

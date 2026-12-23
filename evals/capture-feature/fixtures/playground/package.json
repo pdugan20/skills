@@ -1,0 +1,13 @@
+{
+  "name": "ops-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "serve -l 4400 public",
+    "capture": "node capture/run.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "serve": "^14.2.4"
+  }
+}

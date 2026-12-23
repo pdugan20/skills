@@ -1,6 +1,6 @@
 ---
 name: review-deployment-constraints
-description: Review a feature, integration, or tooling proposal against sourced deployment and data-handling requirements. Use when checking environment-specific restrictions or assembling their requirements register; not for general security audits, legal certification, or routine code edits.
+description: Check a feature or tool against sourced deployment and data-handling rules. Skip security audits. Decides which environment-specific requirements apply, such as for a prototype or under an expired approval, and assembles a requirements register or a reusable review method. Do not use for legal certification or routine code edits.
 license: MIT
 ---
 

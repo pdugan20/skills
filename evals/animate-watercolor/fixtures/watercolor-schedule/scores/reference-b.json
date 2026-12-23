@@ -1,0 +1,90 @@
+{
+  "painting": "reference-b",
+  "duration": 2.4,
+  "contacts": [
+    {
+      "name": "can-body",
+      "surface": "can",
+      "kind": "paint",
+      "start": 0,
+      "end": 0.7
+    },
+    {
+      "name": "glass-1",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 0.1,
+      "end": 0.3
+    },
+    {
+      "name": "glass-2",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 0.32,
+      "end": 0.5
+    },
+    {
+      "name": "glass-3",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 0.52,
+      "end": 0.7
+    },
+    {
+      "name": "can-label",
+      "surface": "can",
+      "kind": "paint",
+      "start": 0.76,
+      "end": 1.1
+    },
+    {
+      "name": "glass-4",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 0.8,
+      "end": 0.98
+    },
+    {
+      "name": "glass-5",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 1,
+      "end": 1.16
+    },
+    {
+      "name": "can-lid",
+      "surface": "can",
+      "kind": "paint",
+      "start": 1.2,
+      "end": 1.5
+    },
+    {
+      "name": "glass-6",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 1.24,
+      "end": 1.42
+    },
+    {
+      "name": "glass-7",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 1.56,
+      "end": 1.8
+    },
+    {
+      "name": "foam",
+      "surface": "glass",
+      "kind": "paint",
+      "start": 1.86,
+      "end": 2.1
+    },
+    {
+      "name": "finish",
+      "surface": "all",
+      "kind": "residual",
+      "start": 2.1,
+      "end": 2.4
+    }
+  ]
+}

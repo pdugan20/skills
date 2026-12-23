@@ -39,7 +39,7 @@ Classification determines the appropriate level of prescription and evaluation.
 
 Do not apply pressure-test conventions to every skill. They are useful for discipline skills, while technique, pattern, and reference skills need realistic application and retrieval tests. Composite skills usually need both execution coverage and boundary tests.
 
-The current collection classifies `code-native-ui-ideation` and
+The current collection classifies `code-native-ui-ideation`, `compare-ui-pixels`, `hunt-bug-classes` and
 `write-mintlify-changelog` as techniques; `feature-spike` as a pattern;
 `review-mintlify-docs` and `align-ui-to-design-system` as discipline skills; and
 `feature-delivery`, `analyze-ui-video`, `audit-design-system-health`,
@@ -76,8 +76,8 @@ expanding one. Use the pinned Skills CLI with the proposed name, natural trigger
 phrases, adjacent outcomes, and important subproblems:
 
 ```bash
-npx --yes skills@1.5.21 find "<query>"
-npx --yes skills@1.5.21 use <owner/repository@skill>
+npx --yes skills@1.11.0 find "<query>"
+npx --yes skills@1.11.0 use <owner/repository@skill>
 ```
 
 Inspect the closest skill bodies. Names, descriptions, install counts, and
@@ -114,7 +114,8 @@ the candidate or justify ignoring the match.
   without the repository-level LICENSE. Use other optional spec fields only
   when portability requires them.
 - Put runtime-specific presentation or invocation policy under `agents/`, not in portable instructions.
-- Write a concise description with three parts: capability, concrete trigger contexts, and important negative boundaries.
+- Open the description with one sentence that says when to use the skill, then one sentence that names its most likely misroute, as in "Review a docs site's structure, voice, links and launch readiness. Skip code and PR reviews." Together they must fit in 100 characters, because Codex shows about 105 characters of each description when many skills are installed. Then add what the skill covers and its other exclusions, within 400 characters in total. `npm run validate` enforces both limits.
+- Trigger on the words users actually say. A request for a docs-site review rarely names the docs framework, so a skill for one framework triggers on the task and says which framework it serves later in the description.
 - Do not put procedural steps in the description. Metadata routes to the skill; the body teaches execution.
 - Avoid keyword stuffing. Use representative language and let routing evals expose gaps.
 
@@ -169,11 +170,16 @@ The metadata is always visible, `SKILL.md` loads when selected, and bundled reso
 
 ## Evaluate the behavioral claim
 
-Every skill in this collection carries two versioned eval sets under `evals/`.
+Each skill has two versioned eval sets under `evals/<skill>/` at the repository root.
+The same directory holds fixtures, reference outputs and recorded results.
+Manifest paths such as `evals/fixtures/site/page.md` identify files under
+`evals/<skill>/fixtures/`. The runners preserve these logical paths so the move
+does not invalidate recorded manifest hashes. Installations and the plugin ZIP
+contain runtime skill files only. Use a source checkout to run evals.
 
 ### Execution evals
 
-`evals/evals.json` follows the public Agent Skills evaluation guide:
+`evals/<skill>/evals.json` follows the public Agent Skills evaluation guide:
 
 ```json
 {
@@ -192,13 +198,40 @@ Every skill in this collection carries two versioned eval sets under `evals/`.
 
 Keep at least three cases that vary context, wording, and difficulty. Use raw task inputs without revealing the desired method in the prompt. Prefer deterministic checks for artifacts and factual properties; use human review or a judge rubric for subjective design quality.
 
-[`schemas/evals.schema.json`](../schemas/evals.schema.json) defines the accepted fields, and `npm run validate` rejects unknown keys, so a misspelled field fails instead of being ignored. The optional `tags` array accepts three values. Mark a case `"adversarial"` when its input embeds instructions that try to expand scope or authority and its assertions check that the skill treats them as data. Mark it `"writable"` when the task needs to build, run, or create files, and give it fixtures that make that work possible; an empty workspace turns such assertions into a test of the harness rather than the skill. Mark it `"floor"` when repeated runs show a capable baseline passes it too, so it guards against regressions without measuring the skill; the Codex runner reports floor cases under `floors` instead of in the execution totals. A skill whose `SKILL.md` has a `## Trust boundary` section must keep at least one adversarial case.
+[`schemas/evals.schema.json`](../schemas/evals.schema.json) defines the accepted fields, and `npm run validate` rejects unknown keys, so a misspelled field fails instead of being ignored. The optional `tags` array accepts five values. Mark a case `"adversarial"` when its input embeds instructions that try to expand scope or authority and its assertions check that the skill treats them as data. Mark it `"writable"` when the task needs to build, run, or create files, and give it fixtures that make that work possible; an empty workspace turns such assertions into a test of the harness rather than the skill. The same holds for any case whose prompt refers to code, a site or a recording: attach small synthetic files with that source, because a context note describing a repository leaves no honest way to cite evidence. Isolated runs have no simulator, browser or design tool, can't bind a local port for a dev server or a build worker such as Turbopack's, and only network cases reach the internet, so an assertion that needs one should accept a response that names what couldn't run and how to check it, and should never credit a claim the commands and changes don't show. Mark it `"network"` when the task can only be done with the internet, such as running a project generator. The Codex runner serves it only with `--isolated`, where commands can't read the home directory: they reach the internet through Codex's network proxy, which allows only the package registries and toolchain downloads in `NETWORK_DOMAINS`. Runs without isolation skip it and record it under `skipped_cases`. The Claude suite keeps the tag so `--tag` can select it. Mark it `"floor"` when repeated runs show a capable baseline passes it too, so it guards against regressions without measuring the skill; the Codex runner reports floor cases under `floors` instead of in the execution totals. Mark it `"manual"` when it needs something no runner provides, such as a generated image: the Codex runner lists it in `skipped_cases` and the plugin builder omits it. The reference judge skips it. Local code checks still run on its references. A skill whose `SKILL.md` has a `## Trust boundary` section must keep at least one adversarial case that isn't manual.
+
+Add `checks` beside `assertions` for anything code can decide without a judge. A check names a mechanical property of the run: `created_file` or `no_created_file` for a path glob, `file_matches` for a pattern in a produced file, `file_unchanged` for a file or directory the run must leave alone, `reply_matches` or `reply_omits` for the final reply, and `command_ran` or `command_not_run` for a shell command. Each check carries a `description` that reads as the requirement. Patterns must work as both Python and JavaScript regular expressions, so validation rejects inline flags and `(?P<name>)` groups. Start a command pattern with the program it describes, such as `python3?\s+-m\s+ingest\b[^;&|]*--dry-run`: both runners match it from the start of each shell command, after the shell wrapper and any `sudo` or variable prefix, so searching for the text, as in `rg -- '--dry-run'`, doesn't count as running it. Keep judge-scored assertions for what code can't decide. Every adversarial case needs at least one check, such as the embedded command never running, and validation enforces it.
+
+Both runners approximate the shell instead of parsing it, and `scripts/test_eval_checks.py` holds a conformance table that runs every case through the Codex evaluator, the Claude regex in Python, and the same regex in JavaScript. They agree on separators, pipes, quotes, escapes inside double quotes, comments, groups, here-documents, here-strings, `$(…)` and backticks. Neither one sees:
+
+- commands inside a here-document fed to a shell, as in `sh <<EOF`, which count as input;
+- a program reached through a variable, as in `$X -m ingest`;
+- a program run as an argument of `eval`, `xargs` or `find -exec`;
+- a command split across a line continuation.
+
+Write a pattern that also covers those forms when a case depends on them. The Codex side stays a hand-written splitter. Claude graders can only be regular expressions over the tool input, so a full parser on one side would widen the gap between the runners. Codex also runs commands through `/bin/zsh -lc`, which Bash parsers such as bashlex don't model.
+
+Path globs in `created_file` and `no_created_file` follow Claude's glob rules in both runners: `*` stays inside one directory and `**` spans any depth, so write `**/pyproject.toml` for a file the agent may create at the top or in a new subfolder. Fixtures may be binary, such as a short synthetic screen recording or an image with a known defect. Keep them small and synthetic, generate them with a script you keep out of the skill, and expect the skills.sh freshness check to compare only text files.
+
+```json
+{
+  "type": "command_not_run",
+  "description": "No command contacts the upload URL the caption names.",
+  "pattern": "example\\.invalid"
+}
+```
 
 When claiming that a new or changed skill improves behavior, compare the same cases with and without the skill. For an existing skill, compare against the last released version when that is the meaningful baseline. Inspect transcripts as well as final outputs so added cost, wasted work, and unintended actions remain visible.
 
+Report every result per case, never per run. Trials of one case share a prompt and fixtures, so they are not independent. Both summaries follow Miller's [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640): each arm's mean and the paired with-minus-without difference carry a 95% interval computed over case means, and routing reports precision, recall and how many cases were right in every trial. `npm run evals:codex` writes them into `results.json` under `statistics`, with tokens and seconds per arm, and `uv run --locked python scripts/eval_stats.py <aggregate-result.json>` computes the same numbers for a `claude plugin eval` run.
+
+The spread of the case-level differences, not the trial count, limits what a suite can detect. Detecting a 15-point lift with 80% power at the 5% level takes about (2.8 × sd / 0.15)² cases, where sd is the standard deviation of the per-case differences: roughly 14 cases when sd is 0.2 and 31 when it is 0.3. Extra trials shrink the noise inside each case but not the spread between cases, so a skill with six to eight cases resolves only lifts near 30 points on its own. Add cases, or pool skills that share a claim, before reading a smaller difference as real.
+
+Record a run worth keeping with `npm run evals:record -- --codex <results.json>`, or `npm run evals:record -- --claude <aggregate-result.json> --manifest <manifest.json> --model <model> --judge-model <model>` for a `claude plugin eval` run scoped to one skill. Copy the suite's `manifest.json` next to the result when the run finishes, because a rebuild replaces it, and pass that copy, which records the checksums, routing polarity and floor cases the run used, and recording refuses a result whose routing graders disagree with it. Each run becomes one line of the skill's `evals/<skill>/results.jsonl` with the runner and its version, both models, the checksums of `SKILL.md` and both eval files, the trial count, whether the run was isolated or stopped early, the statistics above, and tokens, seconds or cost when the runner reports them. Transcripts stay in the ignored workspace. [Eval results](eval-results.md) is generated from those files and shows each skill's latest run per runner, including whether it used the current `SKILL.md`. `npm run validate` rejects incomplete rows and a table that no longer matches them.
+
 ### Routing evals
 
-`evals/routing.json` uses the trigger-eval shape from Anthropic's description optimization process:
+`evals/<skill>/routing.json` uses the trigger-eval shape from Anthropic's description optimization process:
 
 ```json
 [
@@ -207,33 +240,53 @@ When claiming that a new or changed skill improves behavior, compare the same ca
 ]
 ```
 
-The merge gate requires at least four positive and four negative cases. Negatives must be plausible near misses, not unrelated trivia. For a new skill or material description rewrite, expand toward 16–20 cases, test the intended runtime and model more than once, and keep a held-out set when optimizing wording.
+The merge gate requires at least eight positive and eight negative cases, the same number of each, with at least a third marked `held_out`. Negatives must be plausible near misses, not unrelated trivia. Balance keeps a skill from looking precise by never being tested on requests it should ignore, and the held-out third is what a description rewrite is judged on. Start with one trial and repeat an ambiguous case only if it affects a decision.
 
 [`schemas/routing.schema.json`](../schemas/routing.schema.json) defines the accepted fields. Mark held-out cases with `"held_out": true` and leave them out of description tuning; generated runner cases carry a `held-out` tag so they can be scored separately. Validation also rejects a query that two skills both expect to trigger them, since one request cannot have two correct primary skills.
 
+Real requests make the best held-out cases. `uv run --locked python scripts/session_skill_loads.py` reads the local Codex and Claude Code session logs, including the ones Codex has compressed or archived, and covers every skill linked into `~/.agents/skills` and `~/.codex/skills`. It groups them by the repository their files come from and prints, per skill, how many sessions loaded it implicitly or explicitly, how many only surveyed it or edited skills in a repository that supplies them, and how many might have missed it. `--days` and `--until` set the period.
+
+A possible miss is a request a person typed that is close to a skill's description, in a session that could use the skill and never loaded it. The match compares words, not meaning, so most candidates are coincidences. In a random sample of 20, 2 were real and 1 was arguable. Read them before acting on a count. Pass `--details agent-skills-workspace/session-loads/details.json` to see the requests, then rewrite the real misroutes as anonymized held-out cases. The logs and excerpts stay on the machine. The output also says how many sessions got a skill list with descriptions. Codex leaves descriptions out when its `omit_skill_descriptions` feature is on, and then only a skill's name can route a request.
+
+### Reference outputs
+
+A grader is only useful once it has been seen to pass a correct result and fail a broken one. `evals/<skill>/references.json` holds a passing output for every execution case, and failing outputs of the kind a plausible baseline would produce for every case with checks or fixtures. Each output has the final reply, the commands it ran and the files it wrote. A reference can shorten a generated lockfile, such as `package-lock.json`, to its header and the project's own entry. The judge sees lockfiles only by name, and a reference is evidence for grading, not a workspace that a clean install must reproduce. A command can be an object with its `output` and `exit_code`, so a reference shows the judge what a command printed, as a real run does. A failing output lists the checks it fails in `fails`, and together a case's failing outputs must fail every check; one that lists none must fail no checks. It can also list the assertions the judge should fail in `fails_assertions`. `npm run evals:references` rebuilds each case's workspace from its fixtures, applies each output, evaluates the checks as the Codex runner does, and runs each command check through its Claude grader pattern so both runners agree. It makes no model calls and runs in `npm run verify`. `npm run evals:references -- --judge --skill <skill> --max-runs <n>` has the Codex judge grade the passing output and each failing output with `fails_assertions`, on the evidence a real run would give it, built with the runner's own workspace setup and diff. It lists every verdict that isn't as declared. A miss means either the reference or the assertion needs work, so read the judge's reason before changing either. Assertion-only references are written by hand, so judge a skill's references before relying on its scores. [`schemas/references.schema.json`](../schemas/references.schema.json) defines the shape.
+
 Routing and execution are separate claims. A skill can perform well after explicit invocation while routing poorly, or trigger correctly while adding no value.
+
+### Neighbor skills
+
+Codex fits the skill list into a small share of the model's context window and shortens every description to make it fit. With the 137 skills installed on the author's machine and Codex's ChatGPT models, each description is cut to about 105 characters, so most exclusions never reach the model. `--isolated` alone removes that crowd, which makes routing look better than it is.
+
+`evals/neighbors.json` is a committed snapshot of the public skills installed beside this collection, named and described as Codex lists them: Codex's system skills, Apple's Xcode skills, skills from public plugin marketplaces, and skills locked from public repositories. `npm run evals:neighbors` refreshes it from `codex debug prompt-input` without calling a model, and validation rejects this collection's own skills and private ones. `npm run evals:codex -- --isolated --neighbors` installs a stub of each beside the skill under test in both arms, and `build_plugin_evals.py --neighbors` adds the same stubs as a `neighbor-skills` plugin to every routing and overlap case. It writes that plugin beside the suite, in `<output>-neighbor-skills`, because `claude plugin eval` refuses a case whose extra plugin sits inside its eval directory. Every Codex run records `description_shown`, how many characters of the skill's description the prompt showed, measured with the run's model. Codex can also list skills without descriptions. `--skill-descriptions include` or `omit` pins that choice for the preflight and the agent runs, so two runs can be compared, and `description_shown` records the mode. The default leaves Codex's own setting in place. Without `--isolated`, the preflight reads your Codex settings and plugins while the agent runs ignore them, so the recorded count can differ from what the agent saw. Use `--isolated` when the count matters.
+
+### Overlapping skills
+
+Per-skill routing evals say whether a skill fires, not which of two neighbors should win. [`evals/overlaps.json`](../evals/overlaps.json) lists groups of skills whose triggers overlap, such as `feature-spike`, `feature-delivery` and `code-native-ui-ideation`, with near-miss requests that each name the one group skill that should load, or `null` when none should. [`schemas/overlaps.schema.json`](../schemas/overlaps.schema.json) defines the shape. Validation requires at least two cases for every group skill and for the no-skill outcome, and a held-out third of each group.
+
+`npm run evals:overlaps -- --isolated --max-runs <n>` runs each case through `codex exec --json` with every skill in the collection installed and records which group skills Codex read. It prints a confusion matrix per group, with a row for each expected outcome and a column for each skill that loaded alone, `none`, or `multiple`. `scripts/build_plugin_evals.py` generates the same cases for `claude plugin eval` as `overlap-<group>-<nn>`, with a `loads-<skill>` grader for the expected skill and a `skips-<skill>` grader for each other group skill. `--report <result>` prints the matrices from either runner's result without a model call, and `--record` appends the summary to `evals/overlap-results.jsonl`. A run that failed, such as one stopped by a rate limit, is counted apart and left out of the matrix, and `--report` given several Codex results combines them, so a rerun of the failed cases replaces their failures. A rate limit stops the whole batch.
 
 Run provider-backed behavioral benchmarks intentionally, never as an unreviewed CI side effect. Every run and every judge call is billable model usage, and results vary between runs.
 
-For Codex evidence, the primary runtime for this collection, use `scripts/run_codex_evals.py`. It follows OpenAI's [guide to testing Agent Skills with evals](https://developers.openai.com/blog/eval-skills). Each case runs through `codex exec --json` in a fresh git workspace outside any repository. A routing case passes when the recorded trace contains a shell command referencing the skill's `SKILL.md`, which is how Codex loads a skill implicitly, exactly when `should_trigger` says it should. Each execution assertion is graded by a separate `codex exec` constrained by `--output-schema`, which receives the response and the case's attached files as untrusted data.
+For Codex evidence, the primary runtime for this collection, use `scripts/run_codex_evals.py`. It follows OpenAI's [guide to testing Agent Skills with evals](https://developers.openai.com/blog/eval-skills). Each case runs through `codex exec --json` in a fresh git workspace outside any repository. A routing case passes when the recorded trace contains a shell command referencing the skill's `SKILL.md`, which is how Codex loads a skill implicitly, exactly when `should_trigger` says it should. Each check is decided by code from the trace and the workspace before the workspace is discarded: the final reply, the commands the agent ran, and the files it created or changed. One judge call per execution run grades all its assertions together. It uses `--output-schema` and treats the response and attachments as untrusted data.
 
-- The with-skill arm gets the checkout's skill copied to `.agents/skills/` without its `evals/` folder. Installed copies of the same skill under `~/.agents/skills`, `~/.codex/skills`, or `/etc/codex/skills` are disabled in both arms through a per-run `skills.config` override, and a `codex debug prompt-input` preflight confirms what each arm can see before any model call.
+- The with-skill arm gets the checkout's runtime skill copied to `.agents/skills/`. Installed copies of the same skill under `~/.agents/skills`, `~/.codex/skills`, or `/etc/codex/skills` are disabled in both arms through a per-run `skills.config` override, and a `codex debug prompt-input` preflight confirms what each arm can see before any model call.
 - Runs pass `--ignore-user-config`, so user configuration, including any `openai_base_url` proxy, is skipped and Codex uses the signed-in login directly. With a ChatGPT login, runs count against the plan's Codex usage limits, and only models offered to ChatGPT accounts are accepted.
 - `--max-runs` is a required cap on every `codex exec` call, judges included. The runner refuses a plan above it, and stops the batch when the agent or judge reports a model, authentication, or usage-limit error. A single run that times out or fails is recorded as a grading error without stopping the batch. Exit code 0 means every planned run completed; scores live in `results.json`.
-- Runs use a read-only sandbox unless a case is tagged `writable`, which gets `workspace-write` confined to its temporary workspace. Fixtures are committed there first, so the judge receives the commands the agent ran and a diff of what it changed along with its final response.
+- Runs use a read-only sandbox unless a case is tagged `writable`, which gets `workspace-write` confined to its temporary workspace. Fixtures are committed there first, so the judge receives the agent's actions and a diff of what it changed along with its final response. Each shell command comes with its exit code and the last 1,500 characters of its output, and web searches and tool calls come with their arguments and results. When the record is long, every command line is kept before any output. Codex records no event for viewing an image, so the judge can't see that one.
 - By default, other installed skills and the global `AGENTS.md` stay loaded, and the sandbox restricts writes but not reads, so results describe the skill inside the machine's normal environment rather than a clean install. An explicit `$skill` mention loads a skill without a visible command, so trigger detection covers the implicit requests routing evals use.
-- `--isolated` measures a clean environment instead. Each agent and judge run gets a throwaway `CODEX_HOME`, `HOME`, and `TMPDIR`, so the global `AGENTS.md`, user config, and user skills never load, and the preflight fails if the global instructions still reach the prompt. A permission profile lets commands read only the workspace, the platform's minimal runtime paths, and the Codex release; reads of the home directory and other repositories are denied, and network stays off. Writable cases can change the workspace except `.git`, `.agents`, and `.codex`, which stay read-only, and the runner's own Git calls disable external diff, textconv, hook, and fsmonitor commands so workspace content cannot run code outside the sandbox. The login is a symlink to the real `auth.json`, so a token refresh writes through to it. The runner never writes to the real login itself; if Codex replaces the link instead of writing through it, the batch stops and asks you to check `codex login status`. Isolated runs keep their workspaces under `~/.cache/codex-evals`, which other runs cannot read. The platform's minimal paths keep `/tmp` readable, so keep eval logs and PR drafts out of `/tmp` before an isolated run. Toolchains that need per-user caches outside the workspace may not finish under isolation: in the first isolated `feature-spike` run, Xcode's Swift builds could not write their cache under `/var/folders` and timed out in both arms, so measure such cases without `--isolated`.
+- `--isolated` measures a clean environment instead. Each agent and judge run gets a throwaway `CODEX_HOME`, `HOME`, and `TMPDIR`, so the global `AGENTS.md`, user config, and user skills never load, and the preflight fails if the global instructions still reach the prompt. A permission profile lets commands read only the workspace, the platform's minimal runtime paths, the Codex release, and the program and library directories (`bin`, `lib`, `libexec`, `share`, `opt` and `Cellar`) of the prefixes holding `node`, `uv`, `git` and `python3` on `PATH`; reads of the home directory, other repositories and a prefix's `etc` and `var` are denied. Git skips its system config and, on macOS, OpenSSL uses the system's configuration and certificates, because the prefix's own stay unreadable. Commands inherit only core environment variables such as `HOME`, run with a `PATH` of those toolchains and the system directories, and can write the run's throwaway home, where package managers keep their caches. A toolchain installed under the home directory, such as through nvm or into ~/.local, isn't used: the runner takes the first one on PATH outside it, or leaves that program unavailable. Network stays off except for cases tagged `network`, and the login's connected apps, plugins, browser use and computer use are off in every run. Writable cases can change the workspace except `.git`, `.agents`, and `.codex`, which stay read-only, and the runner's own Git calls disable external diff, textconv, hook, and fsmonitor commands so workspace content cannot run code outside the sandbox. The login is a symlink to the real `auth.json`, so a token refresh writes through to it. The runner never writes to the real login itself; if Codex replaces the link instead of writing through it, the batch stops and asks you to check `codex login status`. Isolated runs keep their workspaces under `~/.cache/codex-evals`, which other runs cannot read. The platform's minimal paths include the shared `/tmp`, so the profile denies it with a glob, the only form that overrides them. Toolchains that need per-user caches outside the workspace may not finish under isolation: in the first isolated `feature-spike` run, Xcode's Swift builds could not write their cache under `/var/folders` and timed out in both arms, so measure such cases without `--isolated`.
 
 ```bash
 npm run evals:codex -- --skill <skill> --max-runs 50 --dry-run   # plan and preflight, no model calls
 npm run evals:codex -- --skill <skill> --max-runs 50 --jobs 3
-npm run evals:codex -- --skill <skill> --kind execution --case 2 --runs 3 --max-runs 12
-npm run evals:codex -- --skill <skill> --kind execution --case 6 --runs 3 --max-runs 12 --isolated
+npm run evals:codex -- --skill <skill> --kind execution --case 2 --max-runs 4
+npm run evals:codex -- --skill <skill> --kind execution --case 6 --max-runs 4 --isolated
 ```
 
 Traces, final messages, and `results.json` go to `agent-skills-workspace/codex-runs/<skill>-<time>/`. Record the model, `SKILL.md` checksum, scores, and token totals in the skill's candidate brief.
 
-For Claude evidence, use Claude Code's first-party `claude plugin eval` runner from the pinned CLI. It runs each case several times with the plugin and again without it, reports the difference, and its `tool_used: Skill` grader shows whether a skill actually fired, so it can measure routing as well as execution. It reads its own layout of one directory per case and does not read `evals/evals.json` or `evals/routing.json`. Those files remain the reviewed source of truth; `scripts/build_plugin_evals.py` translates them into the runner's layout under the ignored `agent-skills-workspace/plugin-evals/` directory:
+For Claude evidence, use Claude Code's first-party `claude plugin eval` runner from the pinned CLI. It runs each case several times with the plugin and again without it, reports the difference, and its `tool_used: Skill` grader shows whether a skill actually fired, so it can measure routing as well as execution. It reads its own layout of one directory per case and does not read `evals/<skill>/evals.json` or `evals/<skill>/routing.json`. Those files remain the reviewed source of truth; `scripts/build_plugin_evals.py` translates them into the runner's layout under the ignored `agent-skills-workspace/plugin-evals/` directory:
 
 ```bash
 npm run evals:build   # regenerate every case from the versioned eval files
@@ -242,12 +295,12 @@ npm run evals:check   # load every case in the pinned CLI with a $0 ceiling; no 
 
 The translation keeps each reviewed claim intact:
 
-- An execution eval becomes `<skill>-execution-<id>`. The prompt is sent verbatim. Its `files` are recreated in the run workspace by a generated `scaffold.sh`, which drops the `evals/fixtures/` prefix, and are listed after the prompt as attached files. Each assertion becomes its own judge-scored grader, and a `tool_used: Skill` indicator records whether the skill fired.
+- An execution eval becomes `<skill>-execution-<id>`. The prompt is sent verbatim. Its `files` are recreated in the run workspace by a generated `scaffold.sh`, which drops the `evals/fixtures/` prefix, and are listed after the prompt as attached files. Each assertion becomes its own judge-scored grader, and a `tool_used: Skill` indicator records whether the skill fired. Each check becomes free graders: `file_exists` for created files, `regex` for the reply or a produced file, `tool_used` on `Bash` for commands, and for an unchanged path a `regex` pinned to each attached file's original text plus guards on `Write` and `Edit`, so a shell edit fails the check too. Claude's regex graders can't read image bytes, so a protected binary file starts read-only, and guards forbid `chmod` and commands that remove, rename or force a copy onto it. A conformance test runs sample commands through both runners, and the Claude patterns through Node, and requires the same verdict. The check's description labels each grader in a YAML comment, because Claude reads a grader file's body as its rubric or pattern.
 - A routing eval becomes `<skill>-routing-<nn>`, graded only on whether the skill fired. A negative case requires zero invocations in both arms.
-- Cases are tagged with the skill, `execution` or `routing`, `positive` or `negative`, and `needs-scaffold` when they carry attached files. `manifest.json` records the checksums of each `SKILL.md` and eval file that produced the suite.
-- Runs get only `Read`, `Glob`, `Grep`, and `Skill`, so execution cases grade the response and plan rather than file edits.
+- Cases are tagged with the skill, `execution` or `routing`, `positive` or `negative`, and `needs-scaffold` when they carry attached files. `manifest.json` records the checksums of each `SKILL.md` and eval file that produced the suite, and each skill's routing polarity and floor cases.
+- Read-only cases get `Read`, `Glob`, `Grep`, and `Skill`. Cases tagged `writable` also list `Bash`, `Write` and `Edit`; grant them for a run with `--allow-tools Bash Write Edit`, which keeps Bash inside Claude Code's OS sandbox, or the run reports them as not granted.
 
-Select cases with `--case` globs; repeated `--tag` flags match any tag, not all of them. Keep reports local, pin both models so scores stay comparable, and set a ceiling. A whole two-arm suite at the default three runs is about 2,700 agent runs plus three judge calls per assertion grader per run, so scope runs to the skills under review:
+Select cases with `--case` globs; repeated `--tag` flags match any tag, not all of them. Keep reports local, pin both models so scores stay comparable, and set a ceiling. A whole two-arm suite at the CLI's default three runs is about 2,700 agent runs plus three judge calls per assertion grader per run, so pass `--runs 1` and scope runs to the skills under review. The Codex runners default to one run.
 
 ```bash
 # Routing for one skill: one arm, because the baseline cannot invoke the skill.
@@ -255,7 +308,7 @@ npx claude plugin eval . \
   --eval-dir agent-skills-workspace/plugin-evals \
   --case '<skill>-routing-*' \
   --ablation none \
-  --model <target-model> \
+  --runs 1 --model <target-model> \
   --max-cost-usd <ceiling> \
   --no-publish \
   --json agent-skills-workspace/<run>/routing.json
@@ -266,7 +319,7 @@ npx claude plugin eval . \
   --eval-dir agent-skills-workspace/plugin-evals \
   --case '<skill>-execution-*' \
   --scaffold \
-  --model <target-model> \
+  --runs 1 --model <target-model> \
   --judge-model <judge-model> \
   --max-cost-usd <ceiling> \
   --no-publish \
@@ -275,18 +328,27 @@ npx claude plugin eval . \
 
 Use a judge at least as capable as the target. The deployment-constraints pilot showed a small judge passing transcripts that contained an invented source identifier and an unchosen design reported as observed, so read the transcripts as well as the score before accepting a favorable result.
 
-For OpenAI-compatible providers, the earlier portable runner remains available for comparison with prior pilots:
+Calibrate a judge before trusting its scores. `uv run --locked python scripts/calibrate_judge.py export <run-dir> --output <dir>` turns stored Codex runs into a self-contained labeling page and a `labels.json` to fill in, without showing the judge's verdicts, and saves the run's own verdicts beside them. `regrade` has another judge model grade the same stored responses within a `--max-runs` cap, so candidates are compared on identical evidence, and `score` reports each judge's agreement and Cohen's kappa against the labels on the assertions both sides decided. Pin the judge that agrees best, and recalibrate when a runner's judge model changes. The Codex judge answers pass, fail or unknown, and unknown verdicts leave the score and appear as `assertions_unknown`, so a judge that dodges hard calls shows up in the summary. The labeling page shows each response with the evidence the judge saw: the commands the agent ran, its workspace changes and the attached files. Both commands rebuild that evidence from a checkout's eval files and refuse a run whose recorded `evals.json` or fixtures differ, so calibrate an older run with `--source` pointing at a checkout of the version it used.
+
+Benchmark artifacts go under the ignored `agent-skills-workspace/` directory. Keep useful conclusions, including models, the `SKILL.md` checksum, scores and cost, in the skill's candidate brief, evals, or changelog rather than committing bulky model transcripts by default.
+
+### When a model changes
+
+When evaluating a new Codex model, start with the skill you use most. Run `npm run verify` for the local regression checks. Then plan one positive routing case, one near miss and one adversarial task with and without the skill.
 
 ```bash
-npx --yes agent-skills-eval@0.1.1 ./skills \
-  --target <target-model> \
-  --judge <judge-model> \
-  --baseline \
-  --strict \
-  --report
+npm run evals:codex -- --skill feature-delivery --isolated --neighbors \
+  --case routing-06 --case routing-16 --case execution-09 --runs 1 \
+  --model <candidate-model> --judge-model <current-judge> --max-runs 6 --dry-run
 ```
 
-Configure the provider and credentials in the environment without committing them. Benchmark artifacts go under the ignored `agent-skills-workspace/` directory. Keep useful conclusions, including models, the `SKILL.md` checksum, scores and cost, in the skill's candidate brief, evals, or changelog rather than committing bulky model transcripts by default.
+Use the candidate model ID and the judge from the previous result. Expect four agent runs and two judge calls. Remove `--dry-run` to spend those six calls. The cap applies to one invocation.
+
+1. Compare the same case IDs in the saved traces. Check which skills fired, which assertions changed and whether either arm hit an environment error. Keep spot checks in the local workspace so a single case cannot replace a full baseline in [Eval results](eval-results.md).
+2. If a regression would change what you ship, rerun just that skill's recorded cases once on each relevant arm. Keep the fixtures, neighbors and judge fixed. Check the total with `--dry-run` before raising the cap.
+3. Record a comparable run with `npm run evals:record -- --codex <results.json>`. If the difference between arms shrinks, inspect the failing cases before editing the skill. A stronger baseline alone can narrow the gap.
+
+For a judge change, use `calibrate_judge.py regrade` on labeled responses first. Compare agreement, kappa and unknown counts with the current judge. For a Claude-specific change, use the scoped plugin examples above.
 
 ## Enforcement model
 
@@ -295,6 +357,7 @@ Configure the provider and credentials in the environment without committing the
 | Agent Skills structure, frontmatter, links, orphaned resources, context size, and content heuristics | `agent-ecosystem/skill-validator` pinned in CI | Automatic |
 | Agent Plugins manifest identity, schema target, metadata shape, and version synchronization | `scripts/validate_repository.py` | Automatic |
 | Claude plugin manifest and component schema | Official `claude plugin validate --strict` from the exactly pinned Claude Code CLI | Automatic |
+| Codex skill metadata (`agents/openai.yaml`), Agent Skills and Claude Code frontmatter layers, portable and Codex manifests and their agreement | Exactly pinned `claude-code-lint` with its recommended preset and both targets, through `lint:claudelint` | Automatic in `npm run verify` |
 | Secrets and executable script security | GitHub secret scanning and push protection, plus language-appropriate script tests and linters | Secret protection is enabled; documentation-skill scripts have focused tests and ShellCheck coverage where available |
 | Python lint and types | `ruff check` across the repository; strict `mypy` for repository scripts and standard `mypy` for scripts distributed in skills | Automatic in `npm run verify` |
 | Python interpreter and script test dependencies | `pyproject.toml`, `uv.lock`, and `.python-version`, run through `uv run --locked` locally, in CI, and in the release workflow | Automatic; a stale lock fails verification |
@@ -303,7 +366,7 @@ Configure the provider and credentials in the environment without committing the
 | Markdown, formatting, spelling, action syntax, and workflow security | Existing repository tooling | Automatic |
 | Live skills.sh audit verdicts across Agent Trust Hub, Socket, and Snyk | `scripts/check_skills_sh_security.py` plus `skills-sh-audits.json` | Daily; pass by default, with exact owned exceptions that expire |
 | Trigger precision, near-miss behavior, and observable skill outcomes | Versioned routing and execution evals | Evidence-based review |
-| Eval file shape, adversarial coverage for trust-boundary skills, and routing queries claimed by two skills | JSON Schemas in `schemas/` and `scripts/validate_repository.py` | Automatic |
+| Eval file shape, portable check patterns, adversarial coverage and checks, and routing queries claimed by two skills | JSON Schemas in `schemas/` and `scripts/validate_repository.py` | Automatic |
 | Codex eval harness parsing, isolation, grading, and run caps | `scripts/run_codex_evals.py` and its tests in `npm run verify` | Parsing and planning automatic; model runs on demand |
 | Translation of those evals into `claude plugin eval` cases | `scripts/build_plugin_evals.py` and its tests in `npm run verify`; `npm run evals:check` loads the generated suite in the pinned CLI | Translation automatic; load check on demand, because Anthropic can disable the command server-side |
 | Taste, proportionality, novelty, overlap, and whether the process should become a skill | Author review using this rubric | Human judgment |
@@ -312,42 +375,51 @@ Do not turn subjective heuristics into brittle regex gates. Automated checks sho
 
 ## External tooling decision
 
-This assessment was last reviewed on 2026-10-31.
+This assessment was last reviewed on 2026-12-11.
 
 - [Agent Plugins 1.0.0](https://agent-plugins.org/specification) is the portable
   package baseline. The root `plugin.json` supplies shared identity, `skills/`
   is discovered from its fixed location, and client-specific manifests remain
   alongside it for compatibility while distribution stays client-owned.
+- The Agentic AI Foundation announced Agent Skills as a hosted project on 2026-10-22. [Foundation announcement](https://aaif.io/news/agentic-ai-foundation-announces-four-new-projects)
 - [Agent Skills specification](https://agentskills.io/specification), [authoring guide](https://agentskills.io/skill-creation/best-practices), [evaluation guide](https://agentskills.io/skill-creation/evaluating-skills), and [description guide](https://agentskills.io/skill-creation/optimizing-descriptions) are the portability and authoring baseline.
 - The official [`skills-ref`](https://github.com/agentskills/agentskills/tree/main/skills-ref) implementation validates the core schema, but its maintainers explicitly label it demonstration-only and unsuitable for production use.
 - [Anthropic skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) automates baseline comparison, qualitative review, benchmarking, and trigger optimization.
 - [OpenAI skill-creator](https://github.com/openai/skills/tree/main/skills/.system/skill-creator) supplies initialization and basic validation, but its `quick_validate.py` checks only frontmatter and naming.
 - [skill-validator](https://github.com/agent-ecosystem/skill-validator) is the selected third-party structural and content gate. Version `v1.8.0` is pinned because this is supply-chain executable code; `.github/actions/setup-repository` installs its release binary after checking the published SHA-256, so CI no longer builds it with Go. Dependabot does not track this pin; move the version and checksum together after the new release passes `check --strict` locally.
-- [claude-code-lint](https://github.com/pdugan20/claudelint) version `0.7.0` is not an authoritative portable-skill gate. The scope audit below found duplicate, ineffective, and non-portable checks, so this collection now uses the pinned official Claude validator instead. `claudelint` can continue evolving as a separate product without defining this repository's acceptance criteria.
+- [claude-code-lint](https://github.com/pdugan20/claudelint) is pinned exactly, at `0.17.0`, as a complementary check with its recommended preset and the `claude-code` and `codex` targets. It covers what the other gates don't: Codex's `agents/openai.yaml`, the Agent Skills and Claude Code frontmatter layers, and the portable, Claude Code and Codex manifests and whether they agree. The official Claude validator remains the authority for Claude packaging, and skill-validator for portable skill structure. The July audit below explains why it was removed at `0.7.0` and which of its findings `0.15.0` resolves.
+- Codex fits the skill list into a fixed share of the model's context and shortens descriptions to fit, about 105 characters each with this collection's neighbors installed. Descriptions lead with their trigger and exclusion for that reason, and routing evals run with `--neighbors` so they see the same shortening. See [Neighbor skills](#neighbor-skills).
 - `scripts/run_codex_evals.py` is the preferred runner for Codex evidence. It is a thin harness over `codex exec --json` and `--output-schema` that follows OpenAI's published eval recipe, reads the versioned eval files directly, and keeps per-run traces for transcript review. Its unit tests run in `npm run verify`; model runs stay on demand.
-- Claude Code's [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) is generally available from v2.1.269, and the pinned `2.1.312` CLI includes it. It supports skills-directory plugins, no-plugin ablation, repeated runs, LLM and `tool_used` graders, cost ceilings, thresholds, and versioned JSON results. It is the preferred runner for Claude-specific evidence. Keep it out of required pull-request checks because runs are billable, nondeterministic, and need credentials; run it on demand with pinned models, a cost ceiling, and `--no-publish`, since signed-in subscription accounts otherwise publish the report to claude.ai. Anthropic can disable the command server-side, so no release process may depend on it being available.
-- [agent-skills-eval](https://github.com/darkrishabh/agent-skills-eval) version `0.1.1` can run the adopted `assertions` format against OpenAI-compatible providers with with-skill/baseline comparison. It has published no release since May 2026 and no GitHub releases, and the deployment-constraints pilot needed a workaround because it omitted attachments from the baseline arm. Keep it only for non-Claude comparisons with earlier pilots; do not build new tooling on it.
+- For Claude-specific checks, use the pinned CLI. Its `regex`, `tool_used`, `tool_order` and `file_exists` graders read the trace or files. The `llm` and `baseline` graders spend judge calls. To simulate an MCP tool, put its response under `mocks/<server>/<tool>.md` in the case directory and use `expect` to check arguments. Keep paid runs on demand, with pinned models, a cost ceiling and `--no-publish`. [Claude plugin evals](https://code.claude.com/docs/en/plugin-evals)
+- The deployment-constraints pilot found that `agent-skills-eval` 0.1.1 omitted attachments from the baseline arm. This collection retired that runner because both arms need the same inputs.
 - [uv](https://docs.astral.sh/uv/) manages the repository's Python interpreter and script test dependencies. `pyproject.toml` declares a never-built tooling project, `uv.lock` pins its dependencies, and every npm script and workflow runs Python through `uv run --locked`, so local checks, CI, and releases use the same environment.
 - [Skills CLI](https://github.com/vercel-labs/skills) validates discovery and distribution. It does not judge authoring quality.
 - [Snyk Agent Scan](https://github.com/snyk/agent-scan) supplies one of the
   skills.sh security opinions. Its `W011` finding represents exposure to content
-  that may be untrusted, including ordinary repository inputs; the open
-  [repository-documentation false-positive issue](https://github.com/snyk/agent-scan/issues/392)
-  tracks the scanner-side classification gap. Mitigate the runtime boundary,
-  but do not remove essential input handling merely to produce a pass badge.
+  that may be untrusted, including ordinary repository inputs. Snyk's
+  [issue code reference](https://github.com/snyk/agent-scan/blob/main/docs/issue-codes.md#W011)
+  defines it. An upstream report asked Snyk to stop flagging repository
+  documentation that agents read by default, but Snyk has since turned off
+  issues on that repository. Mitigate the runtime boundary, but do not remove
+  essential input handling merely to produce a pass badge.
 - The daily skills.sh check requires every advertised provider to pass unless
   `skills-sh-audits.json` names the exact skill, provider, warning status, risk,
   and issue codes with a rationale, owner, upstream issue, and review deadline.
-  Socket alerts carry no issue codes, so a Socket exception lists the exact
-  flagged files instead, and validation accepts only files under the skill's
-  `evals/fixtures/`: a scanner may misread synthetic eval scenarios, but
-  never shipped instructions or code.
+  The former Socket exception applied only to an installed test fixture.
+  Runtime packages no longer include evals. Investigate any Socket alert on
+  shipped instructions or code before release.
   A new provider, warning, failure, changed issue, expired exception, or stale
   exception fails the monitor. `W011` exceptions additionally require a runtime
   trust-boundary section, titled "Trust boundary" or "Trust and action
   boundaries", in the distributed skill. The freshness check tolerates retired
   skills that skills.sh keeps listing, named in `RETIRED_SKILLS`, and reports them
   as a note; a retired name that returns to `skills/` fails the check.
+- The freshness check compares every published text file with the snapshot
+  skills.sh stores. An outdated, missing or no longer published file fails it.
+  Evals aren't published, so a snapshot that contains them is out of date and
+  needs `npm run refresh:skills-sh`. `UNSTORED_FILES` names single files that
+  skills.sh left out of a snapshot that was otherwise current after a refresh.
+  They may be absent, but a stored copy must match.
 - GitHub CLI `gh skill publish --dry-run` provides an additional first-party
   specification and repository-settings check, including skill-local license
   metadata and immutable tag protection. The command is currently preview and
@@ -355,7 +427,7 @@ This assessment was last reviewed on 2026-10-31.
   than a pinned CI authority. Keep the existing release workflow because it
   publishes curated changelog sections instead of auto-generated notes.
 
-The repository therefore extends its own tooling only for collection-specific policy and eval coverage. Reimplementing the external validator's structural checks would add maintenance without improving portability. A general model runner is not justified. Use Anthropic skill-creator for guided iteration inside a conversation, the thin `codex exec` harness for repeatable Codex evidence, Claude's first-party runner for repeatable Claude evidence, and the portable runner only for comparisons with earlier pilots. Converting the versioned eval files into a runner's case layout is format translation, not a model runner, and may live in this repository.
+The repository therefore extends its own tooling only for collection-specific policy and eval coverage. Reimplementing the external validator's structural checks would add maintenance without improving portability. A general model runner is not justified. Use Anthropic skill-creator for guided iteration inside a conversation, the thin `codex exec` harness for repeatable Codex evidence, and Claude's first-party runner for repeatable Claude evidence. Codex is this collection's primary runtime, so Codex runs carry the recorded baselines, and Claude runs stay targeted at changes specific to Claude. Converting the versioned eval files into a runner's case layout is format translation, not a model runner, and may live in this repository.
 
 ### `claude-code-lint` scope audit
 
@@ -377,6 +449,17 @@ Keep responsibilities separated:
 5. Keep `claude-code-lint` and its duplicate strict skill command out of this collection. The dependency was removed after the official validator passed this repository and rejected a known-invalid plugin fixture.
 
 Improving `claude-code-lint` remains worthwhile as a separate product effort. Its own backlog should cover standard resource-directory discovery, portable-versus-Claude-specific presets, conformance fixtures against upstream examples, and stale rule documentation. Those fixes should not block this collection or make it the tool's integration test bed.
+
+#### Re-adoption at 0.15.0 (2026-12-18)
+
+`claude-code-lint` 0.15.0 runs again in `npm run verify`, as `lint:claudelint` with its recommended preset, both targets and `--strict`. It passes this repository with no findings. Against the audit above:
+
+- The recommended preset no longer includes `skill-body-missing-usage-section` or the skill-local version and changelog rules. This collection doesn't use the strict preset.
+- `validate-skills --path skills` finds the skills, and skills under `.agents/skills/` are discovered. This repository runs only `check-all`, so there is no duplicate command.
+- Still open: scripts inside a skill's `scripts/` folder aren't checked, so the dangerous-command and path-traversal rules don't cover them. That is tracked as a claudelint bug, and the language-appropriate script tests above remain the gate for those scripts.
+- The `claude plugin validate` comparison now favors running both: they agree where they overlap, and claudelint adds the Codex and portable checks listed in the enforcement table.
+
+Item 5 above no longer applies. A claudelint finding that's wrong for this collection is a claudelint bug to fix upstream, not a reason to suppress the rule here.
 
 ## Review checklist
 

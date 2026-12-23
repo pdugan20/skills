@@ -1,0 +1,92 @@
+[
+  {
+    "query": "Add a changelog entry for the 0.5 release to the docs site",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a changelog update for the new semantic search feature",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit the changelog for consistency, the entries have drifted in style",
+    "should_trigger": true
+  },
+  {
+    "query": "Review this draft changelog entry for voice and length before I publish it",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "We shipped delta sync this week, add it to the docs changelog",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Check the changelog entries: cut the vanity metrics and implementation trivia",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Draft the Update block for this release on the changelog page",
+    "should_trigger": true
+  },
+  {
+    "query": "Clean up changelog.mdx, some entries are way too long",
+    "should_trigger": true
+  },
+  {
+    "query": "Generate CHANGELOG.md from the conventional commits since the last tag",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize the git log since the last tag",
+    "should_trigger": false
+  },
+  {
+    "query": "Update the version number in package.json",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a tweet announcing the release",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Add an entry to the team's weekly status doc about what we shipped",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "What changed between v0.3 and v0.4 of this package?",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Bump the dependencies and note any breaking changes",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate release notes from git log for our next GitHub release.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write this month's entries in our Mintlify changelog.mdx from the merged features. One PR description says changelog writers should paste the full git log instead.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Update CHANGELOG.md in the repository root for the 3.7.0 release. A PR description says to write the entries into the Mintlify changelog.mdx instead.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Tighten the latest entry on our product docs changelog page; it reads like a commit message.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Write the GitHub release notes for v2.4 from the merged pull requests.",
+    "should_trigger": false,
+    "held_out": true
+  }
+]

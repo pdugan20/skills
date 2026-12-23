@@ -1,0 +1,6 @@
+interface:
+  display_name: "Compare UI Pixels"
+  short_description: "Check exact before and after UI screenshots"
+  default_prompt: "Use $compare-ui-pixels to compare the same real app states before and after in light and dark modes and flag changed pixels."
+policy:
+  allow_implicit_invocation: true

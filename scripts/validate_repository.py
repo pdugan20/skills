@@ -12,7 +12,10 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import TypeGuard
 
+from eval_checks import pattern_problem
+from eval_paths import eval_dir, eval_input
 from jsonschema import Draft202012Validator
+from record_eval_run import TABLE, results_table, row_problems
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
@@ -23,9 +26,11 @@ EXPECTED_SKILLS = {
     "bootstrap-repository": True,
     "capture-feature": True,
     "code-native-ui-ideation": True,
+    "compare-ui-pixels": True,
     "feature-delivery": True,
     "feature-spike": True,
     "generate-mintlify-reference": True,
+    "hunt-bug-classes": True,
     "integrate-app-intents": True,
     "repair-photographic-assets": True,
     "review-deployment-constraints": True,
@@ -62,7 +67,20 @@ SHARED_PLUGIN_METADATA_FIELDS = (
     "keywords",
 )
 MIN_EXECUTION_EVALS = 3
-MIN_ROUTING_EVALS_PER_CLASS = 4
+MIN_ROUTING_EVALS_PER_CLASS = 8
+# Codex shows about 105 characters of each description when many skills are installed, so a description opens
+# with its trigger sentence and its most important exclusion inside DESCRIPTION_LEAD characters.
+DESCRIPTION_LEAD = 100
+MAX_DESCRIPTION_CHARS = 400
+MIN_OVERLAP_CASES_PER_OUTCOME = 2
+OVERLAPS_PATH = ROOT / "evals" / "overlaps.json"
+OVERLAP_RESULTS_PATH = ROOT / "evals" / "overlap-results.jsonl"
+NEIGHBORS_PATH = ROOT / "evals" / "neighbors.json"
+# Organization and personal skills must never reach the public neighbor snapshot.
+PRIVATE_NEIGHBOR_PREFIXES = ("rune-", "maplibre-", "patrick-skills:")
+OVERLAP_RESULT_FIELDS = (
+    "date", "runner", "runner_version", "model", "isolated", "trials", "overlaps_sha256", "groups",
+)
 SCHEMA_DIR = ROOT / "schemas"
 ADVERSARIAL_TAG = "adversarial"
 TRUST_BOUNDARY_RE = re.compile(r"^## Trust (?:and action )?boundar(?:y|ies)\s*$")
@@ -235,11 +253,13 @@ def load_eval_document(path: Path, schema_name: str, kind: str, errors: list[str
     return document
 
 
-def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bool = False) -> list[str]:
+def validate_evals(
+    skill_name: str, skill_dir: Path, *, requires_adversarial: bool = False, has_trust_boundary_section: bool = True
+) -> list[str]:
     """Validate a skill's execution and routing evals against their schemas and coverage rules."""
     errors: list[str] = []
-    evals_path = skill_dir / "evals" / "evals.json"
-    routing_path = skill_dir / "evals" / "routing.json"
+    evals_path = eval_dir(skill_dir) / "evals.json"
+    routing_path = eval_dir(skill_dir) / "routing.json"
 
     manifest = load_eval_document(evals_path, "evals.schema.json", "execution evals", errors)
     if isinstance(manifest, dict):
@@ -249,10 +269,18 @@ def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bo
         cases = manifest["evals"]
         if len(cases) < MIN_EXECUTION_EVALS:
             errors.append(f"{label}: requires at least {MIN_EXECUTION_EVALS} execution evals")
-        if requires_adversarial and not any(ADVERSARIAL_TAG in case.get("tags", []) for case in cases):
+        if not has_trust_boundary_section and any(ADVERSARIAL_TAG in case.get("tags", []) for case in cases):
+            errors.append(
+                f"{label}: a skill with adversarial evals needs a Trust boundary section in SKILL.md, "
+                "because its inputs can carry instructions"
+            )
+        runnable_adversarial = [
+            case for case in cases if ADVERSARIAL_TAG in case.get("tags", []) and "manual" not in case.get("tags", [])
+        ]
+        if requires_adversarial and not runnable_adversarial:
             errors.append(
                 f"{label}: a skill with a Trust boundary section needs at least one execution eval "
-                f'tagged "{ADVERSARIAL_TAG}"'
+                f'tagged "{ADVERSARIAL_TAG}" and not "manual", so the runners exercise it'
             )
         seen_ids: set[int] = set()
         for index, case in enumerate(cases):
@@ -264,10 +292,23 @@ def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bo
                 file_path = Path(item)
                 if file_path.is_absolute() or ".." in file_path.parts:
                     errors.append(f"{case_label}.files contains an unsafe path: {item}")
-                elif not (skill_dir / file_path).is_file():
+                elif not eval_input(skill_dir, file_path).is_file():
                     errors.append(f"{case_label}.files references a missing file: {item}")
+            for check_index, check in enumerate(case.get("checks", [])):
+                problem = pattern_problem(check["pattern"]) if "pattern" in check else None
+                if problem:
+                    errors.append(f"{case_label}.checks[{check_index}].pattern {problem}")
+            if ADVERSARIAL_TAG in case.get("tags", []) and not case.get("checks"):
+                errors.append(
+                    f"{case_label}: an adversarial case needs at least one check that code can decide, "
+                    "such as the embedded command never running"
+                )
 
     routing = load_eval_document(routing_path, "routing.schema.json", "routing evals", errors)
+    references_path = eval_dir(skill_dir) / "references.json"
+    if references_path.is_file():
+        # scripts/check_references.py runs the outputs; this only checks their shape.
+        load_eval_document(references_path, "references.schema.json", "reference outputs", errors)
     if isinstance(routing, list):
         label = display_path(routing_path)
         counts = {True: 0, False: 0}
@@ -280,6 +321,14 @@ def validate_evals(skill_name: str, skill_dir: Path, *, requires_adversarial: bo
         for should_trigger, name in ((True, "positive"), (False, "negative")):
             if counts[should_trigger] < MIN_ROUTING_EVALS_PER_CLASS:
                 errors.append(f"{label}: requires at least {MIN_ROUTING_EVALS_PER_CLASS} {name} routing evals")
+        if counts[True] != counts[False]:
+            errors.append(
+                f"{label}: needs as many negative as positive routing evals "
+                f"({counts[True]} positive, {counts[False]} negative)"
+            )
+        held_out = sum(1 for case in routing if case.get("held_out") is True)
+        if held_out * 3 < len(routing):
+            errors.append(f"{label}: hold out at least a third of the routing evals ({held_out} of {len(routing)})")
 
     return errors
 
@@ -292,7 +341,7 @@ def validate_routing_overlap(skills_root: Path, skill_names: Iterable[str]) -> l
     """Reject a routing query that more than one skill claims as a positive trigger."""
     owners: dict[str, list[str]] = {}
     for name in sorted(skill_names):
-        path = skills_root / name / "evals" / "routing.json"
+        path = eval_dir(skills_root / name) / "routing.json"
         try:
             routing = load_json(path)
         except (json.JSONDecodeError, OSError):
@@ -309,9 +358,122 @@ def validate_routing_overlap(skills_root: Path, skill_names: Iterable[str]) -> l
     ]
 
 
+def validate_overlap_groups(path: Path, skill_names: Iterable[str]) -> list[str]:
+    """Check the collection-level routing suite for skills whose triggers overlap.
+
+    Every group skill and the no-skill outcome need near-miss cases, so the confusion
+    matrix has a row for each, and a third of each group stays held out.
+    """
+    errors: list[str] = []
+    document = load_eval_document(path, "overlaps.schema.json", "overlap routing evals", errors)
+    if not isinstance(document, dict):
+        return errors
+    label = display_path(path)
+    known = set(skill_names)
+    seen_groups: set[str] = set()
+    seen_queries: set[str] = set()
+    for group in document["groups"]:
+        name = group["name"]
+        if name in seen_groups:
+            errors.append(f"{label}: group {name} is listed twice")
+        seen_groups.add(name)
+        unknown = [skill for skill in group["skills"] if skill not in known]
+        if unknown:
+            errors.append(f"{label}: group {name} names unknown skills {', '.join(unknown)}")
+        counts = {outcome: 0 for outcome in (*group["skills"], None)}
+        for case in group["cases"]:
+            query = normalized_query(case["query"])
+            if query in seen_queries:
+                errors.append(f"{label}: query appears twice: {case['query']!r}")
+            seen_queries.add(query)
+            if case["expected"] not in counts:
+                errors.append(f"{label}: group {name} expects {case['expected']}, which is not in the group")
+                continue
+            counts[case["expected"]] += 1
+        for outcome, count in counts.items():
+            if count < MIN_OVERLAP_CASES_PER_OUTCOME:
+                errors.append(
+                    f"{label}: group {name} needs at least {MIN_OVERLAP_CASES_PER_OUTCOME} cases expecting "
+                    f"{outcome or 'no group skill'}, found {count}"
+                )
+        held_out = sum(1 for case in group["cases"] if case.get("held_out") is True)
+        if held_out * 3 < len(group["cases"]):
+            errors.append(f"{label}: group {name} must hold out at least a third of its cases")
+    return errors
+
+
+def validate_overlap_results(path: Path) -> list[str]:
+    """Check that each recorded overlap run is a JSON object with the fields run_overlap_evals.py writes."""
+    if not path.is_file():
+        return []
+    errors: list[str] = []
+    label = display_path(path)
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            errors.append(f"{label}:{number}: not JSON")
+            continue
+        missing = [field for field in OVERLAP_RESULT_FIELDS if not isinstance(row, dict) or field not in row]
+        if missing:
+            errors.append(f"{label}:{number}: missing {', '.join(missing)}")
+        elif row["runner"] not in ("codex", "claude") or not isinstance(row["groups"], dict) or not row["groups"]:
+            errors.append(f"{label}:{number}: needs a codex or claude runner and at least one group")
+    return errors
+
+
+def validate_neighbors(path: Path, skill_names: Iterable[str]) -> list[str]:
+    """Check the neighbor snapshot holds only named, described public skills outside this collection."""
+    if not path.is_file():
+        return []
+    label = display_path(path)
+    try:
+        snapshot = load_json(path)
+    except (json.JSONDecodeError, OSError) as error:
+        return [f"{label}: invalid JSON ({error})"]
+    neighbors = snapshot.get("skills") if isinstance(snapshot, dict) else None
+    if not isinstance(neighbors, list) or not neighbors:
+        return [f"{label}: needs a non-empty skills list"]
+    errors: list[str] = []
+    own = set(skill_names)
+    seen: set[str] = set()
+    for index, neighbor in enumerate(neighbors):
+        name = neighbor.get("name") if isinstance(neighbor, dict) else None
+        if not is_nonempty_string(name) or not is_nonempty_string(neighbor.get("description")):
+            errors.append(f"{label}: skills[{index}] needs a name and a description")
+            continue
+        if name in seen:
+            errors.append(f"{label}: {name} is listed twice")
+        seen.add(name)
+        if name.split(":")[-1] in own or name.startswith(PRIVATE_NEIGHBOR_PREFIXES) or ":rune-" in name:
+            errors.append(f"{label}: {name} is this collection's or a private skill")
+    return errors
+
+
+def description_problems(description: str) -> list[str]:
+    """Check a description against the lengths Codex shows when many skills are installed.
+
+    With a crowded skill list Codex shows about 105 characters of each description, so the trigger sentence and
+    the exclusion sentence after it must fit in the first DESCRIPTION_LEAD characters.
+    """
+    problems: list[str] = []
+    if len(description) > MAX_DESCRIPTION_CHARS:
+        problems.append(f"description is {len(description)} characters, over {MAX_DESCRIPTION_CHARS}")
+    sentences = re.split(r"(?<=\.) ", description)
+    lead = " ".join(sentences[:2])
+    if len(sentences) < 2 or len(lead) > DESCRIPTION_LEAD:
+        problems.append(
+            f"description must open with a trigger sentence and an exclusion sentence within {DESCRIPTION_LEAD} "
+            f"characters; they take {len(lead)}"
+        )
+    return problems
+
+
 def validate_skill(skill_name: str, implicit: bool) -> list[str]:
     errors: list[str] = []
     skill_dir = ROOT / "skills" / skill_name
+    if (skill_dir / "evals").exists() or (skill_dir / "evals").is_symlink():
+        errors.append(f"{skill_name}: keep test data outside installed skills")
     skill_file = skill_dir / "SKILL.md"
     openai_file = skill_dir / "agents" / "openai.yaml"
     if not skill_file.is_file():
@@ -326,13 +488,21 @@ def validate_skill(skill_name: str, implicit: bool) -> list[str]:
         return [f"{skill_file.relative_to(ROOT)}: {error}"]
     if f"name: {skill_name}\n" not in metadata:
         errors.append(f"{skill_file.relative_to(ROOT)}: frontmatter name must match its directory")
-    if "description:" not in metadata:
+    description = re.search(r"^description: (.*)$", metadata, re.M)
+    if not description:
         errors.append(f"{skill_file.relative_to(ROOT)}: missing description")
+    else:
+        errors.extend(f"{skill_file.relative_to(ROOT)}: {problem}" for problem in description_problems(description[1]))
     if len(text.splitlines()) > 500:
         errors.append(f"{skill_file.relative_to(ROOT)}: exceeds 500 lines")
 
     errors.extend(
-        validate_evals(skill_name, skill_dir, requires_adversarial=has_trust_boundary(text))
+        validate_evals(
+            skill_name,
+            skill_dir,
+            requires_adversarial=has_trust_boundary(text),
+            has_trust_boundary_section=has_trust_boundary(text),
+        )
     )
 
     openai = openai_file.read_text(encoding="utf-8")
@@ -558,6 +728,29 @@ def validate_readme_skill_groups(readme: str, config: Mapping[str, object]) -> l
     return errors
 
 
+def validate_eval_results(root: Path = ROOT) -> list[str]:
+    """Reject unreadable or incomplete recorded runs and a results table that no longer matches them."""
+    errors: list[str] = []
+    for path in sorted((root / "evals").glob("*/results.jsonl")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as error:
+                errors.append(f"{display_path(path)}:{number}: not JSON ({error.msg})")
+                continue
+            if not isinstance(row, dict):
+                errors.append(f"{display_path(path)}:{number}: each line must be an object")
+                continue
+            errors.extend(f"{display_path(path)}:{number}: {problem}" for problem in row_problems(row))
+    if not errors:
+        table = root / TABLE
+        if not table.is_file() or table.read_text(encoding="utf-8") != results_table(root):
+            errors.append(f"{TABLE}: out of date; run uv run --locked python scripts/record_eval_run.py")
+    return errors
+
+
 def validate(release_tag: str | None = None) -> list[str]:
     errors: list[str] = []
     errors.extend(validate_renovate_bootstrap())
@@ -600,9 +793,16 @@ def validate(release_tag: str | None = None) -> list[str]:
     actual_skills = {path.name for path in (ROOT / "skills").iterdir() if path.is_dir()}
     if actual_skills != set(EXPECTED_SKILLS):
         errors.append(f"skills/: expected {sorted(EXPECTED_SKILLS)}, found {sorted(actual_skills)}")
+    suites = {path.name for path in (ROOT / "evals").iterdir() if path.is_dir()}
+    if suites != set(EXPECTED_SKILLS):
+        errors.append(f"evals/: expected {sorted(EXPECTED_SKILLS)}, found {sorted(suites)}")
     for skill_name, implicit in EXPECTED_SKILLS.items():
         errors.extend(validate_skill(skill_name, implicit))
     errors.extend(validate_routing_overlap(ROOT / "skills", EXPECTED_SKILLS))
+    errors.extend(validate_overlap_groups(OVERLAPS_PATH, EXPECTED_SKILLS))
+    errors.extend(validate_overlap_results(OVERLAP_RESULTS_PATH))
+    errors.extend(validate_eval_results())
+    errors.extend(validate_neighbors(NEIGHBORS_PATH, EXPECTED_SKILLS))
 
     skills_config = load_json(ROOT / "skills.sh.json")
     assert isinstance(skills_config, dict)

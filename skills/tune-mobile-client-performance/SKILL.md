@@ -1,6 +1,6 @@
 ---
 name: tune-mobile-client-performance
-description: Diagnose and tune one user-visible performance problem in a Swift, SwiftUI, React Native, or Expo mobile feature by tracing the first missed deadline across motion, rendering, state publication, media, storage, network, and observability, then applying and verifying the smallest causal change. Use when an interaction, animation, scroll, keyboard transition, first paint, or loading path is jittery, stalled, late, or less seamless than expected and the bottleneck is uncertain. Do not use for broad app performance audits, motion ideation or craft review without a runtime symptom, recording-only analysis, backend-only optimization, or release hardening.
+description: Fix one janky, stalled or late interaction in a mobile app. Skip broad performance audits. Traces the first missed deadline in a Swift, SwiftUI, React Native or Expo feature across motion, rendering, state, media, storage, network and observability, and verifies the smallest causal fix. Do not use for motion ideation without a runtime symptom, recording-only analysis or backend work.
 license: MIT
 ---
 

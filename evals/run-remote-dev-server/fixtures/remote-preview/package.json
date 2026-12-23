@@ -1,0 +1,7 @@
+{
+  "name": "storefront",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000"
+  }
+}

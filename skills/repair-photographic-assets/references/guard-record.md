@@ -1,6 +1,6 @@
 # Read-only repair checks
 
-The [synthetic guard regressions](../scripts/test_repair_guard.py) run during
+The synthetic guard regressions run during
 repository verification with the pinned Pillow test dependency. They verify
 source and protected-pixel checks on temporary fixtures; they do not establish
 image quality or agent compliance with the real editing workflow.
@@ -61,8 +61,5 @@ Passing these checks does not prove a good repair or an active runtime hook.
 The checks are an accidental-drift guard, not a security boundary against an
 agent that deliberately rewrites its own records, masks or guard code.
 
-Run the executable regression checks with:
-
-```bash
-python -B -m unittest discover -s scripts -p 'test_repair_guard.py' -v
-```
+In a source checkout of the skills collection, run `npm run test:repair` from
+the repository root. The tests live in `evals/repair-photographic-assets/`.

@@ -71,12 +71,33 @@ def expected_skills(skills_root: Path | None = None) -> set[str]:
     }
 
 
+def is_text(file: Path) -> bool:
+    try:
+        file.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def local_skill_files(skills_root: Path) -> dict[str, dict[str, str]]:
+    """Each skill's text files. Snapshots carry contents as text, so binary eval fixtures such as recordings
+    and images are compared by path in neither direction; binary_skill_files lists them."""
     return {
         skill_name: {
             file.relative_to(skills_root / skill_name).as_posix(): file.read_text(encoding="utf-8")
             for file in (skills_root / skill_name).rglob("*")
-            if file.is_file()
+            if file.is_file() and is_text(file)
+        }
+        for skill_name in expected_skills(skills_root)
+    }
+
+
+def binary_skill_files(skills_root: Path) -> dict[str, set[str]]:
+    return {
+        skill_name: {
+            file.relative_to(skills_root / skill_name).as_posix()
+            for file in (skills_root / skill_name).rglob("*")
+            if file.is_file() and not is_text(file)
         }
         for skill_name in expected_skills(skills_root)
     }
@@ -179,17 +200,26 @@ def fetch_snapshot(skill_name: str, repository: str = REPOSITORY) -> dict[str, s
     files = payload.get("files") if isinstance(payload, dict) else None
     if not isinstance(files, list):
         raise ValueError(f"{skill_name}: snapshot has no files array")
-    return {
-        file["path"]: file["contents"]
-        for file in files
-        if isinstance(file, dict)
-        and isinstance(file.get("path"), str)
-        and isinstance(file.get("contents"), str)
-    }
+    snapshot: dict[str, str] = {}
+    for file in files:
+        path = file.get("path") if isinstance(file, dict) else None
+        contents = file.get("contents") if isinstance(file, dict) else None
+        if not isinstance(path, str) or not isinstance(contents, str):
+            raise ValueError(f"{skill_name}: snapshot lists a file without a path or text: {path}")
+        snapshot[path] = contents
+    return snapshot
 
 
 RETIRED_SKILLS = {
     "production-hardening": "removed in v3.0.0; skills.sh still serves its old listing",
+}
+
+# Files skills.sh leaves out of a snapshot that is otherwise current. List one exact file at a time,
+# after a refresh has replaced the rest of its snapshot. Remove the entry once the file is stored.
+UNSTORED_FILES = {
+    ("scaffold-mintlify-site", "assets/favicon.svg"): (
+        "missing after two refreshes on 2026-12-21; skills.sh drops some skills' SVG files"
+    ),
 }
 
 
@@ -218,6 +248,20 @@ def retired_notices(actual: set[str], retired: dict[str, str] | None = None) -> 
     return [f"{name} ({retired[name]})" for name in sorted(actual & set(retired))]
 
 
+def unstored_notices(
+    skill_name: str,
+    expected: dict[str, str],
+    actual: dict[str, str],
+    unstored: dict[tuple[str, str], str] | None = None,
+) -> list[str]:
+    unstored = UNSTORED_FILES if unstored is None else unstored
+    return [
+        f"{skill_name}/{path} ({unstored[(skill_name, path)]})"
+        for path in sorted(set(expected) - set(actual))
+        if (skill_name, path) in unstored
+    ]
+
+
 def compare_groupings(
     expected: list[tuple[str, str]], actual: list[tuple[str, str]]
 ) -> list[str]:
@@ -235,13 +279,31 @@ def compare_groupings(
 
 
 def compare_snapshot(
-    skill_name: str, expected: dict[str, str], actual: dict[str, str]
+    skill_name: str,
+    expected: dict[str, str],
+    actual: dict[str, str],
+    unstored: dict[tuple[str, str], str] | None = None,
 ) -> list[str]:
-    paths = sorted(set(expected) | set(actual))
-    mismatches = [path for path in paths if expected.get(path) != actual.get(path)]
-    if not mismatches:
-        return []
-    return [f"{skill_name} snapshot has stale or incomplete files: {', '.join(mismatches)}"]
+    """Compare every published file with the stored snapshot, in both directions.
+
+    Files listed as unstored may be absent from the snapshot. A stored copy must still match.
+    """
+    unstored = UNSTORED_FILES if unstored is None else unstored
+    changed = sorted(path for path in set(expected) & set(actual) if expected[path] != actual[path])
+    missing = sorted(
+        path for path in set(expected) - set(actual) if (skill_name, path) not in unstored
+    )
+    removed = sorted(set(actual) - set(expected))
+    problems = [
+        f"{label}: {', '.join(paths)}"
+        for label, paths in (
+            ("outdated", changed),
+            ("missing from skills.sh", missing),
+            ("no longer published but still served", removed),
+        )
+        if paths
+    ]
+    return [f"{skill_name} snapshot is stale; {'; '.join(problems)}"] if problems else []
 
 
 def main() -> int:
@@ -271,12 +333,15 @@ def main() -> int:
         parser.error("--snapshots-only and --page-only cannot be combined")
 
     expected_files = local_skill_files(args.skills_root)
+    binary_files = binary_skill_files(args.skills_root)
     expected = set(expected_files)
     expected_groups = configured_groupings()
     last_messages: list[str] = []
     notices: list[str] = []
+    unstored: list[str] = []
     for attempt in range(1, args.attempts + 1):
         last_messages = []
+        unstored = []
         made_network_request = False
         rate_limited = False
 
@@ -312,8 +377,13 @@ def main() -> int:
             for skill_name, local_files in sorted(expected_files.items()):
                 try:
                     pace_request()
-                    snapshot = fetch_snapshot(skill_name)
+                    snapshot = {
+                        path: contents
+                        for path, contents in fetch_snapshot(skill_name).items()
+                        if path not in binary_files[skill_name]
+                    }
                     last_messages.extend(compare_snapshot(skill_name, local_files, snapshot))
+                    unstored.extend(unstored_notices(skill_name, local_files, snapshot))
                 except HTTPError as error:
                     if error.code == 429:
                         rate_limited = True
@@ -328,6 +398,8 @@ def main() -> int:
         if not last_messages:
             if notices:
                 print(f"Note: skills.sh still lists retired skills: {'; '.join(notices)}")
+            if unstored:
+                print(f"Note: skills.sh doesn't store these published files: {'; '.join(unstored)}")
             if args.snapshots_only:
                 print(f"skills.sh stores current snapshots for all {len(expected)} skills.")
             elif args.page_only:

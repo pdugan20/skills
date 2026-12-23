@@ -1,0 +1,4 @@
+asset.logo:https://cdn.example.com/logo.svg
+color.accent:#3366ff
+color.text:#111111
+font.body:Inter, sans-serif

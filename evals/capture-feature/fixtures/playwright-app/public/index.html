@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <label>New note <input id="note" /></label>
+    <button id="add">Add</button>
+    <ul id="notes"></ul>
+    <script>
+      document.getElementById("add").addEventListener("click", () => {
+        const item = document.createElement("li");
+        item.textContent = document.getElementById("note").value;
+        document.getElementById("notes").append(item);
+      });
+    </script>
+  </body>
+</html>

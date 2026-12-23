@@ -1,0 +1,38 @@
+{
+  "painting": "beer-can-and-glass",
+  "duration": 2.2,
+  "regions": [
+    {
+      "name": "can-body",
+      "start": 0.0,
+      "end": 1.0,
+      "brush": "wet-wash",
+      "box": [60, 70, 120, 220]
+    },
+    {
+      "name": "glass-rim",
+      "start": 0.2,
+      "end": 0.7,
+      "brush": "edge-stroke",
+      "box": [150, 140, 80, 20]
+    },
+    {
+      "name": "can-lid",
+      "start": 0.7,
+      "end": 1.2,
+      "brush": "edge-stroke",
+      "box": [60, 40, 120, 30]
+    },
+    {
+      "name": "glass-body",
+      "start": 0.9,
+      "end": 2.2,
+      "brush": "wet-wash",
+      "box": [150, 160, 80, 140]
+    }
+  ],
+  "ambient": {
+    "bubbles": { "box": [162, 176, 56, 112] },
+    "droplet": { "x": 228, "top": 172, "base": 298 }
+  }
+}

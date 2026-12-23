@@ -1,0 +1,89 @@
+[
+  {
+    "query": "Look for implicit state machines in this app and the bugs they cause.",
+    "should_trigger": true
+  },
+  {
+    "query": "Hunt this repo for race conditions where a late response overwrites newer state.",
+    "should_trigger": true
+  },
+  {
+    "query": "Sweep the payments service for multi-step writes that can fail halfway and leave records half-updated.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do a bug hunt across the sync engine before launch. Real bugs only, no style nits.",
+    "should_trigger": true
+  },
+  {
+    "query": "Run Charlie Cheever's list of bug types against this codebase.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check our test suite for tests that can silently skip their assertions and still go green.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Find places where missing config or an unknown status gets treated as allowed.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Did a fix land in the iOS copy of this code but not the Android one? Search the repo for drift like that.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Review this pull request diff and leave inline comments.",
+    "should_trigger": false
+  },
+  {
+    "query": "Checkout crashes when I tap Pay. Here's the stack trace, find out why.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Write unit tests for the date parsing module.",
+    "should_trigger": false
+  },
+  {
+    "query": "Scan our dependencies for known CVEs and bump the vulnerable packages.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Profile why the dashboard endpoint takes four seconds to respond.",
+    "should_trigger": false
+  },
+  {
+    "query": "Replace the isSaving and hasError flags in EditorStore with a single status enum.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Set up ESLint and a type-check step in CI so we catch bugs earlier.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how the sync engine's retry logic works.",
+    "should_trigger": false
+  },
+  {
+    "query": "Only hunt for check-then-act races in the reservations service, nothing else.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the double-booking race in reserveSeat that I already found, and add a test for it.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Audit this third-party library we just cloned for check-then-act races before we adopt it.",
+    "should_trigger": true
+  },
+  {
+    "query": "Run the test suite for this repo and tell me which tests fail.",
+    "should_trigger": false
+  }
+]
