@@ -239,13 +239,13 @@ class PluginTests(unittest.TestCase):
                    "- design:draw: Draw (file: r0/design/1.0.0/skills/draw/SKILL.md)\n"
                    "- tracker:file: File (file: r1/file/SKILL.md)")
         session = self.session({"input": "text(ALL_TOOLS.filter(t => t.name == 'mcp__design__open'))"},
-                               {"input": f"ls {self.CACHE}/market/design/1.0.0/skills/draw/SKILL.md"}, listing=listing)
+                               {"input": f"cat README.md; ls {self.CACHE}/market/design/1.0.0/skills/draw/SKILL.md"}, listing=listing)
         self.assertEqual(session.plugins, {"design@market", "tracker@market"})
         self.assertEqual((session.plugin_skills, session.tools), (set(), set()))
 
     def test_counts_are_by_chat_and_leave_out_surveys(self) -> None:
-        plugins = [loads.Plugin("design@market", "Design", 2, ("codex_apps__design", "design"), "2026-12-01"),
-                   loads.Plugin("designer@market", "Designer", 0, ("codex_apps__designer",), "2026-12-01")]
+        plugins = [loads.Plugin("design@market", "Design", 2, ("codex_apps__design_", "design__"), "2026-12-01"),
+                   loads.Plugin("search@market", "Search", 0, ("design_search__",), "2026-12-01")]
         chat, child, survey, quiet = (loads.Session("codex", Path(name), identifier=name, active=True)
                                       for name in ("1", "2", "3", "4"))
         chat.plugin_skills = child.plugin_skills = {("design@market", "draw")}
@@ -253,10 +253,11 @@ class PluginTests(unittest.TestCase):
         survey.plugin_skills = {("design@market", str(number)) for number in range(loads.SURVEY_SIZE)}
         chat.plugins = survey.plugins = {"design@market"}
         quiet.active, quiet.tools = False, {"design__open"}
-        design, designer = loads.plugin_counts([chat, child, survey, quiet], plugins)
+        survey.tools = {"design_search__query"}
+        design, search = loads.plugin_counts([chat, child, survey, quiet], plugins)
         self.assertEqual({key: design[key] for key in loads.PLUGIN_COLUMNS},
                          {"listed": 2, "used": 1, "by skill": 1, "by tool": 1})
-        self.assertEqual(designer["used"], 0)
+        self.assertEqual(search["used"], 1)
 
     def test_installed_plugins_come_from_the_account_or_the_settings(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -281,9 +282,9 @@ class PluginTests(unittest.TestCase):
             found = [(plugin.identifier, plugin.name, plugin.skills, plugin.tools)
                      for plugin in loads.installed_plugins(cache, config)]
         self.assertEqual(found, [
-            ("design@market", "Design", 1, ("design_search",)),
+            ("design@market", "Design", 1, ("design_search__",)),
             ("calls@openai-curated-remote", "Meetings (Beta)", 0,
-             ("calls", "codex_apps__call_log", "codex_apps__meetings")),
+             ("calls__", "codex_apps__call_log_", "codex_apps__meetings_")),
         ])
 
 

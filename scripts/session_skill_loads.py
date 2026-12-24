@@ -194,10 +194,11 @@ def installed_plugins(cache: Path = PLUGIN_CACHE, config: Path = CODEX_CONFIG) -
         shown = str(record(manifest.get("interface")).get("displayName") or "")
         names = [shown, *apps, folder.name]
         name = next((name for name in names if name and not name.startswith("app-")), folder.name)
-        tools = {tool_prefix(server) for server in record(servers)}
+        # Two underscores follow a server's name and one follows an app's, which tells "design" from "design_search".
+        tools = {f"{tool_prefix(server)}__" for server in record(servers)}
         if apps:
-            tools |= {f"codex_apps__{tool_prefix(app)}" for app in [name, *apps]}
-            tools |= {f"codex_apps__{APP_NAMES[folder.name]}"} if folder.name in APP_NAMES else set()
+            tools |= {f"codex_apps__{tool_prefix(app)}_" for app in [name, *apps]}
+            tools |= {f"codex_apps__{APP_NAMES[folder.name]}_"} if folder.name in APP_NAMES else set()
         status = folder.stat()
         made = datetime.fromtimestamp(getattr(status, "st_birthtime", status.st_mtime))
         skills = len(list(version.glob("skills/*/SKILL.md")))
@@ -307,6 +308,15 @@ def plugin_skills(text: str) -> set[tuple[str, str]]:
     return {(f"{plugin}@{market}", skill) for market, plugin, skill in PLUGIN_SKILL.findall(text)}
 
 
+def read_plugin_skills(command: str) -> set[tuple[str, str]]:
+    """Plugin skills a shell command reads. A path that another part of the command uses doesn't count."""
+    found: set[tuple[str, str]] = set()
+    for part in re.split(r"[;&|\n]|\\n", command):
+        read = re.search(READ_COMMANDS, part)
+        found |= plugin_skills(part[read.end() :]) if read else set()
+    return found
+
+
 def listed_plugins(text: str) -> set[str]:
     """The plugins in a starting skill list, which shortens each path to an alias for its folder."""
     folders = dict(re.findall(r"^- `(r\d+)` = `([^`]+)`$", text, re.MULTILINE))
@@ -318,7 +328,7 @@ def called_tools(payload: dict[str, Any]) -> set[str]:
     """Plugin and connector tools a call uses, by themselves or from a script. Naming one in text doesn't count."""
     called = "__".join(str(payload[key]) for key in ("namespace", "name") if payload.get(key))
     direct = {called.removeprefix("mcp__")} if called.startswith("mcp__") else set()
-    return direct | set(CALLED_TOOL.findall(str(payload.get("input") or "")))
+    return {tool.lower() for tool in direct | set(CALLED_TOOL.findall(str(payload.get("input") or "")))}
 
 
 def typed_request(text: str) -> str:
@@ -365,9 +375,9 @@ def codex_session(path: Path, names: list[str], window: Window | None = None) ->
             command = str(payload.get("arguments") or payload.get("input") or payload.get("action") or "")
             session.loaded |= shell_reads(command, names)
             session.tools |= called_tools(payload)
+            session.plugin_skills |= read_plugin_skills(command)
             if SKILL_FILE.search(command) and re.search(READ_COMMANDS, command):
                 reads.add(str(payload.get("call_id", "")))
-                session.plugin_skills |= plugin_skills(command)
         elif str(kind).endswith("_call_output") and payload.get("call_id") in reads:
             output = payload.get("output")
             shown = output if isinstance(output, str) else text_of(output)
@@ -459,8 +469,7 @@ def plugin_counts(found: list[Session], plugins: list[Plugin]) -> list[dict[str,
             for identifier, _ in session.plugin_skills:
                 by_skill[identifier].add(chat(session))
         for plugin in plugins:
-            prefixes = tuple(f"{prefix}_" for prefix in plugin.tools)
-            if any(f"{tool}_".startswith(prefixes) for tool in session.tools):
+            if any(tool.startswith(plugin.tools) for tool in session.tools):
                 by_tool[plugin.identifier].add(chat(session))
     return [
         {
