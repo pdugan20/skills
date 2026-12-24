@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/session_skill_loads.py` counts how many Codex chats used each
+  installed plugin, by its skills and by its tools, and how many chats listed
+  its skills.
+
 ## [3.9.1] - 2026-12-23
 
 ### Fixed

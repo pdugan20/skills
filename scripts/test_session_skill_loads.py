@@ -130,7 +130,8 @@ class DetectionTests(unittest.TestCase):
         self.addCleanup(lambda: os.environ.pop("TZ") if zone is None else os.environ.update(TZ=zone))
         os.environ["TZ"] = "America/Los_Angeles"
         time.tzset()
-        empty = {"sessions": Counter(), "described": 0, "listed": 0, "skills": [], "details": []}
+        empty = {"sessions": Counter(), "described": 0, "listed": 0, "skills": [], "plugins": [],
+                 "details": []}
         installed = patch.object(shutil, "which", return_value="/usr/bin/zstd")
         with installed, patch.object(loads, "report", return_value=empty) as report, redirect_stdout(io.StringIO()):
             loads.main(["--days", "7", "--until", "2026-11-02"])
@@ -211,6 +212,81 @@ class InstalledSkillTests(unittest.TestCase):
                     loads.Skill("release", "team", "Cut a release", automatic=False),
                 ],
             )
+
+
+class PluginTests(unittest.TestCase):
+    CACHE = "/u/.codex/plugins/cache"
+
+    def session(self, *calls: dict[str, str], listing: str = "") -> loads.Session:
+        content = [{"type": "input_text", "text": f"<skills_instructions>\n{listing}\n</skills_instructions>"}]
+        events = [{"payload": {"type": "message", "role": "developer", "content": content}},
+                  *({"payload": {"type": "custom_tool_call", "name": "exec", **call}} for call in calls)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rollout.jsonl"
+            path.write_text("\n".join(json.dumps(event) for event in events) + "\n", encoding="utf-8")
+            return loads.codex_session(path, NAMES)
+
+    def test_reading_a_skill_or_calling_a_tool_is_use(self) -> None:
+        read = f"cat {self.CACHE}/market/design/1.0.0/skills/draw/SKILL.md"
+        self.assertEqual(self.session({"input": read}).plugin_skills, {("design@market", "draw")})
+        script = 'await tools.mcp__codex_apps__tracker_save({}); await tools["mcp__design__open"]({})'
+        self.assertEqual(self.session({"input": script}).tools, {"codex_apps__tracker_save", "design__open"})
+        direct = {"namespace": "mcp__design", "name": "open", "input": ""}
+        self.assertEqual(self.session(direct).tools, {"design__open"})
+
+    def test_a_listing_or_a_mention_is_not_use(self) -> None:
+        listing = (f"- `r0` = `{self.CACHE}/market`\n- `r1` = `{self.CACHE}/market/tracker/2.0/skills`\n"
+                   "- design:draw: Draw (file: r0/design/1.0.0/skills/draw/SKILL.md)\n"
+                   "- tracker:file: File (file: r1/file/SKILL.md)")
+        search = {"input": "text(typeof tools.mcp__design__open, ALL_TOOLS.filter(t => t.name == 'mcp__design__open'))"}
+        found = {"input": f"cat README.md; ls {self.CACHE}/market/design/1.0.0/skills/draw/SKILL.md"}
+        session = self.session(search, found, listing=listing)
+        self.assertEqual(session.plugins, {"design@market", "tracker@market"})
+        self.assertEqual((session.plugin_skills, session.tools), (set(), set()))
+
+    def test_counts_are_by_chat_and_leave_out_surveys(self) -> None:
+        plugins = [loads.Plugin("design@market", "Design", 2, ("codex_apps__design_", "design__"), "2026-12-01"),
+                   loads.Plugin("search@market", "Search", 0, ("design_search__",), "2026-12-01")]
+        chat, child, survey, quiet = (loads.Session("codex", Path(name), identifier=name, active=True)
+                                      for name in ("1", "2", "3", "4"))
+        chat.plugin_skills = child.plugin_skills = {("design@market", "draw")}
+        child.parent, child.tools = "1", {"codex_apps__design_open"}
+        survey.plugin_skills = {("design@market", str(number)) for number in range(loads.SURVEY_SIZE)}
+        chat.plugins = survey.plugins = {"design@market"}
+        quiet.active, quiet.tools = False, {"design__open"}
+        survey.tools = {"design_search__query"}
+        design, search = loads.plugin_counts([chat, child, survey, quiet], plugins)
+        self.assertEqual({key: design[key] for key in loads.PLUGIN_COLUMNS},
+                         {"listed": 2, "used": 1, "by skill": 1, "by tool": 1})
+        self.assertEqual(search["used"], 1)
+
+    def test_installed_plugins_come_from_the_account_or_the_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            cache, config = Path(directory) / "cache", Path(directory) / "config.toml"
+            config.write_text('[plugins."design@market"]\nenabled = false\n', encoding="utf-8")
+            manifest = {"interface": {"displayName": "Meetings (Beta)"}, "mcpServers": "./.mcp.json"}
+            plugins: dict[str, dict[str, object]] = {
+                "market/design": {".claude-plugin/plugin.json": {"mcpServers": {"Design Search": {}}}},
+                "market/removed": {".codex-plugin/plugin.json": {}},
+                "openai-bundled/browser": {".codex-plugin/plugin.json": {}},
+                "openai-curated-remote/calls": {".codex-plugin/plugin.json": manifest, ".mcp.json": {"calls": {}},
+                                                ".app.json": {"apps": {"call-log": {}}}},
+            }
+            for name, files in plugins.items():
+                for file, data in files.items():
+                    path = cache / name / "1.0.0" / file
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(json.dumps(data), encoding="utf-8")
+            skill = cache / "market/design/1.0.0/skills/draw/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("---\nname: draw\n---\n", encoding="utf-8")
+            found = [(plugin.identifier, plugin.name, plugin.skills, plugin.tools)
+                     for plugin in loads.installed_plugins(cache, config)]
+        self.assertEqual(found, [
+            ("design@market", "Design", 1, ("design_search__",)),
+            ("calls@openai-curated-remote", "Meetings (Beta)", 0,
+             ("calls__", "codex_apps__call_log_", "codex_apps__meetings_")),
+        ])
 
 
 class PossibleMissTests(unittest.TestCase):
