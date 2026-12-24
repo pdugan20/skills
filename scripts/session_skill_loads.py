@@ -15,6 +15,9 @@ A possible miss is a typed request whose words are close to a skill's descriptio
 that could use the skill and never loaded it. It is a candidate for review, not a verdict: the
 match compares words, not meaning. Request excerpts go only to the optional --details file, which
 belongs in the ignored agent-skills-workspace/ directory.
+
+Plugins are counted by chat, from Codex logs only. A chat uses a plugin when it reads one of the
+plugin's skills or calls one of its tools. A subagent's use counts for the chat that started it.
 """
 
 from __future__ import annotations
@@ -25,7 +28,8 @@ import math
 import re
 import shutil
 import subprocess
-from collections import Counter
+import tomllib
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -43,6 +47,14 @@ SKILL_FOLDERS = (
     Path.home() / ".codex" / "local" / "skill-groups" / "sources",
     Path.home() / ".codex" / "skills" / ".system",
 )
+CODEX_CONFIG = Path.home() / ".codex" / "config.toml"
+PLUGIN_CACHE = Path.home() / ".codex" / "plugins" / "cache"
+# Plugins from the ChatGPT account aren't in config.toml. Everything in this folder is installed.
+ACCOUNT_PLUGINS = "openai-curated-remote"
+# Plugins that come with the app, and groups made of skills that are already counted one by one.
+SKIPPED_MARKETS = {"openai-bundled", "openai-primary-runtime", "skill-groups"}
+# A connected app's tools are named after the app. One plugin's app goes by another name there.
+APP_NAMES = {"pages": "chatgpt_space"}
 # Messages the runtime adds in the user's turn start with instructions or a tag such as <hook_prompt>,
 # <system-reminder> or <send_user_message_question_reply>. A request that starts with a Markdown link is real.
 INJECTED = re.compile(r"^(?:# AGENTS\.md|<[a-z][a-z0-9_-]*[\s>/])")
@@ -65,6 +77,17 @@ class Skill:
     automatic: bool = True
 
 
+@dataclass(frozen=True)
+class Plugin:
+    identifier: str
+    name: str
+    skills: int
+    # How the names of its tools start, after "mcp__".
+    tools: tuple[str, ...]
+    # When its folder was made here. An update can remake the folder, so it may be older than this.
+    since: str
+
+
 @dataclass
 class Session:
     source: str
@@ -84,6 +107,10 @@ class Session:
     loaded: set[str] = field(default_factory=set)
     named: set[str] = field(default_factory=set)
     served: set[str] = field(default_factory=set)
+    # Plugins the starting skill list included, the plugin skills it read, and the tools it called.
+    plugins: set[str] = field(default_factory=set)
+    plugin_skills: set[tuple[str, str]] = field(default_factory=set)
+    tools: set[str] = field(default_factory=set)
 
 
 def git(directory: Path, *arguments: str) -> str:
@@ -137,6 +164,46 @@ def installed_skills(folders: Iterable[Path] = SKILL_FOLDERS) -> list[Skill]:
             )
             skills[entry.name] = Skill(entry.name, sources[real.parent], header.get("description", ""), automatic)
     return sorted(skills.values(), key=lambda skill: (skill.source, skill.name))
+
+
+def json_file(path: Path) -> dict[str, Any]:
+    return record(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else {}
+
+
+def tool_prefix(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", re.sub(r"\(.*?\)", "", name).lower()).strip("_")
+
+
+def installed_plugins(cache: Path = PLUGIN_CACHE, config: Path = CODEX_CONFIG) -> list[Plugin]:
+    """Every plugin installed in Codex, apart from the ones that come with the app."""
+    settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
+    found = []
+    for folder in sorted(cache.glob("*/*/")):
+        market, identifier = folder.parent.name, f"{folder.name}@{folder.parent.name}"
+        versions = sorted(folder.glob("*/"), key=lambda path: path.stat().st_mtime)
+        listed = market == ACCOUNT_PLUGINS or identifier in record(settings.get("plugins"))
+        if market in SKIPPED_MARKETS or not listed or not versions:
+            continue
+        version = versions[-1]
+        manifest = json_file(version / ".codex-plugin/plugin.json") or json_file(version / ".claude-plugin/plugin.json")
+        servers = manifest.get("mcpServers")
+        if not isinstance(servers, dict):
+            declared = json_file(version / ".mcp.json")
+            servers = declared.get("mcpServers", declared)
+        apps = list(record(json_file(version / ".app.json").get("apps")))
+        shown = str(record(manifest.get("interface")).get("displayName") or "")
+        names = [shown, *apps, folder.name]
+        name = next((name for name in names if name and not name.startswith("app-")), folder.name)
+        tools = {tool_prefix(server) for server in record(servers)}
+        if apps:
+            tools |= {f"codex_apps__{tool_prefix(app)}" for app in [name, *apps]}
+            tools |= {f"codex_apps__{APP_NAMES[folder.name]}"} if folder.name in APP_NAMES else set()
+        status = folder.stat()
+        made = datetime.fromtimestamp(getattr(status, "st_birthtime", status.st_mtime))
+        skills = len(list(version.glob("skills/*/SKILL.md")))
+        label = name if shown else name.replace("-", " ").title()
+        found.append(Plugin(identifier, label, skills, tuple(sorted(tools)), f"{made:%Y-%m-%d}"))
+    return found
 
 
 def text_of(content: Any) -> str:
@@ -221,6 +288,8 @@ SKILL_FILE = re.compile(r"/SKILL\.md")
 # The header a tool prints when it shows a SKILL.md, which finds skills read through a shell loop.
 PRINTED_HEADER = re.compile(r"(?:^|\n)---\nname: [\"']?([a-z0-9-]+)[\"']?\n")
 NAMED_SKILL = re.compile(r"^<skill>\s*<name>(?:[\w-]+:)?([a-z0-9-]+)</name>")
+PLUGIN_SKILL = re.compile(r"plugins/cache/([\w.-]+)/([\w.-]+)/[^/\s\"'\\]+/skills/([\w.-]+)/SKILL\.md")
+CALLED_TOOL = re.compile(r"\btools(?:\.|\[[\"'])mcp__(\w+)")
 LISTED_SKILL = re.compile(r"^- (?:[\w-]+:)?([a-z0-9-]+): (.*?)\s*\(file: ", re.MULTILINE)
 
 
@@ -232,6 +301,24 @@ def codex_metadata(session: Session, payload: dict[str, Any]) -> None:
     session.parent = str(payload.get("parent_thread_id") or "")
     session.repository = repository_name(str(record(payload.get("git")).get("repository_url") or ""))
     session.typed = payload.get("thread_source", "user") == "user" and payload.get("originator") != "codex_exec"
+
+
+def plugin_skills(text: str) -> set[tuple[str, str]]:
+    return {(f"{plugin}@{market}", skill) for market, plugin, skill in PLUGIN_SKILL.findall(text)}
+
+
+def listed_plugins(text: str) -> set[str]:
+    """The plugins in a starting skill list, which shortens each path to an alias for its folder."""
+    folders = dict(re.findall(r"^- `(r\d+)` = `([^`]+)`$", text, re.MULTILINE))
+    paths = (f"{folders.get(alias, '')}/{rest}" for alias, rest in re.findall(r"\(file: (r\d+)/([^)]+)\)", text))
+    return {plugin for path in paths for plugin, _ in plugin_skills(path)}
+
+
+def called_tools(payload: dict[str, Any]) -> set[str]:
+    """Plugin and connector tools a call uses, by themselves or from a script. Naming one in text doesn't count."""
+    called = "__".join(str(payload[key]) for key in ("namespace", "name") if payload.get(key))
+    direct = {called.removeprefix("mcp__")} if called.startswith("mcp__") else set()
+    return direct | set(CALLED_TOOL.findall(str(payload.get("input") or "")))
 
 
 def typed_request(text: str) -> str:
@@ -255,7 +342,9 @@ def codex_session(path: Path, names: list[str], window: Window | None = None) ->
             codex_metadata(session, payload)
         elif kind == "message" and "<skills_instructions>" in line:
             # The starting skill list names every skill's path without loading any.
-            listed = LISTED_SKILL.findall(text_of(payload.get("content")))
+            listing = text_of(payload.get("content"))
+            session.plugins |= listed_plugins(listing)
+            listed = LISTED_SKILL.findall(listing)
             if listed:
                 session.offered = (session.offered or set()) | {name for name, _ in listed}
                 session.described = bool(session.described) or any(text for _, text in listed)
@@ -267,6 +356,7 @@ def codex_session(path: Path, names: list[str], window: Window | None = None) ->
             request = typed_request(text_of(payload.get("content")))
             named = NAMED_SKILL.match(request)
             if named:
+                session.plugin_skills |= plugin_skills(request)
                 session.loaded |= {named.group(1)} & set(names)
                 session.named |= {named.group(1)} & set(names)
             elif request and not INJECTED.match(request):
@@ -274,8 +364,10 @@ def codex_session(path: Path, names: list[str], window: Window | None = None) ->
         elif kind in ("function_call", "custom_tool_call", "local_shell_call"):
             command = str(payload.get("arguments") or payload.get("input") or payload.get("action") or "")
             session.loaded |= shell_reads(command, names)
+            session.tools |= called_tools(payload)
             if SKILL_FILE.search(command) and re.search(READ_COMMANDS, command):
                 reads.add(str(payload.get("call_id", "")))
+                session.plugin_skills |= plugin_skills(command)
         elif str(kind).endswith("_call_output") and payload.get("call_id") in reads:
             output = payload.get("output")
             shown = output if isinstance(output, str) else text_of(output)
@@ -344,6 +436,45 @@ def share_loads(found: list[Session]) -> None:
             parent.served |= session.loaded
             seen.add(parent.identifier)
             parent = chats.get(parent.parent)
+
+
+def plugin_counts(found: list[Session], plugins: list[Plugin]) -> list[dict[str, Any]]:
+    """How many chats had each plugin's skills in their list, and how many used its skills or tools."""
+    parents = {session.identifier: session.parent for session in found if session.identifier}
+
+    def chat(session: Session) -> str:
+        current, seen = session.identifier or str(session.path), set()
+        while parents.get(current) and current not in seen:
+            seen.add(current)
+            current = parents[current]
+        return current
+
+    listed, by_skill, by_tool = (defaultdict[str, set[str]](set) for _ in range(3))
+    for session in found:
+        if not session.active or session.source != "codex":
+            continue
+        for identifier in session.plugins:
+            listed[identifier].add(chat(session))
+        if len(session.loaded | {skill for _, skill in session.plugin_skills}) < SURVEY_SIZE:
+            for identifier, _ in session.plugin_skills:
+                by_skill[identifier].add(chat(session))
+        for plugin in plugins:
+            prefixes = tuple(f"{prefix}_" for prefix in plugin.tools)
+            if any(f"{tool}_".startswith(prefixes) for tool in session.tools):
+                by_tool[plugin.identifier].add(chat(session))
+    return [
+        {
+            "id": plugin.identifier,
+            "name": plugin.name,
+            "skills": plugin.skills,
+            "since": plugin.since,
+            "listed": len(listed[plugin.identifier]),
+            "used": len(by_skill[plugin.identifier] | by_tool[plugin.identifier]),
+            "by skill": len(by_skill[plugin.identifier]),
+            "by tool": len(by_tool[plugin.identifier]),
+        }
+        for plugin in plugins
+    ]
 
 
 STOP_WORDS = frozenset(
@@ -435,6 +566,7 @@ def possible_misses(session: Session, skills: list[Skill], matcher: Matcher) -> 
 
 
 COLUMNS = ("implicit", "explicit", "survey", "authoring", "possible miss")
+PLUGIN_COLUMNS = ("listed", "used", "by skill", "by tool")
 
 
 def report(window: Window) -> dict[str, Any]:
@@ -494,6 +626,7 @@ def report(window: Window) -> dict[str, Any]:
             | {column: counts[skill.name][column] for column in COLUMNS}
             for skill in skills
         ],
+        "plugins": plugin_counts(found, installed_plugins()),
         "details": details,
     }
 
@@ -528,6 +661,9 @@ def main(argv: list[str] | None = None) -> int:
                 source = skill["source"]
                 print(f"\n{source:32}" + "".join(f"{column:>15}" for column in COLUMNS))
             print(f"{skill['name']:32}" + "".join(f"{skill[column]:15}" for column in COLUMNS))
+        print(f"\n{'plugins':32}" + "".join(f"{column:>15}" for column in PLUGIN_COLUMNS))
+        for plugin in sorted(result["plugins"], key=lambda plugin: (-plugin["used"], plugin["id"])):
+            print(f"{plugin['name']:32}" + "".join(f"{plugin[column]:15}" for column in PLUGIN_COLUMNS))
     if args.details:
         args.details.parent.mkdir(parents=True, exist_ok=True)
         args.details.write_text(json.dumps(details, indent=2), encoding="utf-8")
