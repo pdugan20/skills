@@ -238,7 +238,7 @@ class PluginTests(unittest.TestCase):
         listing = (f"- `r0` = `{self.CACHE}/market`\n- `r1` = `{self.CACHE}/market/tracker/2.0/skills`\n"
                    "- design:draw: Draw (file: r0/design/1.0.0/skills/draw/SKILL.md)\n"
                    "- tracker:file: File (file: r1/file/SKILL.md)")
-        search = {"input": "text(ALL_TOOLS.filter(t => t.name == 'mcp__design__open'))"}
+        search = {"input": "text(typeof tools.mcp__design__open, ALL_TOOLS.filter(t => t.name == 'mcp__design__open'))"}
         found = {"input": f"cat README.md; ls {self.CACHE}/market/design/1.0.0/skills/draw/SKILL.md"}
         session = self.session(search, found, listing=listing)
         self.assertEqual(session.plugins, {"design@market", "tracker@market"})

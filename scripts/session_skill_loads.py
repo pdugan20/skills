@@ -290,7 +290,7 @@ SKILL_FILE = re.compile(r"/SKILL\.md")
 PRINTED_HEADER = re.compile(r"(?:^|\n)---\nname: [\"']?([a-z0-9-]+)[\"']?\n")
 NAMED_SKILL = re.compile(r"^<skill>\s*<name>(?:[\w-]+:)?([a-z0-9-]+)</name>")
 PLUGIN_SKILL = re.compile(r"plugins/cache/([\w.-]+)/([\w.-]+)/[^/\s\"'\\]+/skills/([\w.-]+)/SKILL\.md")
-CALLED_TOOL = re.compile(r"\btools(?:\.|\[[\"'])mcp__(\w+)")
+CALLED_TOOL = re.compile(r"\btools(?:\.|\[[\"'])mcp__(\w+)(?:[\"']\])?\s*\(")
 LISTED_SKILL = re.compile(r"^- (?:[\w-]+:)?([a-z0-9-]+): (.*?)\s*\(file: ", re.MULTILINE)
 
 
