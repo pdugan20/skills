@@ -4,8 +4,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-24
+
 ### Added
 
+- [`plan-linear-work`](skills/plan-linear-work/SKILL.md) turns ideas and notes into Linear projects, milestones,
+  issues and status updates. It reads your own Linear rules first, shows a draft before saving, and keeps issues from
+  closing while work is left.
 - `scripts/session_skill_loads.py` counts how many Codex chats used each
   installed plugin, by its skills and by its tools, and how many chats listed
   its skills.
