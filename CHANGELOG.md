@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) now sets up `PRODUCT.md`,
+  `DESIGN.md` and a threat model when a maintained or shipping repository needs them.
+  It asks about users and purpose, and leaves undecided facts marked as undecided. Its
+  inspector reports which of these files exist.
+
 ## [3.10.0] - 2026-12-24
 
 ### Added

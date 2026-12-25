@@ -56,6 +56,10 @@
     "should_trigger": false
   },
   {
+    "query": "I just generated a new SvelteKit app that I plan to maintain. Set up the project docs for it, including what the product is for and a threat model.",
+    "should_trigger": true
+  },
+  {
     "query": "Implement the first onboarding feature in the app we scaffolded yesterday.",
     "should_trigger": false
   },
@@ -112,5 +116,9 @@
     "query": "Create the repository for our new Supabase dashboard and pick only the agent plugins its stack needs.",
     "should_trigger": true,
     "held_out": true
+  },
+  {
+    "query": "Our two-year-old billing service has no PRODUCT.md or threat model. Write both from the existing code.",
+    "should_trigger": false
   }
 ]

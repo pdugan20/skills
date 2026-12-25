@@ -75,6 +75,11 @@ runtime and package-manager choices where applicable, committed lockfiles,
 proportional format/lint/type/test/build checks, and checked-in automation
 required by the profile.
 
+For a maintained or shipping repository, read
+[project documentation](./references/project-docs.md) and add the product, design
+and security files it calls for. Ask the owner about users and purpose instead of
+inventing them.
+
 Make omissions intentional. A prototype may stop at a build and focused check;
 a maintained app needs reproducible setup, dependency automation, and required
 CI; a shipping package needs release metadata and a verified but inert release

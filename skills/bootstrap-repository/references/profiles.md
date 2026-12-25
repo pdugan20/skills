@@ -24,6 +24,9 @@ production service can be `shipping`; a polished public demo can remain
 | Lockfiles | Commit when generated | Required | Required |
 | Root agent instructions | Short project boundaries | Setup, architecture, quality, and safety | Add release and environment boundaries |
 | README | Purpose and runnable quick start | Add commands and important architecture | Add installation, distribution, and release facts |
+| Product context (`PRODUCT.md`) | Omit | Required when people use the product directly | Required when people use the product directly |
+| Design system (`DESIGN.md`) | Omit | Required once an interface has settled values | Required once an interface has settled values |
+| Threat model | Omit | Required for credentials, personal data, or deployments | Required |
 | Quality checks | Build plus the cheapest useful checks | Format, lint, types, tests, and build as applicable | Add package, archive, integration, or deployment validation |
 | One verification command | Recommended | Required | Required and used by CI |
 | Tests | Focused behavior when present | Risk-based automated coverage | Release-critical and compatibility coverage |
