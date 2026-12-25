@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-24
+
 ### Added
 
 - [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) now sets up `PRODUCT.md`,
