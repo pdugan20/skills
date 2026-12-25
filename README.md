@@ -50,10 +50,11 @@ Explore interface directions, capture review evidence, understand existing syste
 
 ### Product Development
 
-Start repositories, run private remote previews, validate ideas, tune mobile interactions, integrate platform experiences, hunt hidden bugs, and deliver production software.
+Start repositories, run private remote previews, plan work, validate ideas, tune mobile interactions, integrate platform experiences, hunt hidden bugs, and deliver production software.
 
 - [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) — Scaffold new repositories with proportional local tooling, CI, conventions, and GitHub policy.
 - [`run-remote-dev-server`](skills/run-remote-dev-server/SKILL.md) — Run an existing project on a remote development host and expose a verified private preview through Tailscale Serve.
+- [`plan-linear-work`](skills/plan-linear-work/SKILL.md) — Turn ideas and notes into Linear projects, milestones, issues and status updates that someone can act on. Pilot.
 - [`feature-spike`](skills/feature-spike/SKILL.md) — Test a feature's value or technical feasibility with a small runnable slice before production investment.
 - [`tune-mobile-client-performance`](skills/tune-mobile-client-performance/SKILL.md) — Trace jittery or late mobile interactions to their causal boundary and verify the smallest supported adjustment.
 - [`integrate-app-intents`](skills/integrate-app-intents/SKILL.md) — Add Apple system experiences without bypassing app-owned data, routing, privacy, or availability boundaries.

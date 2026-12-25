@@ -1,0 +1,72 @@
+[
+  {
+    "query": "Here's a rough idea for a mobile version of the site. Turn it into a Linear project with issues I can look over.",
+    "should_trigger": true
+  },
+  {
+    "query": "Break this feature down into Linear tickets. Each one should be something one person can finish.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write up a Linear issue for the bug I just described.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Can you clean up the description on this Linear project? It's way too long and nobody reads it.",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft this week's status update for the billing project in Linear.",
+    "should_trigger": true
+  },
+  {
+    "query": "Take the notes from yesterday's meeting and put the follow-ups in Linear.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Does this need its own Linear project, or should it just be an issue under the one we have?",
+    "should_trigger": true
+  },
+  {
+    "query": "Add milestones to the migration project so I can see how far along we are.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Pick up LIN-482 and build it.",
+    "should_trigger": false
+  },
+  {
+    "query": "What's still open in Linear for me, and what's blocked?",
+    "should_trigger": false
+  },
+  {
+    "query": "Take this approved feature from spec to a staged rollout across the API and both apps.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Write the release notes for version 2.4 from the merged pull requests.",
+    "should_trigger": false
+  },
+  {
+    "query": "Connect our app to the Linear API so new support tickets show up as issues.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review this pull request and leave comments.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "Write a technical design for moving sessions to Redis.",
+    "should_trigger": false
+  },
+  {
+    "query": "File this as a GitHub issue on the open source repo.",
+    "should_trigger": false,
+    "held_out": true
+  }
+]

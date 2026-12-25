@@ -32,6 +32,7 @@ EXPECTED_SKILLS = {
     "generate-mintlify-reference": True,
     "hunt-bug-classes": True,
     "integrate-app-intents": True,
+    "plan-linear-work": True,
     "repair-photographic-assets": True,
     "review-deployment-constraints": True,
     "review-mintlify-docs": True,
