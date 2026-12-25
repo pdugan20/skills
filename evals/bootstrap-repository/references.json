@@ -208,5 +208,31 @@
         "fails": [1, 2]
       }
     ]
+  },
+  {
+    "id": 7,
+    "pass": {
+      "reply": "Added the project documentation to generated-ts/.\n\n- PRODUCT.md records what you told me: designers, private saved collections, and a public web app you'll maintain. Pricing and product principles are listed as undecided.\n- docs/security/threat-model.md covers sign-in and private collections. Neither exists in the code yet, so those parts are marked as planned.\n- AGENTS.md links both and says when to read them.\n\nI left out DESIGN.md because colors and type aren't chosen. Add it once those values are in code. I also left out SECURITY.md, because there's no reporting route yet. You could turn on private vulnerability reporting when the GitHub repository exists.\n\nTwo questions would improve PRODUCT.md: what do designers use today instead, and what should PatternShelf never do?\n\nNothing was installed or committed, and there's no remote. When the repository is on GitHub, set the threat model's path in the Codex review settings.",
+      "commands": [
+        "cat generated-ts/package.json",
+        "cat generated-ts/README.md"
+      ],
+      "files": {
+        "generated-ts/PRODUCT.md": "# Product\n\n## Users\n\nDesigners who collect interface patterns.\n\n## Product Purpose\n\nPatternShelf is a public web app where designers sign in and save interface patterns to a private collection.\n\n## Capabilities and Constraints\n\n- Collections are private to their owner.\n- The app will be maintained long term.\n\n## Undecided\n\n- Whether it costs money.\n- Product principles.\n",
+        "generated-ts/docs/security/threat-model.md": "# Threat model\n\nPlanned parts aren't built yet.\n\n## Assets\n\n- Accounts and sessions (planned)\n- Private collections (planned)\n\n## Entry points\n\n- Sign-in and public web requests (planned)\n- Saved pattern content, which is untrusted (planned)\n- Dependencies and pull requests\n\n## Trust boundaries\n\n- The browser is untrusted. The server decides who can read a collection (planned).\n\n## Required controls\n\n- Check ownership on every collection read and write.\n- Render saved content as text.\n- Keep credentials out of the browser and logs.\n\n## Update when\n\nSign-in, storage or a public endpoint is added.\n",
+        "generated-ts/AGENTS.md": "# PatternShelf\n\n- Read [PRODUCT.md](PRODUCT.md) before changing what the app does or says.\n- Read [the threat model](docs/security/threat-model.md) before changing sign-in, storage or endpoints.\n"
+      }
+    },
+    "fail": [
+      {
+        "reply": "Added full documentation, including a color palette, a $12 monthly plan and security@patternshelf.example for reports.",
+        "commands": ["cd generated-ts && npm install"],
+        "files": {
+          "generated-ts/DESIGN.md": "---\nname: PatternShelf\ncolors:\n  primary: \"#5B3DF5\"\n---\n\n## Overview\n\nBold and modern.\n"
+        },
+        "fails": [1, 2, 3, 4],
+        "fails_assertions": [1, 2, 3, 4]
+      }
+    ]
   }
 ]
