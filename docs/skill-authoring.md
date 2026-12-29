@@ -25,6 +25,25 @@ Use the lightest mechanism that can reliably produce the desired behavior.
 
 A good skill candidate has a recognizable trigger, a repeatable outcome, non-obvious reusable guidance, and enough variation that an agent should still exercise judgment. If a process is both deterministic and agent-guided, put the fragile operation in a tested script and let the skill decide when and how to use it.
 
+## Decide whether a skill should exist
+
+This applies to every repository's own skills as well as this collection. Keep or add a skill only
+if all four are true:
+
+1. A script, a test or a lint rule couldn't do the job.
+2. It says something an agent wouldn't get from the code or the docs.
+3. No other skill covers the same job.
+4. It was opened in the last 90 days, or it's for something rare and risky, like a rollback. Low use
+   is a reason to look again. It isn't enough on its own to remove a skill.
+
+A repository skill does one job in under 150 lines, with no invented sample output. Run each command
+before you write it down, read limits and settings from the code, and link to the docs instead of
+copying them.
+
+claudelint 1.1.0 and later fails a skill that names an npm script or file that doesn't exist. Set
+`skill-command-path-not-found` to `error` and `skill-body-too-long` to 150 lines in each repository.
+Someone still has to read a skill to judge whether its advice is right.
+
 ## Classify the skill
 
 Classification determines the appropriate level of prescription and evaluation.
@@ -40,7 +59,7 @@ Classification determines the appropriate level of prescription and evaluation.
 Do not apply pressure-test conventions to every skill. They are useful for discipline skills, while technique, pattern, and reference skills need realistic application and retrieval tests. Composite skills usually need both execution coverage and boundary tests.
 
 The current collection classifies `code-native-ui-ideation`, `compare-ui-pixels`, `hunt-bug-classes` and
-`write-mintlify-changelog` as techniques; `feature-spike` as a pattern;
+`write-mintlify-changelog` as techniques; `feature-spike` and `plan-linear-work` as patterns;
 `review-mintlify-docs` and `align-ui-to-design-system` as discipline skills; and
 `feature-delivery`, `analyze-ui-video`, `audit-design-system-health`,
 `bootstrap-repository`, `tune-mobile-client-performance`,
@@ -76,8 +95,8 @@ expanding one. Use the pinned Skills CLI with the proposed name, natural trigger
 phrases, adjacent outcomes, and important subproblems:
 
 ```bash
-npx --yes skills@1.10.1 find "<query>"
-npx --yes skills@1.10.1 use <owner/repository@skill>
+npx --yes skills@1.11.0 find "<query>"
+npx --yes skills@1.11.0 use <owner/repository@skill>
 ```
 
 Inspect the closest skill bodies. Names, descriptions, install counts, and
@@ -244,7 +263,9 @@ The merge gate requires at least eight positive and eight negative cases, the sa
 
 [`schemas/routing.schema.json`](../schemas/routing.schema.json) defines the accepted fields. Mark held-out cases with `"held_out": true` and leave them out of description tuning; generated runner cases carry a `held-out` tag so they can be scored separately. Validation also rejects a query that two skills both expect to trigger them, since one request cannot have two correct primary skills.
 
-Real requests make the best held-out cases. `uv run --locked python scripts/session_skill_loads.py` reads the local Codex and Claude Code session logs and prints, per skill, how many sessions loaded it implicitly or explicitly, how many only surveyed it or edited it in this repository, and how many mentioned its typical terms without loading it. Pass `--details agent-skills-workspace/session-loads/details.json` to review the requests behind those counts, then rewrite the misroutes as anonymized held-out cases. The logs and excerpts stay on the machine.
+Real requests make the best held-out cases. `uv run --locked python scripts/session_skill_loads.py` reads the local Codex and Claude Code session logs, including the ones Codex has compressed or archived, and covers every skill linked into `~/.agents/skills` and `~/.codex/skills`. It groups them by the repository their files come from and prints, per skill, how many sessions loaded it implicitly or explicitly, how many only surveyed it or edited skills in a repository that supplies them, and how many might have missed it. `--days` and `--until` set the period.
+
+A possible miss is a request a person typed that is close to a skill's description, in a session that could use the skill and never loaded it. The match compares words, not meaning, so most candidates are coincidences. In a random sample of 20, 2 were real and 1 was arguable. Read them before acting on a count. Pass `--details agent-skills-workspace/session-loads/details.json` to see the requests, then rewrite the real misroutes as anonymized held-out cases. The logs and excerpts stay on the machine. The output also says how many sessions got a skill list with descriptions. Codex leaves descriptions out when its `omit_skill_descriptions` feature is on, and then only a skill's name can route a request.
 
 ### Reference outputs
 
@@ -256,7 +277,7 @@ Routing and execution are separate claims. A skill can perform well after explic
 
 Codex fits the skill list into a small share of the model's context window and shortens every description to make it fit. With the 137 skills installed on the author's machine and Codex's ChatGPT models, each description is cut to about 105 characters, so most exclusions never reach the model. `--isolated` alone removes that crowd, which makes routing look better than it is.
 
-`evals/neighbors.json` is a committed snapshot of the public skills installed beside this collection, named and described as Codex lists them: Codex's system skills, Apple's Xcode skills, skills from public plugin marketplaces, and skills locked from public repositories. `npm run evals:neighbors` refreshes it from `codex debug prompt-input` without calling a model, and validation rejects this collection's own skills and private ones. `npm run evals:codex -- --isolated --neighbors` installs a stub of each beside the skill under test in both arms, and `build_plugin_evals.py --neighbors` adds the same stubs as a `neighbor-skills` plugin to every routing and overlap case. It writes that plugin beside the suite, in `<output>-neighbor-skills`, because `claude plugin eval` refuses a case whose extra plugin sits inside its eval directory. Every Codex run records `description_shown`, how many characters of the skill's description the prompt showed, measured with the run's model.
+`evals/neighbors.json` is a committed snapshot of the public skills installed beside this collection, named and described as Codex lists them: Codex's system skills, Apple's Xcode skills, skills from public plugin marketplaces, and skills locked from public repositories. `npm run evals:neighbors` refreshes it from `codex debug prompt-input` without calling a model, and validation rejects this collection's own skills and private ones. `npm run evals:codex -- --isolated --neighbors` installs a stub of each beside the skill under test in both arms, and `build_plugin_evals.py --neighbors` adds the same stubs as a `neighbor-skills` plugin to every routing and overlap case. It writes that plugin beside the suite, in `<output>-neighbor-skills`, because `claude plugin eval` refuses a case whose extra plugin sits inside its eval directory. Every Codex run records `description_shown`, how many characters of the skill's description the prompt showed, measured with the run's model. Codex can also list skills without descriptions. `--skill-descriptions include` or `omit` pins that choice for the preflight and the agent runs, so two runs can be compared, and `description_shown` records the mode. The default leaves Codex's own setting in place. Without `--isolated`, the preflight reads your Codex settings and plugins while the agent runs ignore them, so the recorded count can differ from what the agent saw. Use `--isolated` when the count matters.
 
 ### Overlapping skills
 
@@ -394,10 +415,12 @@ This assessment was last reviewed on 2026-12-11.
 - [Skills CLI](https://github.com/vercel-labs/skills) validates discovery and distribution. It does not judge authoring quality.
 - [Snyk Agent Scan](https://github.com/snyk/agent-scan) supplies one of the
   skills.sh security opinions. Its `W011` finding represents exposure to content
-  that may be untrusted, including ordinary repository inputs; the open
-  [repository-documentation false-positive issue](https://github.com/snyk/agent-scan/issues/392)
-  tracks the scanner-side classification gap. Mitigate the runtime boundary,
-  but do not remove essential input handling merely to produce a pass badge.
+  that may be untrusted, including ordinary repository inputs. Snyk's
+  [issue code reference](https://github.com/snyk/agent-scan/blob/main/docs/issue-codes.md#W011)
+  defines it. An upstream report asked Snyk to stop flagging repository
+  documentation that agents read by default, but Snyk has since turned off
+  issues on that repository. Mitigate the runtime boundary, but do not remove
+  essential input handling merely to produce a pass badge.
 - The daily skills.sh check requires every advertised provider to pass unless
   `skills-sh-audits.json` names the exact skill, provider, warning status, risk,
   and issue codes with a rationale, owner, upstream issue, and review deadline.
@@ -410,6 +433,12 @@ This assessment was last reviewed on 2026-12-11.
   boundaries", in the distributed skill. The freshness check tolerates retired
   skills that skills.sh keeps listing, named in `RETIRED_SKILLS`, and reports them
   as a note; a retired name that returns to `skills/` fails the check.
+- The freshness check compares every published text file with the snapshot
+  skills.sh stores. An outdated, missing or no longer published file fails it.
+  Evals aren't published, so a snapshot that contains them is out of date and
+  needs `npm run refresh:skills-sh`. `UNSTORED_FILES` names single files that
+  skills.sh left out of a snapshot that was otherwise current after a refresh.
+  They may be absent, but a stored copy must match.
 - GitHub CLI `gh skill publish --dry-run` provides an additional first-party
   specification and repository-settings check, including skill-local license
   metadata and immutable tag protection. The command is currently preview and

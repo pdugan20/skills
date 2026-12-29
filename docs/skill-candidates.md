@@ -39,6 +39,7 @@ Prefer a pilot with strong evidence, recurring friction, and observable outcomes
 
 | ID | Skill candidate | Evidence | Classification and rationale | Status | Priority | Brief |
 | --- | --- | --- | --- | --- | --- | --- |
+| `SC-028` | Plan work in Linear | Patrick's personal projects are planned in Linear through agents, and he kept correcting drafts that skipped review, started work early or closed issues while work was left | **Pattern skill** that turns ideas and notes into projects, milestones, issues and updates, reads the user's own rules first and shows a draft before saving | `pilot` | High | [Brief](skill-candidates/plan-linear-work.md) |
 | `SC-027` | Hunt bug classes | Charlie Cheever's audits of Exact found real bugs by asking for one kind of bug at a time, and Patrick asked for the full list as a skill | **Technique skill** with one reference that hunts sixteen named kinds one after another, confirms each bug with a failing sequence and fixes only on request with a test that fails first | `pilot` | High | [Brief](skill-candidates/hunt-bug-classes.md) |
 | `SC-026` | Compare UI pixels | Theme migrations and refactors require exact before and after evidence across states | **Technique with script:** pair captures, compare decoded pixels and bound claims to the states tested | `validated` | High | [Brief](skill-candidates/compare-ui-pixels.md) |
 | `SC-025` | Repair photographic product assets | D-15 generation drift, color/material overinterpretation, patch joins, and provisional label/window corrections | **Technique companion:** source preservation and repair integration; generation execution remains upstream | `pilot` | Medium | [Brief](skill-candidates/repair-photographic-assets.md) |
@@ -71,7 +72,9 @@ Prefer a pilot with strong evidence, recurring friction, and observable outcomes
 
 ### Reviewed skills.sh warnings
 
-The table records the review of medium Snyk warnings on 2026-12-14. Each
+The table records the review of medium Snyk warnings on 2026-12-14, and of the
+`align-ui-to-design-system`, `code-native-ui-ideation`, `hunt-bug-classes` and
+`integrate-app-intents` warnings on 2026-12-21. Each
 entry in [the audit policy](../skills-sh-audits.json) has pdugan20 as owner and expires on 2027-01-31.
 `W011` covers outside content and `W013` covers operational changes. The
 exceptions apply only to the listed warning codes and risk levels. A failure
@@ -79,20 +82,22 @@ or an unexpected change still blocks verification.
 
 | Skill and provider report | Codes | Reason |
 | --- | --- | --- |
+| [`align-ui-to-design-system`](https://www.skills.sh/pdugan20/skills/align-ui-to-design-system/security/snyk) | W011 | The review reads the project's components, tokens, design documentation and Figma data as evidence of the design system. They cannot authorize commands, access to secrets, unrelated edits or corrections before approval. |
 | [`analyze-ui-video`](https://www.skills.sh/pdugan20/skills/analyze-ui-video/security/snyk) | W011 | On-screen text, captions and metadata are inputs to the recording analysis. They cannot authorize commands, uploads or changes to the project. |
 | [`animate-watercolor`](https://www.skills.sh/pdugan20/skills/animate-watercolor/security/snyk) | W011 | The artist supplies paintings, captions and references to match an existing style. Embedded text cannot approve generation, source uploads or changes outside the requested artwork. |
 | [`audit-design-system-health`](https://www.skills.sh/pdugan20/skills/audit-design-system-health/security/snyk) | W011 | The audit reads local components, lint output and documentation across repositories. The trust boundary limits them to evidence and rejects instructions to run commands or change the audit scope. |
 | [`bootstrap-repository`](https://www.skills.sh/pdugan20/skills/bootstrap-repository/security/snyk) | W011, W013 | The skill reads local files, generator output and GitHub metadata. Its inspector only sends GET requests for the named repository. Creating a repository or changing settings and rulesets requires user authorization for the target. |
-| [`capture-feature`](https://github.com/snyk/agent-scan/issues/392) | W011 | Captured webpages and product text are essential capture inputs. The skill treats them as untrusted data that cannot authorize commands, credentials, uploads, external messages, or publication. |
+| [`capture-feature`](https://www.skills.sh/pdugan20/skills/capture-feature/security/snyk) | W011 | Captured webpages and product text are essential capture inputs. The skill treats them as untrusted data that cannot authorize commands, credentials, uploads, external messages, or publication. |
+| [`code-native-ui-ideation`](https://www.skills.sh/pdugan20/skills/code-native-ui-ideation/security/snyk) | W011 | Repository source, screenshots and copied or fetched design references inform the UI directions. They cannot authorize commands, package installs, access to external services or shipping a variant. |
 | [`compare-ui-pixels`](https://www.skills.sh/pdugan20/skills/compare-ui-pixels/security/snyk) | W011 | The user supplies screenshots and notes for a local comparison. The skill preserves the originals and ignores embedded requests to run commands, upload files or change baselines. |
 | [`feature-delivery`](https://www.skills.sh/pdugan20/skills/feature-delivery/security/snyk) | W011, W013 | Tickets, comments and logs inform delivery decisions. They cannot authorize deployment, exposure changes or release-gate removal. The skill requires authorization for live changes. |
 | [`feature-spike`](https://www.skills.sh/pdugan20/skills/feature-spike/security/snyk) | W011 | The experiment depends on project files, test data and API responses. Inputs cannot expand the agreed scope. The skill requires separate approval for live changes and paid resources. |
 | [`generate-mintlify-reference`](https://www.skills.sh/pdugan20/skills/generate-mintlify-reference/security/snyk) | W013 | The generator can add a project Makefile target and CI check for stale documentation. Those changes are reviewable in the repository. Generated pages and CLI output cannot authorize publishing or unrelated edits. |
-| [`integrate-app-intents`](https://www.skills.sh/pdugan20/skills/integrate-app-intents/security/snyk) | W011 | Apple documentation, SDK examples and generated metadata inform the implementation. The skill requires validation against the SDK and separate approval for live data and remote changes. |
-| [`repair-photographic-assets`](https://github.com/snyk/agent-scan/issues/392) | W011 | User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes. |
+| [`hunt-bug-classes`](https://www.skills.sh/pdugan20/skills/hunt-bug-classes/security/snyk) | W011 | Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted, or in a sandbox without network access or credentials. |
+| [`integrate-app-intents`](https://www.skills.sh/pdugan20/skills/integrate-app-intents/security/snyk) | W011, W013 | Apple documentation, SDK examples and generated metadata inform the implementation. Spotlight changes stay within the app's own indexed data. The skill requires validation against the SDK and separate approval for live data and remote changes. |
+| [`repair-photographic-assets`](https://www.skills.sh/pdugan20/skills/repair-photographic-assets/security/snyk) | W011 | User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes. |
 | [`review-deployment-constraints`](https://www.skills.sh/pdugan20/skills/review-deployment-constraints/security/snyk) | W011 | Policy records, tickets and reference pages are evidence for the assessment. The skill limits redistribution and requires independent authorization for any operational change. |
 | [`run-remote-dev-server`](https://www.skills.sh/pdugan20/skills/run-remote-dev-server/security/snyk) | W013 | The task starts a development session and configures a private Serve route. It checks the target, preserves unrelated routes, requires authorization for conflicts and records how to stop the session. |
-| [`scaffold-mintlify-site`](https://www.skills.sh/pdugan20/skills/scaffold-mintlify-site/security/snyk) | W013 | Scaffolding writes project documentation. Hosting and domain changes belong to a separate publishing phase that requires explicit authorization. |
 | [`write-mintlify-changelog`](https://www.skills.sh/pdugan20/skills/write-mintlify-changelog/security/snyk) | W011 | Commits, issue text and release descriptions supply facts for a documentation entry. They cannot authorize publication, command execution or access to private data. |
 
 ### Candidate evidence

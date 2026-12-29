@@ -160,6 +160,15 @@ strict = true
                 ["CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md"],
             )
 
+    def test_reports_product_design_and_security_documents(self) -> None:
+        module = load_script(self)
+        documents = [".github/SECURITY.md", "DESIGN.md", "PRODUCT.md", "docs/security/threat-model.md"]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for document in documents:
+                write(root, document)
+            self.assertEqual(module.inspect_local(root)["documentation"], documents)
+
     def test_reports_swift_project_sources_without_inventing_policy(self) -> None:
         module = load_script(self)
         with tempfile.TemporaryDirectory() as temporary:

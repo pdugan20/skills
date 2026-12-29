@@ -50,10 +50,15 @@ RUNTIME_PIN_FILES = (
 DOCUMENTATION_FILES = (
     "CHANGELOG.md",
     "CONTRIBUTING.md",
+    "DESIGN.md",
     "LICENSE",
     "LICENSE.md",
+    "PRODUCT.md",
     "README.md",
     "SECURITY.md",
+    ".github/SECURITY.md",
+    "docs/SECURITY.md",
+    "docs/security/threat-model.md",
 )
 INSTRUCTION_FILES = ("AGENTS.md", "CLAUDE.md")
 

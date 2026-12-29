@@ -1,0 +1,6 @@
+interface:
+  display_name: "Plan Linear Work"
+  short_description: "Turn ideas and notes into Linear projects and issues"
+  default_prompt: "Use $plan-linear-work to turn these notes into a Linear project I can review."
+policy:
+  allow_implicit_invocation: true

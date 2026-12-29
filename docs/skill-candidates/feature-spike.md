@@ -395,6 +395,28 @@ The evaluation work in this brief is complete. Any future change to
 `SKILL.md` should rerun the suite with and without `--isolated` and compare
 against these tables.
 
+### Description mode, 2026-12-21
+
+Codex CLI 0.178.0 lists skills without descriptions unless
+`omit_skill_descriptions` is off. `--skill-descriptions` replayed routing cases
+7 and 16 in each mode with `--isolated --neighbors`, five fresh turns per cell,
+one process at a time. The same `SKILL.md` was used throughout. Every counted
+load printed the skill's contents in the recorded events.
+
+| Model | Mode | Characters shown | Case 7 loaded (should) | Case 16 loaded (shouldn't) |
+| --- | --- | --- | --- | --- |
+| `gpt-6-luna` | include | 108 | 5/5 | 0/5 |
+| `gpt-6-luna` | omit | 0 | 3/5 | 0/5 |
+| `gpt-6-luna` | default | 0 | 3/5 | 0/5 |
+| `gpt-6-astra` | include | 108 | 5/5 | 0/5 |
+| `gpt-6-astra` | omit | 0 | 5/5 | 2/5 |
+| `gpt-6-astra` | default | 0 | 5/5 | 2/5 |
+
+With descriptions listed, all 20 turns were correct. Without them, 32 of 40 were.
+The description stays as it is, because it already routes both cases when Codex
+shows it, and new wording can't help when Codex hides it. Five turns per cell is
+a small sample, and two cases don't measure the whole routing suite.
+
 ### Release evidence
 
 - Patrick Skills

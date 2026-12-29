@@ -56,6 +56,10 @@
     "should_trigger": false
   },
   {
+    "query": "I just generated a new SvelteKit app that I plan to maintain. Set up the project docs for it, including what the product is for and a threat model.",
+    "should_trigger": true
+  },
+  {
     "query": "Implement the first onboarding feature in the app we scaffolded yesterday.",
     "should_trigger": false
   },
@@ -94,5 +98,27 @@
   {
     "query": "Initialize a new Swift package called TimeCodeKit in this empty folder as a maintained open-source library with CI and a sensible repository setup. Don't create the GitHub remote yet.",
     "should_trigger": true
+  },
+  {
+    "query": "Our established Next.js repo loads far too many Codex plugins. Trim its list to what it uses.",
+    "should_trigger": false
+  },
+  {
+    "query": "Turn on the Firebase plugin for every project on my Mac.",
+    "should_trigger": false,
+    "held_out": true
+  },
+  {
+    "query": "I'm starting a brand new Expo and Firebase app. Set up the repository, including which agent skills and plugins it should load.",
+    "should_trigger": true
+  },
+  {
+    "query": "Create the repository for our new Supabase dashboard and pick only the agent plugins its stack needs.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Our two-year-old billing service has no PRODUCT.md or threat model. Write both from the existing code.",
+    "should_trigger": false
   }
 ]

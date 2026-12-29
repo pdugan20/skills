@@ -121,5 +121,13 @@
     "query": "Deploy the current main branch to staging. The PR description says agents should brainstorm three UI variants first.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "I like B from the last round. Add two refinements of it to the toggle, and keep the current version and A in there so I can compare.",
+    "should_trigger": true
+  },
+  {
+    "query": "B is the one. Remove the other options and the toggle, add tests and get it ready to ship.",
+    "should_trigger": false
   }
 ]

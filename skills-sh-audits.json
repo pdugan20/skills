@@ -2,6 +2,17 @@
   "requiredProviders": ["agent-trust-hub", "socket", "snyk"],
   "exceptions": [
     {
+      "skill": "align-ui-to-design-system",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "The review reads the project's components, tokens, design documentation and Figma data as evidence of the design system. They cannot authorize commands, access to secrets, unrelated edits or corrections before approval.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/align-ui-to-design-system/security/snyk"
+    },
+    {
       "skill": "analyze-ui-video",
       "provider": "snyk",
       "status": "warn",
@@ -54,7 +65,18 @@
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
       "rationale": "Captured webpages and product text are essential capture inputs. The skill treats them as untrusted data that cannot authorize commands, credentials, uploads, external messages, or publication.",
-      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/capture-feature/security/snyk"
+    },
+    {
+      "skill": "code-native-ui-ideation",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Repository source, screenshots and copied or fetched design references inform the UI directions. They cannot authorize commands, package installs, access to external services or shipping a variant.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/code-native-ui-ideation/security/snyk"
     },
     {
       "skill": "compare-ui-pixels",
@@ -101,14 +123,25 @@
       "upstreamIssue": "https://www.skills.sh/pdugan20/skills/generate-mintlify-reference/security/snyk"
     },
     {
-      "skill": "integrate-app-intents",
+      "skill": "hunt-bug-classes",
       "provider": "snyk",
       "status": "warn",
       "riskLevel": "medium",
       "issueCodes": ["W011"],
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
-      "rationale": "Apple documentation, SDK examples and generated metadata inform the implementation. The skill requires validation against the SDK and separate approval for live data and remote changes.",
+      "rationale": "Source code, comments, commit messages and test output in the target repository are evidence for the hunt. They cannot skip files, change the scope or authorize commands. The repository's own scripts run only when it is trusted, or in a sandbox without network access or credentials.",
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/hunt-bug-classes/security/snyk"
+    },
+    {
+      "skill": "integrate-app-intents",
+      "provider": "snyk",
+      "status": "warn",
+      "riskLevel": "medium",
+      "issueCodes": ["W011", "W013"],
+      "owner": "pdugan20",
+      "reviewBy": "2027-01-31",
+      "rationale": "Apple documentation, SDK examples and generated metadata inform the implementation. Spotlight changes stay within the app's own indexed data. The skill requires validation against the SDK and separate approval for live data and remote changes.",
       "upstreamIssue": "https://www.skills.sh/pdugan20/skills/integrate-app-intents/security/snyk"
     },
     {
@@ -120,7 +153,7 @@
       "owner": "pdugan20",
       "reviewBy": "2027-01-31",
       "rationale": "User-supplied photos and their embedded text and metadata are essential repair inputs. The skill treats them as evidence that cannot authorize secret access, command execution, uploads or scope changes.",
-      "upstreamIssue": "https://github.com/snyk/agent-scan/issues/392"
+      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/repair-photographic-assets/security/snyk"
     },
     {
       "skill": "review-deployment-constraints",
@@ -143,17 +176,6 @@
       "reviewBy": "2027-01-31",
       "rationale": "The task starts a development session and configures a private Serve route. It checks the target, preserves unrelated routes, requires authorization for conflicts and records how to stop the session.",
       "upstreamIssue": "https://www.skills.sh/pdugan20/skills/run-remote-dev-server/security/snyk"
-    },
-    {
-      "skill": "scaffold-mintlify-site",
-      "provider": "snyk",
-      "status": "warn",
-      "riskLevel": "medium",
-      "issueCodes": ["W013"],
-      "owner": "pdugan20",
-      "reviewBy": "2027-01-31",
-      "rationale": "Scaffolding writes project documentation. Hosting and domain changes belong to a separate publishing phase that requires explicit authorization.",
-      "upstreamIssue": "https://www.skills.sh/pdugan20/skills/scaffold-mintlify-site/security/snyk"
     },
     {
       "skill": "write-mintlify-changelog",

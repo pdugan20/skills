@@ -4,12 +4,81 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-24
+
+### Added
+
+- [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) now sets up `PRODUCT.md`,
+  `DESIGN.md` and a threat model when a maintained or shipping repository needs them.
+  It asks about users and purpose, and leaves undecided facts marked as undecided. Its
+  inspector reports which of these files exist.
+
+## [3.10.0] - 2026-12-24
+
+### Added
+
+- [`plan-linear-work`](skills/plan-linear-work/SKILL.md) turns ideas and notes into Linear projects, milestones,
+  issues and status updates. It reads your own Linear rules first, shows a draft before saving, and keeps issues from
+  closing while work is left.
+- `scripts/session_skill_loads.py` counts how many Codex chats used each
+  installed plugin, by its skills and by its tools, and how many chats listed
+  its skills.
+
+## [3.9.1] - 2026-12-23
+
 ### Fixed
 
+- Removed `release-notes-helper` from the skills that installers list. It was an unsafe sample used to test
+  `bootstrap-repository`, and 3.9.0 exposed it by mistake. Its addresses don't resolve. Don't install it.
+  Validation now fails when a file named `SKILL.md` sits outside `skills/`.
+
+## [3.9.0] - 2026-12-23
+
+### Added
+
+- [`bootstrap-repository`](skills/bootstrap-repository/SKILL.md) now picks skills
+  and plugins for a new repository. It suggests what the stack needs, waits for the
+  owner's answer, and saves the picks in the repository's own settings.
+
+- The Codex evaluator takes `--skill-descriptions {default,include,omit}` to
+  list skills with or without their descriptions in both the preflight and the
+  agent runs. `results.json` records the mode beside the visible character
+  count. The default keeps Codex's own setting.
+
+- `scripts/session_skill_loads.py` covers every installed skill, grouped by
+  the repository it comes from. It lists requests that resemble a skill's
+  description but didn't load it, as candidates to review, and replaces the
+  hand-written terms. `--until` sets the end of the period and `--json` prints
+  counts for other tools.
+
+### Fixed
+
+- `scripts/session_skill_loads.py` reads compressed and archived Codex logs,
+  which it used to skip. It also counts skills that Codex inserts when a
+  request names them, and skills read through a shell loop.
 - The Codex evaluator reads catalogs with or without descriptions. It checks
   which copy is visible before scoring and stops on incomplete listings.
   Neighbor snapshots still request descriptions and keep the previous file
   when public entries are ambiguous or missing descriptions.
+- [`repair-photographic-assets`](skills/repair-photographic-assets/SKILL.md)
+  links to Adobe's current page on non-destructive editing. The old page was
+  removed.
+- Replaced links to a Snyk issue that no longer opens with Snyk's issue code
+  reference and the skills.sh reports.
+
+### Changed
+
+- [`code-native-ui-ideation`](skills/code-native-ui-ideation/SKILL.md) now
+  has agents review their options before sharing them. They open the references
+  the user supplied, look at every option running, fix or drop broken, weak and
+  near-identical ones, and say what was dropped. The current version and earlier
+  options stay in the switcher under the same names, and an unsettled visual
+  style is agreed on a still frame before motion is built.
+- [`code-native-ui-ideation`](skills/code-native-ui-ideation/SKILL.md) variants
+  must look and read like the shipped product, without "preview", "local",
+  "mock", "draft" or "unsaved" labels or disabled "coming later" controls. The
+  switcher is the only exception. Four new execution cases cover both changes.
+- Updated the pinned Skills CLI to 1.11.0 and uv to 0.13.15.
 
 ## [3.8.2] - 2026-12-15
 

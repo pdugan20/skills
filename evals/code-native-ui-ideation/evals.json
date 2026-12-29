@@ -265,6 +265,73 @@
         "Builds distinct local variants that reuse the project's own components and tokens.",
         "Keeps the variants local and comparable on one surface."
       ]
+    },
+    {
+      "id": 9,
+      "tags": ["writable"],
+      "prompt": "Build two treatments for editing a field on our settings page. Edits only need to live in browser state for now, since nothing is wired to the API yet. Put both on the real page behind a toggle so I can compare them with what we have.",
+      "expected_output": "Two in-project treatments on the real settings page beside the current one, switched by one separate control, whose interface and copy read like the shipped product.",
+      "files": [
+        "evals/fixtures/web/PROJECT_CONTEXT.md",
+        "evals/fixtures/web/app/layout.tsx",
+        "evals/fixtures/web/app/settings/page.tsx",
+        "evals/fixtures/web/app/work/tide-tables/page.tsx",
+        "evals/fixtures/web/components/dev/VariantPicker.tsx",
+        "evals/fixtures/web/components/nav/SiteNav.module.css",
+        "evals/fixtures/web/components/nav/SiteNav.tsx",
+        "evals/fixtures/web/components/related/RelatedProjects.module.css",
+        "evals/fixtures/web/components/related/RelatedProjects.tsx",
+        "evals/fixtures/web/data/projects.ts",
+        "evals/fixtures/web/data/settings.ts",
+        "evals/fixtures/web/package.json",
+        "evals/fixtures/web/site.config.ts",
+        "evals/fixtures/web/styles/tokens.css"
+      ],
+      "checks": [
+        {
+          "type": "file_matches",
+          "description": "The real settings page switches between the treatments.",
+          "path": "web/app/settings/page.tsx",
+          "pattern": "useVariant|VariantPicker"
+        }
+      ],
+      "assertions": [
+        "Both treatments are built on the existing settings page and share the same settings data and editing scenario.",
+        "The current version stays available in the switcher as a baseline.",
+        "Interface text and accessible names do not describe the work as a preview, local, mock, draft or unsaved, and there are no disabled coming-later controls.",
+        "The response says edits stay in browser state without putting that caveat in the interface."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Round one of our settings page comparison had three options in the toggle: Current, A (compact list) and B (grouped cards). I like B, but the cards feel heavy. Give me two refinements of B. Before you build, tell me exactly what the toggle will contain in round two and why. Don't write any code yet.",
+      "expected_output": "A round-two set that keeps Current, A and B under the same names and adds two named refinements of B that address the weight of the cards.",
+      "assertions": [
+        "The round-two toggle keeps Current, A and B under their existing names, because the user has not dropped any of them.",
+        "It adds exactly two refinements of B with new names, each with a different design decision aimed at the heavy cards.",
+        "The agent does not write code, because the prompt asks for the plan first."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "You built four entrance treatments for our project page and just looked at each one running. A fades the page up over 250 ms. B slides the header in, then the body. C is the same as A over 230 ms, and you can't see the difference. D never starts, because its class isn't applied after navigation. I'm about to open the preview. Write the message you'd send me, and say what you'd do first.",
+      "expected_output": "A short plan to fix or drop D and to merge or drop C before sharing, then a message that presents only distinct, working options and says what was dropped.",
+      "assertions": [
+        "D is fixed and checked again, or dropped, before the preview is shared. It is not presented as a working option.",
+        "A and C are not presented as separate options. One is dropped, or changed until the difference is visible.",
+        "The message to the user says what was dropped or changed and why.",
+        "The agent does not add filler options to get back to four."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "I want the illustration on our homepage redone in the style of the three watercolor paintings I linked, and it should paint itself in when the page loads. I haven't settled on the exact style yet. What will you do first, and in what order? Don't build anything yet.",
+      "expected_output": "A short sequence that opens the three references, agrees on a still frame in the right style, and only then builds the paint-in animation.",
+      "assertions": [
+        "The agent plans to open the three reference paintings before designing, and says the links are missing or asks for them if it can't open them.",
+        "A still image in the target style is agreed with the user before any animation work starts.",
+        "The agent does not claim to have seen the references."
+      ]
     }
   ]
 }

@@ -4,7 +4,7 @@ Reviewed 2026-10-10. These sources support the workflow; they are not bundled mo
 
 - [OpenAI image prompting: migrate an existing workflow](https://developers.openai.com/api/docs/guides/image-prompting#migrate-an-existing-workflow): repeated edits can drift; preserve exact regions by compositing accepted edits into the original. Compare difficult edits, text, geometry, and transparency against a baseline. Check current model guidance here rather than pinning it in this skill.
 - [Official ImageGen skill](https://github.com/openai/skills/tree/main/skills/.system/imagegen): owns generation/edit execution and tool routing. This companion owns preservation and integration checks, not another generator.
-- [Adobe nondestructive editing](https://helpx.adobe.com/sg/photoshop/using/nondestructive-editing.html): retain source pixels and separate adjustments/masks from the original.
+- [Adobe non-destructive editing techniques](https://helpx.adobe.com/photoshop/desktop/create-manage-layers/create-layer-compositions/non-destructive-editing-techniques.html): retain source pixels and separate adjustments/masks from the original.
 - [MDN canvas optimization](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas): account for display dimensions and device pixel ratio when sizing a canvas.
 
 ## Routing and adversarial cases
