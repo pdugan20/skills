@@ -114,6 +114,23 @@ class DetectionTests(unittest.TestCase):
         later = (datetime(2027, 1, 1, tzinfo=UTC), datetime(2027, 1, 8, tzinfo=UTC))
         self.assertFalse(loads.codex_session(path, NAMES, later).active)
 
+    def test_the_list_count_covers_chats_that_started_in_the_window(self) -> None:
+        window = (datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 8, tzinfo=UTC))
+
+        def chat(started: str, description: str) -> loads.Session:
+            listing = f"<skills_instructions>\n- feature-spike: {description}(file: /x/SKILL.md)"
+            start: dict[str, object] = {"type": "session_meta", "payload": {"id": started, "timestamp": started}}
+            later = self.message("Hello") | {"timestamp": "2026-12-05T00:00:00Z"}
+            path = self.write_log([start, self.message(listing, "developer"), later])
+            return loads.codex_session(path, NAMES, window)
+
+        found = [chat("2026-11-20T00:00:00Z", ""), chat("2026-12-02T00:00:00Z", "Build a spike. " * 10),
+                 chat("2026-12-03T00:00:00Z", "Build a spi ")]
+        installed = patch.multiple(loads, installed_skills=lambda: [], installed_plugins=lambda: [])
+        with installed, patch.object(loads, "sessions", return_value=found):
+            result = loads.report(window)
+        self.assertEqual((result["listed"], result["described"], result["shortened"]), (2, 2, 1))
+
     def test_odd_lines_are_skipped(self) -> None:
         path = self.write_log([self.message("Prove the importer can work")])
         odd = ['[1, "message"]', '{"payload": "message"}', '{"message": "text", "type": "user"}', "{", ""]
@@ -130,7 +147,7 @@ class DetectionTests(unittest.TestCase):
         self.addCleanup(lambda: os.environ.pop("TZ") if zone is None else os.environ.update(TZ=zone))
         os.environ["TZ"] = "America/Los_Angeles"
         time.tzset()
-        empty = {"sessions": Counter(), "described": 0, "listed": 0, "skills": [], "plugins": [],
+        empty = {"sessions": Counter(), "described": 0, "listed": 0, "shortened": 0, "skills": [], "plugins": [],
                  "details": []}
         installed = patch.object(shutil, "which", return_value="/usr/bin/zstd")
         with installed, patch.object(loads, "report", return_value=empty) as report, redirect_stdout(io.StringIO()):
