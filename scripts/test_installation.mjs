@@ -52,7 +52,7 @@ try {
     npxCommand,
     [
       "--yes",
-      "skills@1.11.0",
+      "skills@1.12.2",
       "add",
       repositoryRoot,
       "--agent",
