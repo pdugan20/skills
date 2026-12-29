@@ -95,8 +95,8 @@ expanding one. Use the pinned Skills CLI with the proposed name, natural trigger
 phrases, adjacent outcomes, and important subproblems:
 
 ```bash
-npx --yes skills@1.11.0 find "<query>"
-npx --yes skills@1.11.0 use <owner/repository@skill>
+npx --yes skills@1.12.2 find "<query>"
+npx --yes skills@1.12.2 use <owner/repository@skill>
 ```
 
 Inspect the closest skill bodies. Names, descriptions, install counts, and
