@@ -60,6 +60,8 @@ APP_NAMES = {"pages": "chatgpt_space"}
 INJECTED = re.compile(r"^(?:# AGENTS\.md|<[a-z][a-z0-9_-]*[\s>/])")
 # Motion and release work can load several skills at once, so only a wide read is a survey.
 SURVEY_SIZE = 9
+# Codex shortens descriptions to fit a long list. Below this average, little more than the name is left.
+SHORT_DESCRIPTION = 100
 # How close a request must be to a description, from 0 to 1, and how many words they must share. At these
 # settings, checked on 60 days of logs, the closest skill had really loaded in about a third of matches.
 MATCH_SCORE = 0.13
@@ -100,6 +102,10 @@ class Session:
     typed: bool = True
     # Whether anything happened inside the reporting window.
     active: bool = False
+    # When the session started. Codex keeps the skill list it was given then, even in later weeks.
+    started: str | None = None
+    # The average length of a description in that list, or 0 when it only gave names.
+    description_length: float = 0.0
     # The skills the session's own list offered, and whether that list described them.
     offered: set[str] | None = None
     described: bool | None = None
@@ -299,6 +305,7 @@ def codex_metadata(session: Session, payload: dict[str, Any]) -> None:
     if session.identifier or "id" not in payload:
         return
     session.identifier = str(payload["id"])
+    session.started = str(payload["timestamp"]) if payload.get("timestamp") else None
     session.parent = str(payload.get("parent_thread_id") or "")
     session.repository = repository_name(str(record(payload.get("git")).get("repository_url") or ""))
     session.typed = payload.get("thread_source", "user") == "user" and payload.get("originator") != "codex_exec"
@@ -356,6 +363,8 @@ def codex_session(path: Path, names: list[str], window: Window | None = None) ->
             session.plugins |= listed_plugins(listing)
             listed = LISTED_SKILL.findall(listing)
             if listed:
+                if session.offered is None:
+                    session.description_length = sum(len(text) for _, text in listed) / len(listed)
                 session.offered = (session.offered or set()) | {name for name, _ in listed}
                 session.described = bool(session.described) or any(text for _, text in listed)
         elif not recent(event, window):
@@ -624,12 +633,18 @@ def report(window: Window) -> dict[str, Any]:
                 repeated.add((name, request))
                 add(session, name, "possible miss", request, score)
 
-    listed = [session for session in active if session.offered is not None]
+    # A chat from an earlier week still shows that week's settings, so only new chats count here.
+    listed = [
+        session
+        for session in active
+        if session.offered is not None and recent({"timestamp": session.started}, window)
+    ]
     return {
         "sessions": Counter(session.source for session in active),
         "typed": sum(session.typed for session in active),
         "listed": len(listed),
         "described": sum(bool(session.described) for session in listed),
+        "shortened": sum(0 < session.description_length < SHORT_DESCRIPTION for session in listed),
         "skills": [
             {"name": skill.name, "source": skill.source, "automatic": skill.automatic}
             | {column: counts[skill.name][column] for column in COLUMNS}
@@ -663,7 +678,10 @@ def main(argv: list[str] | None = None) -> int:
         total = result["sessions"]
         end = f"{until:%Y-%m-%d}"
         print(f"Sessions in the {args.days} days to {end}: {total['codex']} Codex, {total['claude']} Claude Code")
-        print(f"Skill lists with descriptions: {result['described']} of {result['listed']}")
+        print(
+            f"New sessions with skill descriptions: {result['described']} of {result['listed']}, "
+            f"{result['shortened']} of them cut to under {SHORT_DESCRIPTION} characters on average"
+        )
         source = None
         for skill in result["skills"]:
             if skill["source"] != source:
