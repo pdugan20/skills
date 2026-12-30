@@ -14,8 +14,8 @@ screen.
 - Use `analyze-ui-video` first when a recording is the primary evidence. Reuse
   its first-divergence and equivalent-window findings here; this skill owns the
   runtime attribution, implementation, and before/after tuning loop.
-- Use `review-animations` for a code-only motion craft review when there is no
-  reported runtime performance symptom.
+- Use `improve-animations review` for a code-only motion craft review when there is
+  no reported runtime performance symptom.
 - Handle a broad memory, battery, startup, or whole-application audit with a
   platform audit capability. Narrow it to one user-visible scenario before
   using this skill.

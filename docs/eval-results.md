@@ -54,6 +54,6 @@ used the skill's current `SKILL.md`.
 | scaffold-mintlify-site | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 81% | older SKILL.md |
 | scaffold-mintlify-site | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 100% / 100% | yes |
 | tune-mobile-client-performance | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
-| tune-mobile-client-performance | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 100% / 100% | yes |
+| tune-mobile-client-performance | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 100% / 100% | older SKILL.md |
 | write-mintlify-changelog | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 52% | older SKILL.md |
 | write-mintlify-changelog | codex | 2026-12-12 | gpt-6-astra | 1 | – | – | – | 71% / 100% | yes |
