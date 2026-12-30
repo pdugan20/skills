@@ -56,14 +56,11 @@ codex plugin add claudelint@patrick-plugins
 
 ### Move from pdugan20/plugins
 
-The marketplace used to live in `pdugan20/plugins`. Plugin names haven't changed.
+The marketplace used to live in `pdugan20/plugins`. Plugin names haven't changed, but you need to remove the old
+marketplace first. Then add this one and install the plugins again with the commands above.
 
-- **Claude Code:** run `/plugin marketplace add pdugan20/skills`. Installed plugins update from the new place.
-- **Codex:** remove the old one first, then add it and the plugins again with the commands above.
-
-  ```bash
-  codex plugin marketplace remove patrick-plugins
-  ```
+- **Claude Code:** `/plugin marketplace remove patrick-plugins`
+- **Codex:** `codex plugin marketplace remove patrick-plugins`
 
 ## Available skills
 
