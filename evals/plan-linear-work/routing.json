@@ -68,5 +68,23 @@
     "query": "File this as a GitHub issue on the open source repo.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Reconcile the Linear project and issues after the last PR merged. The rollout is still pending.",
+    "should_trigger": true
+  },
+  {
+    "query": "Close the finished Linear project and write its final update.",
+    "should_trigger": true,
+    "held_out": true
+  },
+  {
+    "query": "Deploy the new billing service to staging.",
+    "should_trigger": false
+  },
+  {
+    "query": "What changed in our last release? Read the linked Linear issues for context only.",
+    "should_trigger": false,
+    "held_out": true
   }
 ]
