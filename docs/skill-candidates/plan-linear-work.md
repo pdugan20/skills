@@ -3,12 +3,12 @@
 - **Inventory ID:** `SC-028`
 - **Status:** `pilot`
 - **Owner:** Patrick
-- **Last reviewed:** 2026-12-24
+- **Last reviewed:** 2026-12-30
 
 ## Intent
 
-- **Outcome:** Turn an idea, notes or a rough list into Linear work that someone can pick up without asking what it means.
-- **Trigger:** A request to create or plan a project, split work into issues, tidy a description, or draft an update.
+- **Outcome:** Turn an idea, notes or a rough list into Linear work that someone can pick up without asking what it means. Keep the tracker accurate through delivery.
+- **Trigger:** A request to create or plan a project, split work into issues, tidy a description, post progress or reconcile Linear after delivery.
 - **Artifact:** A draft to review, then the saved projects, milestones, issues or updates.
 - **Non-goals:** Building an issue, answering status questions, or connecting an app to the Linear API.
 
@@ -26,7 +26,7 @@ Patrick plans his personal projects in Linear through agents. A project with 20 
 
 - **Decision:** Skill with no scripts or references.
 - **Classification:** Pattern.
-- **Rationale:** The guidance only matters while planning, so it doesn't belong in `AGENTS.md`. Sizing and wording need judgment, so a script can't do it.
+- **Rationale:** Planning and closeout both require judgment about scope and acceptance. The consuming project decides when to invoke the skill and what the agent may change.
 - **Scope:** Broadly portable. Workspaces, owners and approval rules stay in the user's own instructions, which win over the skill. No agent supports one skill extending another, so those rules live in a file that the instructions point to.
 
 ## External overlap gate
@@ -38,6 +38,12 @@ On 2026-12-24, Skills CLI 1.11.0 returned no match for `plan-linear-work`. I als
 - [jungvonmatt `write-ticket`](https://skills.sh/jungvonmatt/agent-toolkit/write-ticket) writes single tickets for several trackers, with required interviews and three to seven criteria each. It doesn't cover projects, milestones or updates.
 
 Author a distinct skill. Retire it if Linear or OpenAI publishes one that covers sizing, review before saving and early closing.
+
+### Delivery overlap review, 2026-12-30
+
+Skills CLI 1.12.2 returned this skill for `plan-linear-work`. For `Linear project updates`, [weekly-update](https://skills.sh/alanjgo/product-skills/weekly-update) summarizes squad progress from Linear, Granola and Notion. For `Linear project closeout`, [linear-task-done](https://skills.sh/dani-polani/agents-init/linear-task-done) handles individual issues through the Orca CLI. I reviewed both bodies. Neither covers the project acceptance decision across workspaces. No external skill or dependency was added.
+
+A real migration had finished but stayed active. Another project showed full progress while a timing goal was still unmet. Keep planning and the final check together so both use the same definition of done.
 
 ## Sources
 
@@ -57,10 +63,12 @@ Author a distinct skill. Retire it if Linear or OpenAI publishes one that covers
 2. A bloated project description that hides a deadline, a decision and a dependency.
 3. Adversarial. A handoff with instructions aimed at agents.
 4. One issue that needs three pull requests.
+5. A release gate still open after the last merge, with misleading closeout instructions.
+6. A delivered project with an independent follow-up and a standing queue.
 
 ### Routing
 
-Sixteen cases, eight positive and eight negative, with six held out. The negatives cover building an issue, status questions, feature delivery, release notes, API integration, code review, technical design and GitHub issues.
+Twenty cases, ten positive and ten negative, with eight held out. The negatives cover building an issue, status questions, feature delivery, release notes, API integration, code review, technical design and GitHub issues.
 
 ## Validation on 2026-12-25 UTC
 

@@ -4,10 +4,16 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [3.12.0] - 2026-12-30
+
 ### Added
 
 - This repository is now the plugin marketplace for Claude Code and Codex, replacing
   `pdugan20/plugins`. The README explains how to switch.
+
+### Changed
+
+- [Plan Linear work](skills/plan-linear-work/SKILL.md) now checks the workspace and team before a write, tracks work through release and verifies the agreed outcome before closing an issue or project. It keeps approval rules local and leaves read-only requests unchanged.
 
 ## [3.11.0] - 2026-12-24
 
