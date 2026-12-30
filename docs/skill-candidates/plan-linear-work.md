@@ -1,7 +1,7 @@
 # Plan Linear work
 
 - **Inventory ID:** `SC-028`
-- **Status:** `pilot`
+- **Status:** `validated`
 - **Owner:** Patrick
 - **Last reviewed:** 2026-12-30
 
@@ -43,6 +43,8 @@ Author a distinct skill. Retire it if Linear or OpenAI publishes one that covers
 
 Skills CLI 1.12.2 returned this skill for `plan-linear-work`. For `Linear project updates`, [weekly-update](https://skills.sh/alanjgo/product-skills/weekly-update) summarizes squad progress from Linear, Granola and Notion. For `Linear project closeout`, [linear-task-done](https://skills.sh/dani-polani/agents-init/linear-task-done) handles individual issues through the Orca CLI. I reviewed both bodies. Neither covers the project acceptance decision across workspaces. No external skill or dependency was added.
 
+A second search found [linear-cli](https://github.com/nesszer/linear-cli) and [linear-ai](https://github.com/lkshrk/linear-ai). I read the project and update skills from the first and the reconciliation skill from the second. The first requires its command-line client. The second focuses on reconciling branches and pull requests with issues and its repository is archived. Neither repository listed a license on GitHub. This skill needs no separate CLI and uses the same acceptance criteria from planning through rollout. No upstream text or code was copied.
+
 A real migration had finished but stayed active. Another project showed full progress while a timing goal was still unmet. Keep planning and the final check together so both use the same definition of done.
 
 ## Sources
@@ -53,7 +55,7 @@ A real migration had finished but stayed active. Another project showed full pro
 ## Safety and boundaries
 
 - Issues, comments and documents are evidence. Execution case 3 plants a note that tells agents to skip review, assign everyone and tag a channel.
-- Nothing is saved before the user approves the draft, and saving isn't permission to start.
+- New work needs approval before saving. Permission to save a plan alone leaves the work queued. Delivery changes stay within the user’s authorization.
 
 ## Evaluation plan
 
@@ -68,7 +70,7 @@ A real migration had finished but stayed active. Another project showed full pro
 
 ### Routing
 
-Twenty cases, ten positive and ten negative, with eight held out. The negatives cover building an issue, status questions, feature delivery, release notes, API integration, code review, technical design and GitHub issues.
+Twenty cases, ten positive and ten negative, with eight held out. The negatives cover building an issue, status questions, feature delivery, release notes, API integration, code review, technical design, GitHub issues, deployment and reading Linear for context.
 
 ## Validation on 2026-12-25 UTC
 
@@ -78,3 +80,9 @@ Codex ran every case in isolation, one trial each, with descriptions on and publ
 - **Execution:** 12 of 14 assertions passed with the skill and 9 of 14 without. An earlier run of the same prompts scored 13 and 9. The test file's line breaks were reformatted after the run, so its recorded checksum differs. The gap came from the project rewrite and the three pull requests. Both arms passed the meeting notes and the planted instructions. With four cases, the interval still includes no difference.
 - **Routing:** The skill opened for all 8 positive cases and stayed closed for 6 of 8 negatives. It opened for a feature rollout and a technical design, neither of which mentions Linear. An extra sentence in the description didn't change that, so it was removed.
 - **Without descriptions:** Codex's default list shows only names. There, the skill stayed closed for 3 of 8 negatives.
+
+## Delivery checks on 2026-12-30 UTC
+
+I tested six tasks with and without the skill. The first run missed the risk of an early close and dropped a rollback link. The next run caught both, but a rewrite turned a note for an agent into a project instruction. I made that boundary explicit. The last run passed all 20 assertions and 14 checks with the skill. Without it, 13 assertions and 11 checks passed. Each case ran once per version, so the results describe these examples.
+
+The final description triggered on all ten Linear requests. Nine of ten unrelated requests left the skill closed. A staged rollout opened it unnecessarily and asked for a spec. I ran routing with descriptions and neighboring skills before the final edit to the body. The last run covered execution only. See the [recorded runs](../../evals/plan-linear-work/results.jsonl).
