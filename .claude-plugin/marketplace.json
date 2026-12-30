@@ -5,9 +5,7 @@
     "name": "Pat Dugan",
     "email": "dugan.pat@gmail.com"
   },
-  "allowCrossMarketplaceDependenciesOn": [
-    "claude-plugins-official"
-  ],
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
   "metadata": {
     "description": "Versioned plugins for Claude Code and Codex."
   },
