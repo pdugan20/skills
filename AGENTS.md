@@ -7,6 +7,9 @@
   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` retain
   client-specific compatibility and presentation metadata for the same skill
   tree.
+- `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` list
+  the plugins people install in Claude Code and Codex. Both point at published
+  tags. Never rename `patrick-plugins`, because installed plugin IDs use it.
 - `skills.sh.json` controls the groupings shown by Skills CLI-compatible indexes.
 - `skills-sh-audits.json` records reviewed exceptions to the pass-by-default
   skills.sh security policy. Exceptions must be exact, owned, and temporary.

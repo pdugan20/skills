@@ -33,6 +33,38 @@ The collection does not impose one visual style or stack. It encodes repeatable 
 npx skills@latest add pdugan20/skills
 ```
 
+### As a plugin
+
+This repository is also a plugin marketplace. It lists these skills as `patrick-skills`, and
+[ClaudeLint](https://claudelint.com) as `claudelint`.
+
+In Claude Code:
+
+```text
+/plugin marketplace add pdugan20/skills
+/plugin install patrick-skills@patrick-plugins
+/plugin install claudelint@patrick-plugins
+```
+
+In Codex:
+
+```bash
+codex plugin marketplace add pdugan20/skills
+codex plugin add patrick-skills@patrick-plugins
+codex plugin add claudelint@patrick-plugins
+```
+
+### Move from pdugan20/plugins
+
+The marketplace used to live in `pdugan20/plugins`. Plugin names haven't changed.
+
+- **Claude Code:** run `/plugin marketplace add pdugan20/skills`. Installed plugins update from the new place.
+- **Codex:** remove the old one first, then add it and the plugins again with the commands above.
+
+  ```bash
+  codex plugin marketplace remove patrick-plugins
+  ```
+
 ## Available skills
 
 ### Interface Design

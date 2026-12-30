@@ -1,0 +1,69 @@
+{
+  "name": "patrick-plugins",
+  "description": "Pat Dugan's versioned plugins for design and development.",
+  "owner": {
+    "name": "Pat Dugan",
+    "email": "dugan.pat@gmail.com"
+  },
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
+  "metadata": {
+    "description": "Versioned plugins for Claude Code and Codex."
+  },
+  "plugins": [
+    {
+      "name": "claudelint",
+      "source": {
+        "source": "github",
+        "repo": "pdugan20/claudelint",
+        "ref": "v1.1.1"
+      },
+      "description": "A linter for Claude Code and Codex projects. Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, plugins, and more.",
+      "version": "1.1.1",
+      "author": {
+        "name": "Pat Dugan"
+      },
+      "homepage": "https://claudelint.com",
+      "repository": "https://github.com/pdugan20/claudelint",
+      "license": "MIT",
+      "keywords": [
+        "validation",
+        "linting",
+        "developer-tools",
+        "code-quality",
+        "claude-code",
+        "codex"
+      ],
+      "category": "developer-tools"
+    },
+    {
+      "name": "patrick-skills",
+      "source": {
+        "source": "github",
+        "repo": "pdugan20/skills",
+        "ref": "v3.11.0"
+      },
+      "description": "Portable skills for repository setup, private remote development, code-native design exploration, design-system alignment and auditing, UI video analysis, mobile performance tuning, Apple system integration, feature validation and delivery, bug hunting, and technical documentation.",
+      "version": "3.11.0",
+      "author": {
+        "name": "Pat Dugan"
+      },
+      "homepage": "https://github.com/pdugan20/skills",
+      "repository": "https://github.com/pdugan20/skills",
+      "license": "MIT",
+      "keywords": [
+        "agent-skills",
+        "design",
+        "design-system",
+        "development",
+        "repository-scaffolding",
+        "documentation",
+        "mintlify",
+        "video-analysis",
+        "code-quality",
+        "skills",
+        "bug-hunting"
+      ],
+      "category": "developer-tools"
+    }
+  ]
+}

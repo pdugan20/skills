@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- This repository is now the plugin marketplace for Claude Code and Codex, replacing
+  `pdugan20/plugins`. The README explains how to switch.
+
 ## [3.11.0] - 2026-12-24
 
 ### Added

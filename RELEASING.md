@@ -79,7 +79,10 @@ Then verify:
    complete current skill set.
 6. The skills appear through Skills CLI discovery.
 7. Only after those checks pass, change the skill candidate inventory rows from
-   `validated` to `released` and update downstream marketplace pins.
+   `validated` to `released`.
+8. Open a pull request that updates `patrick-skills` to the new version in both
+   marketplace files. Do this after the tag exists, because people install from
+   it. Update `claudelint` the same way after its releases.
 
 If publication fails after the tag is pushed, repair or rerun the release
 workflow. Do not move or recreate the tag at a different commit.

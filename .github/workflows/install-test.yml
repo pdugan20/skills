@@ -1,0 +1,57 @@
+name: Install Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.repository }}-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Marketplace install smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up repository tooling
+        uses: ./.github/actions/setup-repository
+
+      - name: Use HTTPS for GitHub clones
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/" --add
+
+      - name: Install Claude Code plugins
+        run: |
+          export PATH="$GITHUB_WORKSPACE/node_modules/.bin:$PATH"
+          CLAUDE_CONFIG_DIR="$(mktemp -d)"
+          export CLAUDE_CONFIG_DIR
+          claude plugin marketplace add "$GITHUB_WORKSPACE"
+          claude plugin install claudelint@patrick-plugins
+          claude plugin install patrick-skills@patrick-plugins
+          claude plugin list --json > "$RUNNER_TEMP/plugins.json"
+          jq '[.[] | select(.id | endswith("@patrick-plugins")) | {id, version, errors}]' "$RUNNER_TEMP/plugins.json"
+          jq -e '[.[] | select(.id | endswith("@patrick-plugins"))]
+            | length == 2 and all(.[]; (.errors // []) | length == 0)' "$RUNNER_TEMP/plugins.json"
+
+      - name: Install Codex plugins
+        run: |
+          export PATH="$GITHUB_WORKSPACE/node_modules/.bin:$PATH"
+          CODEX_HOME="$(mktemp -d)"
+          export CODEX_HOME
+          codex plugin marketplace add "$GITHUB_WORKSPACE"
+          codex plugin add patrick-skills@patrick-plugins
+          codex plugin add claudelint@patrick-plugins
+          test "$(codex plugin list | grep -c '@patrick-plugins .*installed, enabled')" = 2
