@@ -37,11 +37,11 @@ class ReferenceTests(unittest.TestCase):
         (self.skill / "scripts").mkdir()
         (self.skill / "scripts/check.py").touch()
         (self.skill / "references/guide.md").write_text(
-            "python scripts/check.py\nSee [check](../scripts/check.py) or [here](guide.md)."
+            "python scripts/check.py\npython ./scripts/check.py\nSee [check](../scripts/check.py) or [here](guide.md)."
         )
         self.assertEqual(check_paths(self.root), [])
         (self.skill / "scripts/check.py").unlink()
-        self.assertEqual(len(check_paths(self.root)), 2)
+        self.assertEqual(len(check_paths(self.root)), 3)
 
     def test_skip_external_dynamic_and_example_inputs(self) -> None:
         self.page.write_text(

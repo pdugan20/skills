@@ -24,7 +24,9 @@ def skill_mentions(text: str) -> set[str]:
     return names | set(re.findall(r"\b([a-z]+(?:-[a-z]+)+) skill\b", text))
 
 
-def check_paths(root: Path, repo_dirs: set[str] | None = None) -> list[str]:
+def check_paths(
+    root: Path, repo_dirs: set[str] | None = None, *, available: set[str] | None = None
+) -> list[str]:
     errors = []
     root = root.resolve()
     for entry in sorted((root / "skills").glob("*/SKILL.md")):
@@ -35,20 +37,25 @@ def check_paths(root: Path, repo_dirs: set[str] | None = None) -> list[str]:
             if not page.resolve().is_relative_to(root):
                 errors.append(f"{page.relative_to(root)}: external instruction file")
                 continue
-            for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+            text = page.read_text(encoding="utf-8")
+            if available is not None:
+                for missing in sorted(skill_mentions(text) - available):
+                    errors.append(f"{page.relative_to(root)}: unknown skill {missing}")
+            for number, line in enumerate(text.splitlines(), 1):
                 # Markdown destinations are page-relative. Commands in guides still run from the skill root.
                 targets = [(page.parent, unquote(link)) for link in LINK.findall(line)]
                 for match in PATH.finditer(LINK.sub("", line)):
                     path = match["path"].rstrip(".")
-                    first = path.split("/")[0]
+                    # ./scripts/tool and scripts/tool are the same command, even in a nested guide.
+                    first = str(Path(path)).split("/")[0]
                     if match["owner"]:
                         targets.append((root / "skills" / match["owner"], path))
                     elif match["base"] or first in BUNDLED:
                         targets.append((skill, path))
-                    elif first in (".", ".."):
-                        targets.append((page.parent, path))
                     elif repo_dirs and first in repo_dirs and Path(path).suffix:
                         targets.append((root, path))
+                    elif path.startswith(("./", "../")):
+                        targets.append((page.parent, path))
                 for base, name in targets:
                     target = (base / name).resolve()
                     if not target.is_relative_to(root) or not target.is_file():
