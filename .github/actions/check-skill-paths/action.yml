@@ -1,0 +1,16 @@
+name: Check skill paths
+description: Check local paths in skill instructions, including commands and prose.
+inputs:
+  repository-directories:
+    description: Space-separated root directories that hold files used by these skills.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DIRECTORIES: ${{ inputs.repository-directories }}
+      run: |
+        read -r -a dirs <<< "$DIRECTORIES"
+        python3 -I "$GITHUB_ACTION_PATH/../../../scripts/skill_references.py" "$GITHUB_WORKSPACE" "${dirs[@]}"

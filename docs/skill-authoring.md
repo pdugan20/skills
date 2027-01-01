@@ -9,6 +9,16 @@ The standard has four layers:
 3. Encode the behavioral claim as execution and routing evals.
 4. Enforce objective properties automatically and review judgment-based properties with evidence.
 
+## Check skill references
+
+Run `npm run validate` after moving a skill or a file it uses. The check reads Markdown,
+including shell examples, without running the commands. Write literal paths from the
+skill root for files in `scripts/`, `references/`, `assets/`, `templates/` and `examples/`.
+Markdown links resolve from the page that contains them. Keep variable paths, globs,
+external URLs and files supplied by the project separate from bundled resources.
+The check recognizes common handoffs such as “use `feature-spike`” and “load `feature-delivery`”.
+A handoff names an alternative, so it need not be installed with the current skill.
+
 ## Decide what the recurring process needs
 
 Use the lightest mechanism that can reliably produce the desired behavior.

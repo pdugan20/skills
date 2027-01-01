@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [Unreleased]
 
+### Added
+
+- Repository validation catches broken paths in skill commands and prose and unknown named skill handoffs.
+
 ## [3.12.0] - 2026-12-30
 
 ### Added
