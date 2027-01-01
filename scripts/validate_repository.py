@@ -16,6 +16,7 @@ from eval_checks import pattern_problem
 from eval_paths import eval_dir, eval_input
 from jsonschema import Draft202012Validator
 from record_eval_run import TABLE, results_table, row_problems
+from skill_references import check_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
@@ -836,6 +837,8 @@ def validate(release_tag: str | None = None) -> list[str]:
     actual_skills = {path.name for path in (ROOT / "skills").iterdir() if path.is_dir()}
     if actual_skills != set(EXPECTED_SKILLS):
         errors.append(f"skills/: expected {sorted(EXPECTED_SKILLS)}, found {sorted(actual_skills)}")
+    # This optional handoff belongs to a separate collection.
+    errors.extend(check_paths(ROOT, available=actual_skills | {"improve-animations"}))
     suites = {path.name for path in (ROOT / "evals").iterdir() if path.is_dir()}
     if suites != set(EXPECTED_SKILLS):
         errors.append(f"evals/: expected {sorted(EXPECTED_SKILLS)}, found {sorted(suites)}")
