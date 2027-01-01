@@ -66,5 +66,16 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(len(check_paths(self.root)), 2)
 
     def test_calls_are_distinct_from_shell_commands(self) -> None:
-        calls = skill_mentions("Use `draw-card`. Load `paint`. Run `color-test review`. Run `python3 script.py`.")
+        calls = skill_mentions(
+            "Use `draw-card`. Load `paint`. Run `color-test review`. Run `python3 script.py`. "
+            "Run `some-tool --help`. Use `build-tool deploy`. Run `my-cli`."
+        )
         self.assertEqual(calls, {"draw-card", "paint", "color-test"})
+
+    def test_directory_references(self) -> None:
+        directory = self.skill / "assets/icons"
+        directory.mkdir(parents=True)
+        self.page.write_text("See [icons](assets/icons/). Run `ls assets/icons`.")
+        self.assertEqual(check_paths(self.root), [])
+        directory.rmdir()
+        self.assertEqual(len(check_paths(self.root)), 2)

@@ -15,12 +15,18 @@ PATH = re.compile(
     r"""(?P<path>(?:\.\.?/)*[\w.-]+(?:/[\w.-]+)+|(?:\.\.?/)+[\w.-]+|[\w-]+\.[\w-]+)"""
     r"""(?=$|[\s`'"),;:!?#\]])"""
 )
-CALL = re.compile(r"(?i:\b(load|invoke|use|run)\s+(?:the\s+)?)`([a-z][a-z0-9-]*)(?: [^`\n]*)?`")
+CALL = re.compile(r"(?i:\b(load|invoke|use|run)\s+(?:the\s+)?)`([a-z][a-z0-9-]*)(?: ([^`\n]*))?`")
 
 
 def skill_mentions(text: str) -> set[str]:
     """Check named handoffs too, without treating ordinary commands like 'run make' as skills."""
-    names = {name for verb, name in CALL.findall(text) if "-" in name or verb.lower() in {"load", "invoke"}}
+    names = set()
+    for verb, name, args in CALL.findall(text):
+        if verb.lower() in {"load", "invoke"}:
+            names.add(name)
+        elif "-" in name and (args in {"review", "performance"} or (verb.lower() == "use" and not args)):
+            # Bare handoffs and the motion skill's named modes. Other commands may name executables.
+            names.add(name)
     return names | set(re.findall(r"\b([a-z]+(?:-[a-z]+)+) skill\b", text))
 
 
@@ -58,8 +64,8 @@ def check_paths(
                         targets.append((page.parent, path))
                 for base, name in targets:
                     target = (base / name).resolve()
-                    if not target.is_relative_to(root) or not target.is_file():
-                        errors.append(f"{page.relative_to(root)}:{number}: missing file {name}")
+                    if not target.is_relative_to(root) or not target.exists():
+                        errors.append(f"{page.relative_to(root)}:{number}: missing path {name}")
     return errors
 
 
