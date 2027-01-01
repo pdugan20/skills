@@ -13,9 +13,9 @@ dependencies = []
 dev = [
     "Pillow==13.0.0",
     "jsonschema==4.26.0",
-    "markdown-it-py==4.3.0",
-    "mypy==2.4.1",
-    "ruff==0.17.3",
+    "markdown-it-py==4.4.0",
+    "mypy==2.5.0",
+    "ruff==0.17.8",
     "types-jsonschema==4.26.0.20261006",
 ]
 
