@@ -1,5 +1,5 @@
 name: Check skill paths
-description: Check local paths in skill instructions, including commands and prose.
+description: Check skill instructions in a uv project with markdown-it-py in its locked dependencies.
 inputs:
   repository-directories:
     description: Space-separated root directories that hold files used by these skills.
@@ -13,4 +13,4 @@ runs:
         DIRECTORIES: ${{ inputs.repository-directories }}
       run: |
         read -r -a dirs <<< "$DIRECTORIES"
-        python3 -I "$GITHUB_ACTION_PATH/../../../scripts/skill_references.py" "$GITHUB_WORKSPACE" "${dirs[@]}"
+        uv run --locked --offline python -I "$GITHUB_ACTION_PATH/../../../scripts/skill_references.py" "$GITHUB_WORKSPACE" "${dirs[@]}"

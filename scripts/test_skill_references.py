@@ -79,3 +79,16 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(check_paths(self.root), [])
         directory.rmdir()
         self.assertEqual(len(check_paths(self.root)), 2)
+
+    def test_markdown_links_in_a_guide_are_not_shell_paths(self) -> None:
+        examples = self.skill / "references/examples"
+        examples.mkdir(parents=True)
+        target = examples / "sample.md"
+        target.touch()
+        (examples.parent / "guide.md").write_text(
+            '[example](examples/sample.md "Example")\n'
+            '[examples/sample.md][guide]\n\n[guide]: examples/sample.md\n'
+        )
+        self.assertEqual(check_paths(self.root), [])
+        target.unlink()
+        self.assertEqual(len(check_paths(self.root)), 2)
