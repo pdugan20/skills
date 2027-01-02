@@ -41,7 +41,7 @@ used the skill's current `SKILL.md`.
 | hunt-bug-classes | codex | 2026-12-15 | gpt-6-astra | 1 | – | – | – | 100% / 100% | older SKILL.md |
 | integrate-app-intents | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 90% | older SKILL.md |
 | integrate-app-intents | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 83% / 100% | older SKILL.md |
-| plan-linear-work | codex | 2026-12-30 | gpt-6-astra | 1 | 100% | 73% | +27 (+1 to +53) | – / – | yes |
+| plan-linear-work | codex | 2026-12-30 | gpt-6-astra | 1 | 100% | 73% | +27 (+1 to +53) | – / – | older SKILL.md |
 | plan-linear-work | codex | 2026-12-30 | gpt-6-astra | 1 | 98% | 75% | +23 (-5 to +51) | 91% / 100% | older SKILL.md |
 | repair-photographic-assets | claude | 2026-12-11 | claude-opus-5-5 | 3 | – | – | – | 100% / 100% | older SKILL.md |
 | repair-photographic-assets | codex | 2026-12-11 | gpt-6-astra | 3 | – | – | – | 93% / 100% | older SKILL.md |

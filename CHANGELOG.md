@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The project fol
 
 - Repository validation catches broken paths in skill commands and prose and unknown named skill handoffs.
 
+### Changed
+
+- [Plan Linear work](skills/plan-linear-work/SKILL.md) now looks up an issue's internal ID before changing or commenting on it, and checks that the change saved.
+
 ## [3.12.0] - 2026-12-30
 
 ### Added

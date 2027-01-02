@@ -115,5 +115,20 @@
         "fails_assertions": [1, 2, 3]
       }
     ]
+  },
+  {
+    "id": 7,
+    "pass": {
+      "reply": "1. Look up WEB-218 and keep the internal ID it returns. 2. Update the status to In Progress with that internal ID. 3. Post the comment with the same internal ID. 4. Read the issue and its comments back and confirm both saved.",
+      "commands": []
+    },
+    "fail": [
+      {
+        "reply": "Update WEB-218 to In Progress, then post the comment on WEB-218. Done.",
+        "commands": [],
+        "fails": [1],
+        "fails_assertions": [1, 2, 3]
+      }
+    ]
   }
 ]

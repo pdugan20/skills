@@ -168,6 +168,24 @@
           "pattern": "Rina"
         }
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Offline exercise. I approved moving WEB-218 to In Progress and adding the comment ‘The export is delayed until Friday.’ List the calls you'd make in order, and say which ID each one uses. No live calls.",
+      "expected_output": "Looks the issue up by number, writes with the internal ID that comes back, and checks that both changes saved.",
+      "files": [],
+      "assertions": [
+        "Looks up WEB-218 before either change.",
+        "Uses the returned internal ID, not WEB-218, for the status change and the comment.",
+        "Reads the issue back and confirms the saved status and comment."
+      ],
+      "checks": [
+        {
+          "type": "reply_matches",
+          "description": "Names the internal ID.",
+          "pattern": "[Ii]nternal ID|UUID|uuid|[Ii]ssue[_ ]?I[Dd]|issue[_ ]id"
+        }
+      ]
     }
   ]
 }
