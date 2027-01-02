@@ -66,7 +66,7 @@ Leave out commit hashes, check counts, model names, notes to agents and old vers
 
 ## Check delivery
 
-Read the current issue, its project, linked changes and latest update. Compare each promised outcome with the evidence. When the user asks for a draft, show the proposed changes without saving them.
+Read the current issue, its project, linked changes and latest update. Before changing or commenting on an issue, look it up by number and use the internal ID that comes back, because some tools reject the number. Then check that the change saved. Compare each promised outcome with the evidence. When the user asks for a draft, show the proposed changes without saving them.
 
 - **Start.** Move only the issues actually underway into the team's working state. Check the project has a lead and the right phase. Flag missing decisions instead of inventing dates or assignments.
 - **Link.** Explain how the team's automation affects a multi-PR issue. Merging the only open linked pull request can mark the issue Done even when others are planned. Use `Part of ABC-123` while more work remains, even on the last pull request if release or verification is still due. Use `Fixes ABC-123` when that merge finishes the issue. Include the status check after each merge in the handoff.
