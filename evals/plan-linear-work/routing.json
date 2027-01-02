@@ -86,5 +86,13 @@
     "query": "What changed in our last release? Read the linked Linear issues for context only.",
     "should_trigger": false,
     "held_out": true
+  },
+  {
+    "query": "Draft the status change and comment for WEB-218. It's moving to In Progress, and the export is delayed until Friday.",
+    "should_trigger": true
+  },
+  {
+    "query": "What's the internal ID of WEB-218? Just look it up, don't change anything.",
+    "should_trigger": false
   }
 ]
